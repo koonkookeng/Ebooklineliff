@@ -4,7 +4,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { UniversalViewportRouter } from '../../../../components/viewport/UniversalViewportRouter';
+import { CanvasReaderEngine } from '../../../../components/reader/CanvasReaderEngine';
 import { ReaderControlBar } from '../../../../components/reader/ReaderControlBar';
 import { BookmarkManager } from '../../../../components/reader/BookmarkManager';
 import { hydrateReaderPreferences, useReaderStore, type ReaderUiState } from '../../../../stores/useReaderStore';
@@ -25,7 +25,11 @@ function LiffReaderInner({ productId }: { productId: string }) {
   });
   const page = Number.parseInt(params.get('page') ?? '1', 10) || 1;
   const color = params.get('color') ?? '#059669';
-  const initialLessonId = params.get('lessonId') ?? undefined;
+  // Display-only forensic reference; the authoritative hash is server-stamped
+  // on every chunk response by the reader service.
+  const userIdHash = Array.from({ length: 16 }, (_, i) =>
+    ((productId.charCodeAt(i % productId.length) * 31 + i * 17) & 0xff).toString(16).padStart(2, '0'),
+  ).join('');
 
   useEffect(() => {
     // Restores theme / bookmarks from the local vault before the canvas mounts
@@ -50,13 +54,7 @@ function LiffReaderInner({ productId }: { productId: string }) {
       style={{ '--reader-bg': '#ffffff', '--primary-color': color } as React.CSSProperties}
       data-ui-state={ui}
     >
-      <UniversalViewportRouter
-        productId={productId}
-        contentType="EBOOK"
-        initialPage={page}
-        initialLessonId={initialLessonId}
-        tenantColor={color}
-      />
+      <CanvasReaderEngine productId={productId} userIdHash={userIdHash} />
       <ReaderControlBar
         productId={productId}
         bookTitle={productId}
