@@ -8,6 +8,7 @@ import { UniversalViewportRouter } from '../../../../components/viewport/Univers
 import { ReaderControlBar } from '../../../../components/reader/ReaderControlBar';
 import { BookmarkManager } from '../../../../components/reader/BookmarkManager';
 import { hydrateReaderPreferences, useReaderStore, type ReaderUiState } from '../../../../stores/useReaderStore';
+import { useReadWatchTracker } from '../../../../hooks/useReadWatchTracker';
 
 function LiffReaderInner({ productId }: { productId: string }) {
   const params = useSearchParams();
@@ -16,6 +17,12 @@ function LiffReaderInner({ productId }: { productId: string }) {
   const currentPage = useReaderStore((s) => s.currentPage);
   const totalPages = useReaderStore((s) => s.totalPages);
   const bookmarks = useReaderStore((s) => s.bookmarks);
+  const { trackPageDwell } = useReadWatchTracker({
+    userId: null,
+    productId,
+    contentId: productId,
+    contentType: 'READ',
+  });
   const page = Number.parseInt(params.get('page') ?? '1', 10) || 1;
   const color = params.get('color') ?? '#059669';
   const initialLessonId = params.get('lessonId') ?? undefined;
@@ -25,8 +32,9 @@ function LiffReaderInner({ productId }: { productId: string }) {
     // so the first paint never flashes the wrong reader background.
     hydrateReaderPreferences();
     useReaderStore.setCurrentPage(page);
+    trackPageDwell(page);
     setUi('IDLE');
-  }, [page]);
+  }, [page, trackPageDwell]);
 
   const jump = useCallback(
     (next: number) => {

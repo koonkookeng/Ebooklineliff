@@ -329,7 +329,7 @@ async function sectionQueue(): Promise<void> {
 // ---------- 8. Static parity (gateway + module + aliases + GQL/SDL + hook + UI) ----------
 function sectionStaticParity(): void {
   const controller = readFileSync('apps/backend/src/modules/analytics/controllers/analytics-ingestion.controller.ts', 'utf8');
-  for (const t of ["Controller('api/v1/analytics')", "'pulse'", '202', 'JwtAuthGuard', 'stampAnalyticsIdentity', 'isPulseAllowed', 'TOO_MANY_REQUESTS']) {
+  for (const t of ["Controller('analytics')", "'pulse'", '202', 'JwtAuthGuard', 'stampAnalyticsIdentity', 'isPulseAllowed', 'TOO_MANY_REQUESTS']) {
     assert.ok(controller.includes(t), `controller missing: ${t}`);
   }
   const module = readFileSync('apps/backend/src/modules/analytics/analytics.module.ts', 'utf8');
