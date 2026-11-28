@@ -1,6 +1,7 @@
 // SSOT Phase 021 §10 — contract tests (LIFF SDK v2.22+ handshake, Zod SSOT, JWT facade)
 // Run: npx tsx scripts/test-phase021-contracts.ts (loop 3x before mark complete per skill.md)
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   LiffEnvironmentEnum,
   LiffInitPayloadSchema,
@@ -101,4 +102,7 @@ function ok(name: string) {
   ok('Channel ID resolves tenant-specific → default → empty (401 when empty)');
 }
 
-console.log(`\nPhase 021 contracts: ${passed}/6 groups passed`);
+// A failed dynamic import must not permanently poison the SDK singleton.
+const sdkSrc = fs.readFileSync('apps/frontend/lib/liff/liff-sdk.ts', 'utf8');
+assert.ok(sdkSrc.includes('initPromise = null'), 'LIFF SDK import failure must be retryable');
+console.log(`\nPhase 021 contracts: ${passed + 1}/7 groups passed`);

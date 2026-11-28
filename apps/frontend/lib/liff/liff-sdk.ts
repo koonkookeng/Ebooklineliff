@@ -24,7 +24,12 @@ export async function getLiff(): Promise<typeof import('@line/liff').default> {
       const liff = (mod?.default ?? mod) as unknown as typeof import('@line/liff').default;
       if (!liff || typeof liff.init !== 'function') throw new Error('LINE LIFF SDK unavailable');
       return liff;
-    })();
+    })().catch((err: unknown) => {
+      // A transient chunk/network failure must not poison the singleton
+      // forever — clear the memo so the next handshake can retry.
+      initPromise = null;
+      throw err;
+    });
   }
 
   liffInstance = await initPromise;
