@@ -1483,6 +1483,7 @@ export {
   withCompliantText,
   buildCompanyThemeCssVars,
   companyThemeInlineStyle,
+  sanitizeFontFamily,
   watermarkLogoFor,
 } from './schemas/theme-contract';
 export type {

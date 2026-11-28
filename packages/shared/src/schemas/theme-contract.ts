@@ -118,6 +118,13 @@ export function withCompliantText(theme: CompanyThemeConfig): CompanyThemeConfig
   };
 }
 
+/** Strip quote/brace/backslash breakout characters from a tenant font family. */
+export function sanitizeFontFamily(raw: string): string {
+  return (
+    raw.replace(/[^A-Za-z0-9 ,\-_]/g, '').slice(0, 120).trim() || 'Prompt'
+  );
+}
+
 /** CSS variable map for Tailwind v4 + Shadcn (§6.2, zero-FOUC SSR inline). */
 export function buildCompanyThemeCssVars(theme: CompanyThemeConfig): Record<string, string> {
   return {
@@ -128,7 +135,7 @@ export function buildCompanyThemeCssVars(theme: CompanyThemeConfig): Record<stri
     '--background': theme.backgroundColor,
     '--foreground': theme.textColor,
     '--radius': `${theme.borderRadiusRem}rem`,
-    '--font-tenant': `'${theme.typography.fontFamily}', sans-serif`,
+    '--font-tenant': `'${sanitizeFontFamily(theme.typography.fontFamily)}', sans-serif`,
     // 071-compat tokens (reader/canvas overlays consume these).
     '--primary-color': theme.primaryColor,
     '--secondary-color': theme.secondaryColor,

@@ -274,6 +274,9 @@ function sectionParity(): void {
 async function main(): Promise<void> {
   await sectionService();
   sectionParity();
+  const cssVars = readFileSync('packages/shared/src/schemas/theme-contract.ts', 'utf8');
+  const fontClient = readFileSync('apps/frontend/lib/theme/company-theme-client.ts', 'utf8');
+  assert.ok(cssVars.includes('sanitizeFontFamily(') && fontClient.includes("!url || !/^https:\\/\\//i.test(url)"));
 }
 
 void main().then(

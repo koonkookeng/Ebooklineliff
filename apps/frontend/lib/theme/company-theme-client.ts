@@ -13,6 +13,7 @@ import {
   COMPANY_THEME_FONT_TIMEOUT_MS,
   CompanyThemeConfigSchema,
   buildCompanyThemeCssVars,
+  sanitizeFontFamily,
   type CompanyThemeConfig,
 } from '@repo/shared';
 
@@ -58,8 +59,10 @@ export async function preloadTenantFont(theme: CompanyThemeConfig): Promise<void
   if (typeof document === 'undefined') return;
   unloadTenantFont();
   const url = theme.typography.fontUrl;
-  const family = theme.typography.fontFamily;
-  if (!url) return;
+  const family = sanitizeFontFamily(theme.typography.fontFamily);
+  // Only HTTPS font URLs are allowed in a tenant-controlled theme — a
+  // javascript:/data: URL here would execute in the LIFF WebView.
+  if (!url || !/^https:\/\//i.test(url)) return;
   activeFontFamily = family;
   try {
     if ('FontFace' in window) {
