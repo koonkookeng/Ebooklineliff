@@ -5,6 +5,7 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { CanvasReaderEngine } from '../../../../components/reader/CanvasReaderEngine';
+import { UniversalViewportRouter } from '../../../../components/viewport/UniversalViewportRouter';
 import { ReaderControlBar } from '../../../../components/reader/ReaderControlBar';
 import { BookmarkManager } from '../../../../components/reader/BookmarkManager';
 import { hydrateReaderPreferences, useReaderStore, type ReaderUiState } from '../../../../stores/useReaderStore';
@@ -25,6 +26,8 @@ function LiffReaderInner({ productId }: { productId: string }) {
   });
   const page = Number.parseInt(params.get('page') ?? '1', 10) || 1;
   const color = params.get('color') ?? '#059669';
+  const isVideo = params.get('type') === 'video';
+  const initialLessonId = params.get('lessonId') ?? undefined;
   // Display-only forensic reference; the authoritative hash is server-stamped
   // on every chunk response by the reader service.
   const userIdHash = Array.from({ length: 16 }, (_, i) =>
@@ -54,7 +57,17 @@ function LiffReaderInner({ productId }: { productId: string }) {
       style={{ '--reader-bg': '#ffffff', '--primary-color': color } as React.CSSProperties}
       data-ui-state={ui}
     >
-      <CanvasReaderEngine productId={productId} userIdHash={userIdHash} />
+      {isVideo ? (
+        <UniversalViewportRouter
+          productId={productId}
+          contentType="COURSE_VIDEO"
+          initialPage={page}
+          initialLessonId={initialLessonId}
+          tenantColor={color}
+        />
+      ) : (
+        <CanvasReaderEngine productId={productId} userIdHash={userIdHash} />
+      )}
       <ReaderControlBar
         productId={productId}
         bookTitle={productId}
