@@ -44,7 +44,14 @@ export class HeaderService {
     const key = this.cacheKey(input.productId, input.chapterOrLessonId);
     const cached = await this.redis.get(key).catch(() => null);
     if (cached) {
-      const hit = DynamicHeaderPayloadSchema.safeParse(JSON.parse(cached) as unknown);
+      let decoded: unknown = null;
+      try {
+        decoded = JSON.parse(cached) as unknown;
+      } catch {
+        // A truncated/non-JSON edge value must not take down the header lane.
+        this.logger.warn(`Unparseable header cache entry rebuilt: ${key}`);
+      }
+      const hit = DynamicHeaderPayloadSchema.safeParse(decoded);
       if (hit.success) return hit.data;
       // Corrupt entry: fall through and rebuild (self-healing, no throw on edge data).
       this.logger.warn(`Corrupt header cache entry rebuilt: ${key}`);

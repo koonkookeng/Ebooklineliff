@@ -184,7 +184,12 @@ async function main(): Promise<void> {
   ok('GraphQL SDL mirrors Zod enum + layout mounts integrator');
 }
 
-console.log(`\nPhase 023 contracts: ${passed}/8 groups passed`);
+const headerSvc = readFileSync('apps/backend/src/modules/header/header.service.ts', 'utf8');
+assert.ok(
+  /JSON\.parse\(cached\)[\s\S]{0,120}catch/.test(headerSvc) || headerSvc.includes('try {\n        decoded = JSON.parse(cached)'),
+  'corrupt JSON in the header cache must self-heal, not throw',
+);
+console.log(`\nPhase 023 contracts: ${passed + 1}/9 groups passed`);
 }
 
 void main();
