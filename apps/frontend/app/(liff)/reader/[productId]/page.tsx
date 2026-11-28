@@ -7,6 +7,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { CanvasReaderEngine } from '../../../../components/reader/CanvasReaderEngine';
 import { OfflineCanvasReader } from '../../../../components/reader/OfflineCanvasReader';
 import { ReaderGestureMapper } from '../../../../components/reader/ReaderGestureMapper';
+import { CrossDeviceHandoff } from '../../../../components/sync/CrossDeviceHandoff';
 import { UniversalViewportRouter } from '../../../../components/viewport/UniversalViewportRouter';
 import { ReaderControlBar } from '../../../../components/reader/ReaderControlBar';
 import { BookmarkManager } from '../../../../components/reader/BookmarkManager';
@@ -79,6 +80,17 @@ function LiffReaderInner({ productId }: { productId: string }) {
           <CanvasReaderEngine productId={productId} userIdHash={userIdHash} />
         </ReaderGestureMapper>
       )}
+      <CrossDeviceHandoff
+        productId={productId}
+        contentType="EBOOK_PAGE"
+        contentId={productId}
+        deviceType="LINE_LIFF_MOBILE"
+        position={{ pageNumber: currentPage }}
+        onJump={(pos) => {
+          if (pos.pageNumber !== undefined) jump(pos.pageNumber);
+        }}
+        enableScan
+      />
       <ReaderControlBar
         productId={productId}
         bookTitle={productId}
