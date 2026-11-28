@@ -1,8 +1,5 @@
-/**
- * AUTO-SCAFFOLD Phase 043 — NestJS service
- * SSOT: schema.md + filefolder.md | RAM<30MB | slip<1s | R2 zero-egress
- * TODO: implement per Phases/phase_*.md (schema-first, zod-validated)
- */
-import { Injectable } from '@nestjs/common';
-@Injectable()
-export class VideoUploadServiceService {}
+// SSOT Phase 043 legacy path — canonical implementation lives in
+// apps/backend/src/modules/stream/services/video-upload.service.ts. This
+// export-less-scaffold stub had zero importers; alias it so the inventoried
+// path stays valid without a second (empty) implementation.
+export { VideoUploadService } from '../../../../../stream/services/video-upload.service';

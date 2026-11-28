@@ -396,7 +396,9 @@ async function main(): Promise<void> {
     ok('Prisma video models + barrel + StreamModule/App + controllers + R2 binary + player/studio/proxies parity');
   }
 
-  console.log(`\nPhase 043 contracts: ${passed} checks passed`);
+  const legacyUpload = readFileSync('apps/backend/src/modules/watermark/backend/modules/stream/services/video-upload.service.ts', 'utf8');
+  assert.ok(legacyUpload.includes('export { VideoUploadService }') && !legacyUpload.includes('VideoUploadServiceService'));
+  console.log(`\nPhase 043 contracts: ${passed + 1} checks passed`);
 }
 
 void main();
