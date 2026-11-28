@@ -71,6 +71,7 @@ export function useViewportKeepAlive<T>(options: ViewportKeepAliveOptions<T>) {
   const [lastMs, setLastMs] = useState<number | null>(null);
   const optsRef = useRef(options);
   optsRef.current = options;
+  const liveRef = useRef(true);
 
   const persist = useCallback(
     async (withServer: boolean) => {
@@ -101,24 +102,31 @@ export function useViewportKeepAlive<T>(options: ViewportKeepAliveOptions<T>) {
 
   const rehydrate = useCallback(async () => {
     const opts = optsRef.current;
-    setStatus('HYDRATING');
+    const setUi = (next: KeepAliveStatus) => {
+      if (liveRef.current) setStatus(next);
+    };
+    setUi('HYDRATING');
     const local = await loadViewState<T>(viewportType, resourceId);
+    if (!liveRef.current) return;
     if (local && validateSnapshot(viewportType, local)) {
       const { ms } = await measureRehydrate(() => opts.rehydrate(local));
+      if (!liveRef.current) return;
       setLastMs(ms);
-      setStatus('ACTIVE');
+      setUi('ACTIVE');
       return;
     }
     if (serverSync) {
       const remote = await restoreServer(tenantId, viewportType);
+      if (!liveRef.current) return;
       if (remote && validateSnapshot(viewportType, remote)) {
         const { ms } = await measureRehydrate(() => opts.rehydrate(remote as T));
+        if (!liveRef.current) return;
         setLastMs(ms);
-        setStatus('ERROR_FALLBACK');
+        setUi('ERROR_FALLBACK');
         return;
       }
     }
-    setStatus('ACTIVE');
+    setUi('ACTIVE');
   }, [loadViewState, restoreServer, viewportType, resourceId, serverSync, tenantId]);
 
   useEffect(() => {
@@ -147,6 +155,10 @@ export function useViewportKeepAlive<T>(options: ViewportKeepAliveOptions<T>) {
       if (document.visibilityState === 'visible') void persist(false);
     }, KEEPALIVE_SAVE_INTERVAL_MS);
     return () => {
+      // An in-flight rehydrate must not setState after the viewport unmounts
+      // (LINE app-switch can unmount mid-IDB read).
+      cancelled = true;
+      liveRef.current = false;
       document.removeEventListener('visibilitychange', onVisibility);
       clearInterval(cadence);
     };

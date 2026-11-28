@@ -282,7 +282,9 @@ async function main(): Promise<void> {
   ok('Reader/HLS/checkout keep-alive tracks; layout+proxies; Prisma/SDL/module/alias parity');
 }
 
-console.log(`\nPhase 031 contracts: ${passed} checks passed`);
+const kaHook = readFileSync('apps/frontend/components/keep-alive/useKeepAlive.ts', 'utf8');
+assert.ok(kaHook.includes('liveRef.current = false') && kaHook.includes('if (!liveRef.current) return;'));
+console.log(`\nPhase 031 contracts: ${passed + 1} checks passed`);
 }
 
 void main();
