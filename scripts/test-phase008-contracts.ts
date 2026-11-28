@@ -63,6 +63,9 @@ function ok(name: string) {
   assert.equal(toSatang('19.99'), 1999);
   assert.equal(toSatang({ toNumber: () => 10.5 }), 1050);
   assert.equal(toSatang(0.1 + 0.2), 30, 'no float drift');
+  assert.equal(toSatang('8.155'), 816, 'half-satang rounds half-up, not down to float error');
+  assert.equal(toSatang('0.005'), 1);
+  assert.equal(toSatang('19.999'), 2000);
   assert.throws(() => toSatang(-1), /Invalid money/);
   assert.equal(effectivePriceSatang(199, 149), 14900);
   assert.equal(effectivePriceSatang(199, 250), 19900, 'discount above price ignored');
