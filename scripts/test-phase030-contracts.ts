@@ -326,7 +326,9 @@ async function main(): Promise<void> {
   ok('Prisma/SDL/module wired; resolver/controller/DTO parity; provider/customizer/layout/middleware/proxy');
 }
 
-console.log(`\nPhase 030 contracts: ${passed} checks passed`);
+const themeHook = readFileSync('apps/frontend/hooks/useLiffTheme.ts', 'utf8');
+assert.ok(themeHook.includes("setProperty('--tenant-id'") && themeHook.includes("setProperty('--logo-url'"), 'theme applier must inject tenant id + logo vars');
+console.log(`\nPhase 030 contracts: ${passed + 1} checks passed`);
 }
 
 void main();

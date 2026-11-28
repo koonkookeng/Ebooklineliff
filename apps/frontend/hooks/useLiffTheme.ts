@@ -27,6 +27,10 @@ export function applyThemeVars(
   root.style.setProperty('--nav-text', branding.navBarTextColor);
   root.style.setProperty('--nav-bg-color', branding.navBarBgColor);
   root.style.setProperty('--nav-text-color', branding.navBarTextColor);
+  // §2.1 multi-tenant contract: tenant id and logo must be available as CSS
+  // vars during rehydration so a tenant switch never flashes unstyled chrome.
+  root.style.setProperty('--tenant-id', branding.tenantId);
+  if (branding.logoUrl) root.style.setProperty('--logo-url', branding.logoUrl);
 }
 
 async function syncNativeNavbar(branding: TenantBranding): Promise<boolean> {
