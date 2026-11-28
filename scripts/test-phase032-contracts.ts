@@ -258,7 +258,9 @@ async function main(): Promise<void> {
   ok('Prisma enums/models/relations; PermissionModule wired; controller/DTO parity');
 }
 
-console.log(`\nPhase 032 contracts: ${passed} checks passed`);
+const geoSvc = readFileSync('apps/backend/src/modules/permission/reverse-geocoding.service.ts', 'utf8');
+assert.ok(geoSvc.includes('decoded = JSON.parse(cached)') && geoSvc.includes('clearTimeout(timer);\n      }'));
+console.log(`\nPhase 032 contracts: ${passed + 1} checks passed`);
 }
 
 void main();

@@ -49,7 +49,13 @@ export class ReverseGeocodingService {
     const key = geocodeCacheKey(coords.data.latitude, coords.data.longitude);
     const cached = await this.redis.get(key).catch(() => null);
     if (cached) {
-      const hit = ReverseGeocodeResultSchema.safeParse(JSON.parse(cached) as unknown);
+      let decoded: unknown = null;
+      try {
+        decoded = JSON.parse(cached) as unknown;
+      } catch {
+        this.logger.warn(`Unparseable geocode cache entry ignored: ${key}`);
+      }
+      const hit = ReverseGeocodeResultSchema.safeParse(decoded);
       if (hit.success) {
         await this.rememberUserAddress(userId, coords.data.latitude, coords.data.longitude, hit.data);
         return hit.data;
@@ -65,17 +71,22 @@ export class ReverseGeocodingService {
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 5000);
-      const res = await fetch(providerUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lat: coords.data.latitude, lng: coords.data.longitude }),
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-      if (!res.ok) throw new Error(`provider ${res.status}`);
-      const checked = ReverseGeocodeResultSchema.safeParse(await res.json());
-      if (!checked.success) throw new Error('provider shape violation');
-      result = checked.data;
+      try {
+        const res = await fetch(providerUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lat: coords.data.latitude, lng: coords.data.longitude }),
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`provider ${res.status}`);
+        const checked = ReverseGeocodeResultSchema.safeParse(await res.json());
+        if (!checked.success) throw new Error('provider shape violation');
+        result = checked.data;
+      } finally {
+        // Clear the abort timer on every path — a rejected provider response
+        // otherwise leaves a live 5s timer per request.
+        clearTimeout(timer);
+      }
     } catch (err) {
       this.logger.warn(`Geocode provider failed: ${err instanceof Error ? err.message : 'unknown'}`);
       throw new ServiceUnavailableException('Geocoding provider unavailable');
