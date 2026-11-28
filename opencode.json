@@ -1,4 +1,4 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "opencode-go/beam-free#high"
+  "model": "opencode-go/hy4-flash-free#high"
 }
