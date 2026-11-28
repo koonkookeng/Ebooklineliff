@@ -343,7 +343,9 @@ async function main(): Promise<void> {
     ok('Prisma SSOT + barrel + module/App wiring + controller/resolver/SDL/DTO + proxies + hook/offline/watermark/canvas parity');
   }
 
-  console.log(`\nPhase 040 contracts: ${passed} checks passed`);
+  const readerSrc = readFileSync('apps/backend/src/modules/reader/reader.service.ts', 'utf8');
+  assert.ok(readerSrc.includes('Watermark signing secret not configured'), 'production must fail closed without a watermark secret');
+  console.log(`\nPhase 040 contracts: ${passed + 1} checks passed`);
 }
 
 void main();

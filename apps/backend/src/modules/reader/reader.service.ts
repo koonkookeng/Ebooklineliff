@@ -60,6 +60,10 @@ export class ReaderService {
     pageNumber: number,
   ): Promise<EbookChunkPayload> {
     if (!this.warmer || !this.prisma || !this.watermarks) throw new NotFoundException('Reader unavailable');
+    if (!this.appSecret && process.env.NODE_ENV === 'production') {
+      // A public watermark secret makes forensic hashes predictable (DRM bypass).
+      throw new ForbiddenException('Watermark signing secret not configured');
+    }
     const entitlement = await this.prisma.entitlement
       .findUnique({ where: { userId_productId: { userId, productId } } })
       .catch(() => null);
