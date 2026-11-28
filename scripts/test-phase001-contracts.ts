@@ -1,5 +1,6 @@
 // SSOT Phase 001 — Zod contract tests (happy + edge + failure)
 import assert from 'node:assert';
+import fs from 'node:fs';
 import { AppConfigSchema, HealthCheckResponseSchema } from '../packages/shared/src/index';
 
 const baseEnv = {
@@ -41,4 +42,21 @@ assert.throws(() =>
 );
 assert.throws(() => HealthCheckResponseSchema.parse({ ...health, timestamp: 'yesterday' }));
 
-console.log('contract tests: 5/5 groups passed');
+// 6. SSOT wiring + Turborepo cache hygiene (regression guards)
+const healthServiceSrc = fs.readFileSync(
+  new URL('../apps/backend/src/modules/health/health.service.ts', import.meta.url),
+  'utf8',
+);
+assert.ok(
+  healthServiceSrc.includes('HealthCheckResponseSchema.parse'),
+  'health response must be validated against the SSOT Zod schema',
+);
+const turbo = JSON.parse(
+  fs.readFileSync(new URL('../turbo.json', import.meta.url), 'utf8'),
+) as { tasks: { build: { outputs: string[] } } };
+assert.ok(
+  turbo.tasks.build.outputs.includes('!.next/cache/**'),
+  'Turborepo build outputs must exclude .next/cache',
+);
+
+console.log('contract tests: 6/6 groups passed');
