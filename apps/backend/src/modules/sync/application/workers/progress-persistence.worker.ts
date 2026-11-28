@@ -9,6 +9,8 @@ import type { EbookProgressSync, VideoProgressSync } from '@repo/shared';
 
 export interface PersistenceQueuePort {
   drainBatch(queue: 'ebook_progress' | 'video_progress', max: number): Promise<unknown[]>;
+  /** Optional durable retry hook — a drained row must not be lost on a DB error. */
+  requeue?(queue: 'ebook_progress' | 'video_progress', item: unknown): Promise<void>;
 }
 
 export interface PersistenceDbPort {
@@ -49,7 +51,10 @@ export async function drainProgressQueues(
           out.video++;
         }
       } catch {
-        // single poison row never blocks the batch (DLQ owned by Phase 124)
+        // A single bad row must not block the batch, but a drained row must
+        // also not vanish on a transient DB error — hand it back to the queue
+        // (DLQ policy owned by Phase 124) when the port supports it.
+        await ports.queue.requeue?.(queue, raw).catch(() => undefined);
       }
     }
   }

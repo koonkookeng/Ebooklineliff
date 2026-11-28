@@ -261,6 +261,25 @@ async function main(): Promise<void> {
   await sectionWorker();
   await sectionPubSub();
   sectionParity();
+  {
+    const requeued: unknown[] = [];
+    const out = await drainProgressQueues(
+      {
+        queue: {
+          drainBatch: async () => [{ ...EBOOK_INPUT, lastPage: 44 }],
+          requeue: async (_q, item) => { requeued.push(item); },
+        },
+        db: {
+          upsertEbookProgress: async () => { throw new Error('db down'); },
+          upsertVideoProgress: async () => ({ watchedSec: 0 }),
+        },
+        conflicts: new ConflictResolverService(),
+      },
+      ['ebook_progress'],
+    );
+    assert.equal(out.ebook, 0);
+    assert.equal(requeued.length, 1, 'failed DB upsert must return the row to the queue');
+  }
 }
 
 void main();
