@@ -65,7 +65,14 @@ export class OfflineLicenseService {
   constructor(
     @Optional() private readonly tables?: LicenseTables,
     @Optional() private readonly stream?: LicenseStream,
-    @Optional() private readonly secret: string = process.env.APP_SECRET || 'AHONG_EMERALD_SECRET_KEY_999',
+    @Optional() private readonly secret: string = (() => {
+    const fromEnv = process.env.APP_SECRET;
+    if (!fromEnv && process.env.NODE_ENV === 'production') {
+      // A public secret lets anyone forge offline licenses / unwrap DRM keys.
+      throw new Error('APP_SECRET is required in production');
+    }
+    return fromEnv || 'AHONG_EMERALD_SECRET_KEY_999';
+  })(),
   ) {}
 
   userHash(userId: string): string {
