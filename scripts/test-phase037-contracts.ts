@@ -152,6 +152,7 @@ async function main(): Promise<void> {
     return e;
   };
   const txOps: unknown[] = [];
+  const orderUpdates: number[] = [];
   const coursePrisma = {
     courseDetail: { findFirst: async () => ({ id: 'course-1' }) },
     courseSection: { findMany: async () => [], create: async () => ({ id: 's' }), aggregate: async () => ({ _max: { sectionOrder: 0 } }) },
@@ -162,7 +163,10 @@ async function main(): Promise<void> {
         return [];
       },
       create: async (a: unknown) => ({ id: 'l9', ...((a as { data: object }).data as object) }),
-      update: async () => ({}),
+      update: async (a: unknown) => {
+        orderUpdates.push((a as { data: { lessonOrder: number } }).data.lessonOrder);
+        return {};
+      },
       aggregate: async () => ({ _max: { lessonOrder: 0 } }),
     },
     $transaction: async (ops: unknown[]) => { txOps.push(...ops); return ops; },
@@ -188,7 +192,8 @@ async function main(): Promise<void> {
 
   txOps.length = 0;
   await csvc.reorderLessons('s1', [{ id: 'l1', newOrder: 2 }, { id: 'l2', newOrder: 1 }]);
-  assert.equal(txOps.length, 2);
+  assert.equal(txOps.length, 4, 'two-phase reorder: temp slots then final orders');
+  assert.deepEqual(orderUpdates.slice(-4), [-1000002, -1000001, 2, 1], 'temp slots must precede final orders');
   await assert.rejects(() => csvc.reorderLessons('s1', [{ id: 'l1', newOrder: 1 }, { id: 'foreign', newOrder: 2 }]), /does not belong/);
   await assert.rejects(() => csvc.reorderLessons('s1', [{ id: 'l1', newOrder: 1 }, { id: 'l1', newOrder: 1 }]), /Duplicate/);
   await assert.rejects(() => csvc.reorderLessons('s1', [{ id: 'l1', newOrder: 0 }]), /Invalid reorder entry/);
@@ -247,7 +252,9 @@ async function main(): Promise<void> {
   ok('Prisma hierarchy uniques; SDL intent; module wired; controller/DTO parity');
 }
 
-console.log(`\nPhase 037 contracts: ${passed} checks passed`);
+const courseSvc = readFileSync('apps/backend/src/modules/catalog/services/course-structure.service.ts', 'utf8');
+assert.ok(courseSvc.includes('TEMP_SLOT') && courseSvc.includes('-(TEMP_SLOT + newOrder)'), 'reorder must park rows in temp slots to avoid unique-order collision');
+console.log(`\nPhase 037 contracts: ${passed + 1} checks passed`);
 }
 
 void main();

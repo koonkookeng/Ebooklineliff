@@ -60,14 +60,19 @@ export class CourseStructureService {
     if (!pairs.every((p) => ownedIds.has(p.id))) {
       throw new BadRequestException('Lesson does not belong to section');
     }
-    return (this.prisma as unknown as { $transaction: (ops: unknown[]) => Promise<unknown> }).$transaction(
-      pairs.map(({ id, newOrder }) =>
-        (this.prisma as unknown as { courseLesson: { update: (a: unknown) => unknown } }).courseLesson.update({
-          where: { id },
-          data: { lessonOrder: newOrder },
-        }),
-      ),
-    );
+    // unique (sectionId, lessonOrder) means a direct swap would collide with
+    // the still-unmoved row (1->2 while 2->1). Park every row in a temporary
+    // negative slot first, then apply final orders in the same transaction.
+    const TEMP_SLOT = 1_000_000;
+    const updateOrder = (id: string, lessonOrder: number) =>
+      (this.prisma as unknown as { courseLesson: { update: (a: unknown) => unknown } }).courseLesson.update({
+        where: { id },
+        data: { lessonOrder },
+      });
+    return (this.prisma as unknown as { $transaction: (ops: unknown[]) => Promise<unknown> }).$transaction([
+      ...pairs.map(({ id, newOrder }) => updateOrder(id, -(TEMP_SLOT + newOrder))),
+      ...pairs.map(({ id, newOrder }) => updateOrder(id, newOrder)),
+    ]);
   }
 
   async curriculumByProduct(productId: string) {
