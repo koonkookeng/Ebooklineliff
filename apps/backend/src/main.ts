@@ -6,7 +6,7 @@ import { AppModule } from './app.module';
 import { AppConfigSchema } from '@repo/shared';
 import { R2_CORS_RULES } from './infra/security/cloudflare-cors.config';
 import helmet from '@fastify/helmet';
-import cors from '@fastify/cors';
+import cors, { type OriginFunction } from '@fastify/cors';
 
 const IS_PRODUCTION = process.env['NODE_ENV'] === 'production';
 
@@ -33,17 +33,18 @@ async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter);
   await app.register(helmet, { contentSecurityPolicy: false });
   const origins = allowedOrigins();
+  // Never reflect arbitrary origins with credentials (the previous
+  // `origin: true` let any site read authenticated responses). Requests
+  // without Origin (server-to-server, webhooks, health) stay allowed.
+  const corsOrigin: OriginFunction = (origin, cb) => {
+    if (!origin) return cb(null, true);
+    if (origins.has(origin)) return cb(null, true);
+    if (!IS_PRODUCTION && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return cb(null, true);
+    cb(new Error('CORS origin denied'), false);
+  };
   await app.register(cors, {
     credentials: true,
-    // Never reflect arbitrary origins with credentials (the previous
-    // `origin: true` let any site read authenticated responses). Requests
-    // without Origin (server-to-server, webhooks, health) stay allowed.
-    origin: (origin, cb) => {
-      if (!origin) return cb(null, true);
-      if (origins.has(origin)) return cb(null, true);
-      if (!IS_PRODUCTION && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return cb(null, true);
-      cb(new Error('CORS origin denied'), false);
-    },
+    origin: corsOrigin,
   });
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }),
