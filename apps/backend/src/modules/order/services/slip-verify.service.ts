@@ -99,7 +99,10 @@ export class SlipVerifyService {
       // correct slip); provider outages stay PENDING_SLIP (retryable).
       const netAmount = toNum(order.netAmount, 0);
       const expectedAmount = await this.activeQrTotal(orderId, netAmount);
-      if (slip.amount < expectedAmount) {
+      // Exact-amount BDD: accepting overpayment would let any slip for a
+      // larger purchase to the same merchant account unlock a cheaper order.
+      // 0.01 THB tolerance only absorbs fractional-satang QR allocation.
+      if (Math.abs(slip.amount - expectedAmount) > 0.01) {
         await this.markFailed(orderId, 'FAILED');
         await this.guard?.recordSlipFailure(actorUserId).catch(() => undefined);
         throw new BadRequestException(`Payment amount (${slip.amount}) does not match order amount (${expectedAmount})`);

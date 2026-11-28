@@ -258,7 +258,11 @@ async function sectionServices(): Promise<void> {
     const shortMock = { verify: async (): Promise<{ transRef: string; amount: number; receiverAccount: string; senderBank: string; raw: Record<string, never> }> => ({ transRef: 'TR999', amount: 1, receiverAccount: '', senderBank: 'BANK', raw: {} }) };
     const verifyShort = new SlipVerifyService(castP(buildFakes012().prisma), castR(f.redis), shortMock as never, grants);
     await assert.rejects(verifyShort.verify('423e4567-e89b-12d3-a456-426614174003', 'https://cdn/slip2.png', UID), /does not match/);
-    ok('slip verify (lock + EasySlip + atomic txn + grant + events + SLA + replay + amount guard)');
+    // Overpayment must not unlock a cheaper order (exact-amount BDD).
+    const overMock = { verify: async (): Promise<{ transRef: string; amount: number; receiverAccount: string; senderBank: string; raw: Record<string, never> }> => ({ transRef: 'TR1000', amount: 2000, receiverAccount: '1234567890', senderBank: 'BANK', raw: {} }) };
+    const verifyOver = new SlipVerifyService(castP(buildFakes012().prisma), castR(f.redis), overMock as never, grants);
+    await assert.rejects(verifyOver.verify('423e4567-e89b-12d3-a456-426614174003', 'https://cdn/slip3.png', UID), /does not match/);
+    ok('slip verify (lock + EasySlip + atomic txn + grant + events + SLA + replay + exact-amount guard)');
   }
 }
 
