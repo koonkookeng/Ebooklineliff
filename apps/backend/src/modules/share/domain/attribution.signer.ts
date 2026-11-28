@@ -17,7 +17,16 @@ export interface RefTokenClaims {
 
 @Injectable()
 export class AttributionSigner {
-  constructor(@Optional() private readonly secret: string = process.env['JWT_SECRET'] || 'secret-key-144-xz') {}
+  constructor(
+    @Optional() private readonly secret: string = (() => {
+      const fromEnv = process.env['JWT_SECRET'];
+      if (!fromEnv && process.env.NODE_ENV === 'production') {
+        // A public secret lets anyone forge referral attribution tokens.
+        throw new Error('JWT_SECRET is required in production');
+      }
+      return fromEnv || 'secret-key-144-xz';
+    })(),
+  ) {}
 
   sign(args: { userId: string; productId: string; affiliateCode: string; issuedAt?: number }): string {
     return signRefToken(this.secret, args);

@@ -386,6 +386,8 @@ async function main(): Promise<void> {
   await sectionGenerate();
   await sectionTrack();
   sectionParity();
+  const signer = readFileSync('apps/backend/src/modules/share/domain/attribution.signer.ts', 'utf8');
+  assert.ok(signer.includes('JWT_SECRET is required in production'));
 }
 
 void main().then(
