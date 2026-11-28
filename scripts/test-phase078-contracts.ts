@@ -416,6 +416,8 @@ async function main(): Promise<void> {
   await sectionHls();
   await sectionQuiz();
   sectionParity();
+  const studioModule = readFileSync('apps/backend/src/modules/course-studio/course-studio.module.ts', 'utf8');
+  assert.ok(studioModule.includes('HLS_WEBHOOK_SECRET is required in production'));
 }
 
 void main().then(

@@ -47,7 +47,14 @@ function busOf(redis: RedisClusterService) {
           { run: <T>(fn: (tx: unknown) => Promise<T>) => prisma.$transaction((tx) => fn(tx)) },
           r2,
           busOf(redis),
-          process.env['HLS_WEBHOOK_SECRET'] ?? 'dev-hls-secret',
+          (() => {
+        const secret = process.env['HLS_WEBHOOK_SECRET'];
+        if (!secret && process.env.NODE_ENV === 'production') {
+          // A public webhook secret lets anyone forge transcode COMPLETED events.
+          throw new Error('HLS_WEBHOOK_SECRET is required in production');
+        }
+        return secret ?? 'dev-hls-secret';
+      })(),
         ),
       inject: [PrismaCourseStudioRepository, PrismaService, R2StorageService, RedisClusterService],
     },
