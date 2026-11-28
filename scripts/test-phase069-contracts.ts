@@ -229,6 +229,8 @@ async function main(): Promise<void> {
   await sectionSync();
   await sectionHealth();
   sectionParity();
+  const hook = readFileSync('apps/frontend/hooks/useNetworkStatus.ts', 'utf8');
+  assert.ok(hook.includes('liveRef.current = false') && hook.includes('clearTimeout(timeoutId)'));
 }
 
 void main().then(

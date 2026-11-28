@@ -27,6 +27,7 @@ export function useNetworkStatus(pingCadenceMs = NETWORK_PING_CADENCE_MS) {
   const [latency, setLatency] = useState(0);
   const [pendingQueueCount, setPendingQueueCount] = useState(0);
   const stateRef = useRef<NetworkStatusState>('ONLINE_STABLE');
+  const liveRef = useRef(true);
 
   const setState = useCallback((s: NetworkStatusState) => {
     stateRef.current = s;
@@ -36,7 +37,7 @@ export function useNetworkStatus(pingCadenceMs = NETWORK_PING_CADENCE_MS) {
   const refreshQueueCount = useCallback(async () => {
     try {
       const items = await getQueuedActions();
-      setPendingQueueCount(items.length);
+      if (liveRef.current) setPendingQueueCount(items.length);
     } catch {
       // count best-effort
     }
@@ -56,8 +57,15 @@ export function useNetworkStatus(pingCadenceMs = NETWORK_PING_CADENCE_MS) {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), NETWORK_PING_TIMEOUT_MS);
-      const res = await fetch('/api/v1/network/ping', { method: 'GET', cache: 'no-store', signal: controller.signal });
-      clearTimeout(timeoutId);
+      let res: Response;
+      try {
+        res = await fetch('/api/v1/network/ping', { method: 'GET', cache: 'no-store', signal: controller.signal });
+      } finally {
+        // Clear the abort timer on every path so a failed ping leaves no
+        // live 2s timer behind (LIFF RAM guard).
+        clearTimeout(timeoutId);
+      }
+      if (!liveRef.current) return;
       if (!res.ok) {
         setState('OFFLINE_DISCONNECTED');
         return;
@@ -73,11 +81,12 @@ export function useNetworkStatus(pingCadenceMs = NETWORK_PING_CADENCE_MS) {
         setState('ONLINE_STABLE');
       }
     } catch {
-      setState('OFFLINE_DISCONNECTED');
+      if (liveRef.current) setState('OFFLINE_DISCONNECTED');
     }
   }, [setState]);
 
   useEffect(() => {
+    liveRef.current = true;
     void refreshQueueCount();
     void performPingCheck(false);
     const handleOnline = () => {
@@ -90,6 +99,7 @@ export function useNetworkStatus(pingCadenceMs = NETWORK_PING_CADENCE_MS) {
     const timer = setInterval(() => void performPingCheck(false), pingCadenceMs);
     const counter = setInterval(() => void refreshQueueCount(), pingCadenceMs);
     return () => {
+      liveRef.current = false;
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       clearInterval(timer);
