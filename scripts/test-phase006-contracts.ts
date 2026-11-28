@@ -367,6 +367,26 @@ function buildFakes006(seedUsers: FakeUser[] = [], tenantActive = true) {
     ok('tenant gate + input validation + verifier presence enforced');
   }
 
+  // Production must not skip the LINE audience check for lack of a channel id.
+  {
+    const savedEnv = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = 'production';
+      const noChannel = new LineVerifierService(
+        {} as unknown as import('../apps/backend/src/infra/redis/redis-cluster.service').RedisClusterService,
+        '',
+      );
+      await assert.rejects(
+        () => noChannel.verifyIdToken(`${b64url({ alg: 'RS256', kid: 'kid-1' })}.${b64url({ sub: 'U1' })}.sig`),
+        /INVALID_LINE_TOKEN/,
+      );
+    } finally {
+      if (savedEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = savedEnv;
+    }
+    ok('production rejects LINE tokens when no channel id is configured');
+  }
+
   console.log(`\nphase006 contract tests: ${passed} groups passed`);
 }
 

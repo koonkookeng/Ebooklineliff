@@ -51,6 +51,11 @@ export class LineVerifierService {
 
     // 3. Primary verification via LINE OAuth2 verify engine
     const channelId = expectedChannelId || this.channelId;
+    if (!channelId && process.env.NODE_ENV === 'production') {
+      // Without a channel id the audience check is skipped entirely — fail
+      // closed rather than accepting a token minted for another LINE channel.
+      throw new UnauthorizedException('INVALID_LINE_TOKEN');
+    }
     let payload: Record<string, unknown>;
     try {
       const res = await fetch(VERIFY_URL, {
