@@ -5,6 +5,7 @@
 // render client-side via react-qr-code (zero-egress, zero new deps).
 // Regeneration from EXPIRED resets the order to PENDING_PAYMENT atomically.
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { randomInt } from 'node:crypto';
 import { PrismaService } from '../../../infra/database/prisma.service';
 import { RedisClusterService } from '../../../infra/redis/redis-cluster.service';
 import {
@@ -36,8 +37,12 @@ const toNum = (v: unknown, fallback = 0): number => {
 
 function merchantTarget(): { proxyType: PromptPayProxyType; proxyValue: string } {
   const proxyValue = process.env.COMPANY_PROMPTPAY_ID ?? '';
-  const proxyType = (process.env.COMPANY_PROMPTPAY_TYPE ?? 'MOBILE') as PromptPayProxyType;
+  const proxyTypeRaw = process.env.COMPANY_PROMPTPAY_TYPE ?? 'MOBILE';
   if (!proxyValue) throw new BadRequestException('Merchant PromptPay account is not configured');
+  if (proxyTypeRaw !== 'MOBILE' && proxyTypeRaw !== 'NATIONAL_ID' && proxyTypeRaw !== 'EWALLET') {
+    throw new BadRequestException('Unsupported PromptPay proxy type');
+  }
+  const proxyType: PromptPayProxyType = proxyTypeRaw;
   return { proxyType, proxyValue };
 }
 
@@ -189,7 +194,7 @@ export class PromptPayQrService {
   private async allocateUniqueCent(baseAmount: number, orderId: string): Promise<number> {
     const db = this.prisma as unknown as PrismaLike;
     for (let i = 0; i < MAX_CENT_TRIES; i++) {
-      const centVal = (Math.floor(Math.random() * 99) + 1) / 100;
+      const centVal = randomInt(1, 100) / 100;
       const targetTotal = Math.round((baseAmount + centVal) * 100) / 100;
       const clash = await db.promptPayTransaction
         .findFirst({ where: { totalAmount: targetTotal, status: 'PENDING', expiresAt: { gt: new Date() } } })

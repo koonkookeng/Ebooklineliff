@@ -1,6 +1,7 @@
 // SSOT Phase 013 §10/Task 8 — dynamic QR + expiry + guard contract tests (loop 3x)
 // Run: npx tsx scripts/test-phase013-contracts.ts
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   PromptPayStatusEnum,
   CreatePromptPayQRInputSchema,
@@ -432,6 +433,11 @@ async function main(): Promise<void> {
   await sectionQr();
   await sectionExpiry();
   await sectionSlip();
+  // Payment-identity allocation must be CSPRNG-backed and the proxy type validated.
+  const qrSrc = fs.readFileSync('apps/backend/src/modules/payment/services/promptpay-qr.service.ts', 'utf8');
+  assert.ok(!qrSrc.includes('Math.random'), 'fractional-cent allocation must use a CSPRNG');
+  assert.ok(qrSrc.includes('Unsupported PromptPay proxy type'), 'proxy type must be validated at the boundary');
+  ok('QR engine boundary guards (CSPRNG cent + validated proxy type)');
   console.log(`\nphase013 contract tests: ${passed} groups passed`);
 }
 
