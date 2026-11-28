@@ -15,7 +15,10 @@ import { AuthModule } from '../../modules/auth/auth.module';
 import { QrAuthResolver } from '../../modules/auth/qr-sync/presentation/resolvers/qr-auth.resolver';
 import { GraphqlRateLimitGuard } from '../../modules/security/guards/graphql-rate-limit.guard';
 import { RedisClusterService } from '../redis/redis-cluster.service';
-import { buildGraphQLContext } from '../../api/graphql/context/graphql-context.factory';
+import {
+  buildGraphQLContext,
+  type GraphQLRequest,
+} from '../../api/graphql/context/graphql-context.factory';
 
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 
@@ -37,8 +40,11 @@ const IS_PRODUCTION = process.env.NODE_ENV === 'production';
       // Schema disclosure is an OWASP A05 reconnaissance vector; production
       // keeps introspection closed (codegen runs against staging).
       introspection: !IS_PRODUCTION,
-      context: (arg: any) => {
-        const req = arg?.req ?? arg?.request ?? arg;
+      context: (
+        arg: GraphQLRequest | { req?: GraphQLRequest; request?: GraphQLRequest },
+      ) => {
+        const envelope = arg as { req?: GraphQLRequest; request?: GraphQLRequest };
+        const req = envelope.req ?? envelope.request ?? (arg as GraphQLRequest);
         return buildGraphQLContext({ req });
       },
     }),

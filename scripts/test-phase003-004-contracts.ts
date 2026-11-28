@@ -1,5 +1,6 @@
 // SSOT Phase 003+004 — contract tests (happy + edge + failure)
 import assert from 'node:assert';
+import fs from 'node:fs';
 import { UnauthorizedException } from '@nestjs/common';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { GqlAuthGuard } from '../apps/backend/src/modules/auth/guards/gql-auth.guard';
@@ -249,6 +250,12 @@ assert.deepEqual(await identitySvc.deleteAddress('u1', created['id'] as string),
 assert.deepEqual(await identitySvc.deleteAddress('u1', A_OLD), { count: 1 });
 assert.deepEqual(await identitySvc.deleteAddress('intruder', A_OLD), { count: 0 });
 }
+
+// Phase 004 SSOT hygiene: the Apollo context bridge must stay strictly typed.
+assert.ok(
+  !fs.readFileSync('apps/backend/src/infra/apollo/apollo-server.module.ts', 'utf8').includes('(arg: any)'),
+  'Apollo context factory must not leak any',
+);
 
 runAddressGroups()
   .then(() => console.log('phase003+004 contract tests: all groups passed'))
