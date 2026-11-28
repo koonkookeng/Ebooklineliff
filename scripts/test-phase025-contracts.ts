@@ -276,6 +276,22 @@ async function main(): Promise<void> {
   ok('SDL mirrors enum + mutations; module/middleware/page/route wired, 5 states + fallback dialog');
 }
 
+{
+  const savedEnv = process.env.NODE_ENV;
+  const savedSecret = process.env.HMAC_DEEP_LINK_SECRET;
+  try {
+    process.env.NODE_ENV = 'production';
+    delete process.env.HMAC_DEEP_LINK_SECRET;
+    assert.throws(() => new HmacCryptoService(), /HMAC_DEEP_LINK_SECRET is required in production/);
+  } finally {
+    if (savedEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = savedEnv;
+    if (savedSecret === undefined) delete process.env.HMAC_DEEP_LINK_SECRET;
+    else process.env.HMAC_DEEP_LINK_SECRET = savedSecret;
+  }
+  ok('production refuses the development deep-link HMAC secret');
+}
+
 console.log(`\nPhase 025 contracts: ${passed} checks passed`);
 }
 

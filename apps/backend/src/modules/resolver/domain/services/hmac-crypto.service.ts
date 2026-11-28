@@ -17,8 +17,14 @@ function canonicalize(data: Record<string, unknown>): string {
 
 @Injectable()
 export class HmacCryptoService {
-  private readonly secret: string =
-    process.env.HMAC_DEEP_LINK_SECRET || 'AHONG_EMERALD_SECRET_KEY';
+  private readonly secret: string = (() => {
+    const fromEnv = process.env.HMAC_DEEP_LINK_SECRET;
+    if (!fromEnv && process.env.NODE_ENV === 'production') {
+      // A public constant would let anyone forge signed liff.state payloads.
+      throw new Error('HMAC_DEEP_LINK_SECRET is required in production');
+    }
+    return fromEnv || 'AHONG_EMERALD_SECRET_KEY';
+  })();
 
   generateSignature(data: Record<string, unknown>): string {
     return createHmac('sha256', this.secret).update(canonicalize(data)).digest('hex');
