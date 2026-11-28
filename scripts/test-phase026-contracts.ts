@@ -259,7 +259,9 @@ async function main(): Promise<void> {
   ok('SDL/code-first parity; module exports attribution; UI 5-state + overlays + preview + PDP slot');
 }
 
-console.log(`\nPhase 026 contracts: ${passed} checks passed`);
+const shareSvc = readFileSync('apps/backend/src/modules/social-share/services/social-share.service.ts', 'utf8');
+assert.ok(shareSvc.includes('/share/preview?tenant=${encodeURIComponent(tenant)}'), 'share deep link must carry the product tenant');
+console.log(`\nPhase 026 contracts: ${passed + 1} checks passed`);
 }
 
 void main();

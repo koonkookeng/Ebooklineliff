@@ -57,8 +57,9 @@ export class SocialShareService {
 
     const shareToken = newShareToken();
     const base = process.env.LIFF_BASE_URL ?? 'https://liff.ebook.example.com';
+    const tenant = product.tenantId ?? 'default';
     const deepLinkUrl =
-      `${base}/share/preview?tenant=default` +
+      `${base}/share/preview?tenant=${encodeURIComponent(tenant)}` +
       `&target=${input.contentType.toLowerCase()}&id=${product.id}` +
       `&ref=${encodeURIComponent(user.affiliateCode)}&st=${shareToken}`;
 
