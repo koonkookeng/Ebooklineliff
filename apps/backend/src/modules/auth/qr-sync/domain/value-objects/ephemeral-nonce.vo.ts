@@ -2,10 +2,17 @@
 // Canonical: apps/backend/src/modules/auth/qr-sync/domain/value-objects/ephemeral-nonce.vo.ts
 // Envelope proves the QR payload was minted by this backend (server-side HMAC secret);
 // the LIFF client is never trusted with secrets (ADR-007).
-import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 
 const NONCE_BYTES = 32;
-const SECRET = () => process.env.QR_NONCE_HMAC_SECRET ?? 'qr-nonce-dev-only-change-me';
+const SECRET = () => {
+  const fromEnv = process.env.QR_NONCE_HMAC_SECRET;
+  if (!fromEnv && process.env.NODE_ENV === 'production') {
+    // A public signing constant would let anyone mint valid QR envelopes.
+    throw new Error('QR_NONCE_HMAC_SECRET is required in production');
+  }
+  return fromEnv ?? 'qr-nonce-dev-only-change-me';
+};
 
 export interface QrEnvelope {
   qrToken: string;
@@ -66,7 +73,8 @@ export function openEnvelope(envelope: string, expectedQrToken: string): QrEnvel
 
 /** 6-digit step-up PIN ( высок risk logins); transport only as sha256 hash. */
 export function generatePin(): string {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  // Step-up PIN gates privileged device linking — use the CSPRNG, not Math.random.
+  return String(randomInt(100000, 1000000));
 }
 
 export function hashPin(pin: string): string {

@@ -75,7 +75,10 @@ function ok(name: string) {
   assert.throws(() => openEnvelope(stale, qrToken), /QR_SESSION_EXPIRED/);
   const pin = generatePin();
   assert.ok(/^\d{6}$/.test(pin) && hashPin(pin) === hashPin(pin));
-  ok('envelope seal/open + tamper/expiry + PIN hashing');
+  // CSPRNG PIN: sample enough values to catch a Math.random() regression.
+  const pins = new Set(Array.from({ length: 200 }, () => generatePin()));
+  assert.ok(pins.size > 190, 'step-up PINs must come from a CSPRNG, not Math.random');
+  ok('envelope seal/open + tamper/expiry + PIN hashing (CSPRNG)');
 }
 
 // ---------- 3. Entity transitions + risk ----------
@@ -319,6 +322,23 @@ async function main(): Promise<void> {
       /QR_SESSION_EXPIRED/,
     );
     ok('expired/tampered/unknown sessions fail fast');
+  }
+
+  // Production must never sign QR envelopes/PINs with the public dev constant.
+  {
+    const savedEnv = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = 'production';
+      assert.throws(() => sealEnvelope({
+        qrToken: generateQrToken(),
+        nonce: generateNonce(),
+        exp: Math.floor(Date.now() / 1000) + 60,
+      }), /QR_NONCE_HMAC_SECRET is required in production/);
+    } finally {
+      if (savedEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = savedEnv;
+    }
+    ok('production refuses the development QR signing secret');
   }
 
   console.log(`\nphase007 contract tests: ${passed} groups passed`);
