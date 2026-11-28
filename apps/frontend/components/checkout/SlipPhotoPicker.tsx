@@ -28,6 +28,7 @@ interface SlipPhotoPickerProps {
 export function SlipPhotoPicker({ orderId, tenantId, netAmount, accentColor = '#059669', onSuccess }: SlipPhotoPickerProps) {
   const { verifySlip, reset, stage, uiState, error, result } = useSlipVerification();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [pickerError, setPickerError] = useState<string | null>(null);
   const [detecting, setDetecting] = useState(false);
   const albumRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
@@ -38,7 +39,13 @@ export function SlipPhotoPicker({ orderId, tenantId, netAmount, accentColor = '#
 
   const run = async (file: File, source: SlipPickerSource): Promise<void> => {
     if (uiState === 'LOADING') return;
+    setPickerError(null);
     if (file.size > SLIP_PICKER_MAX_SOURCE_BYTES) {
+      // The size gate must be visible — a silent return looks like a dead
+      // picker to the buyer (ERROR state of the 5-state matrix).
+      setPickerError(
+        `ไฟล์สลิปใหญ่เกินไป (สูงสุด ${Math.round(SLIP_PICKER_MAX_SOURCE_BYTES / 1024 / 1024)}MB) กรุณาเลือกภาพใหม่`,
+      );
       await emitSlipPickerAnalytics({ event: 'checkout_slip_selected', orderId, tenantId, source, fileSizeKbBefore: Math.round(file.size / 1024) });
       return;
     }
@@ -120,12 +127,12 @@ export function SlipPhotoPicker({ orderId, tenantId, netAmount, accentColor = '#
         </div>
       )}
 
-      {error && (
+      {(pickerError || error) && (
         <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-red-600 text-sm" role="alert">
           <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <span>{error}</span>
+          <span>{pickerError ?? error}</span>
         </div>
       )}
 

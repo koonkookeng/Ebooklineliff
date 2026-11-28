@@ -1,6 +1,7 @@
 // SSOT Phase 016 Task 8 — LIFF picker + analytics + order-cache contracts (loop 3x)
 // Run: npx tsx scripts/test-phase016-contracts.ts
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   SlipPickerSourceEnum,
   SlipPickerAnalyticsEventSchema,
@@ -145,6 +146,10 @@ async function main(): Promise<void> {
   await sectionContracts();
   await sectionIngest();
   await sectionLib();
+  // Oversized source files must surface an ERROR-state message, not a silent return.
+  const pickerSrc = fs.readFileSync('apps/frontend/components/checkout/SlipPhotoPicker.tsx', 'utf8');
+  assert.ok(pickerSrc.includes('setPickerError(') && pickerSrc.includes('pickerError ?? error'));
+  ok('picker size gate surfaces a visible ERROR message');
   console.log(`\nphase016 contract tests: ${passed} groups passed`);
 }
 
