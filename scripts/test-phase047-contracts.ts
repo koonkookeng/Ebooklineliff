@@ -319,7 +319,9 @@ async function main(): Promise<void> {
     ok('Prisma quiz models + barrel + module/App + resolver/SDL/alias + overlay/player/page/client/proxies parity');
   }
 
-  console.log(`\nPhase 047 contracts: ${passed} checks passed`);
+  const quizSrc = readFileSync('apps/backend/src/modules/quiz/application/services/quiz-evaluator.service.ts', 'utf8');
+  assert.ok(quizSrc.includes('QUIZ_TOKEN_SECRET is required in production'));
+  console.log(`\nPhase 047 contracts: ${passed + 1} checks passed`);
 }
 
 void main();

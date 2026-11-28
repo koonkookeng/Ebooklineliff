@@ -68,7 +68,14 @@ export class QuizEvaluatorService {
   constructor(
     @Optional() private readonly quizzes?: QuizRepository,
     @Optional() private readonly hints?: AiHintGeneratorService,
-    @Optional() private readonly tokenSecret: string = process.env.QUIZ_TOKEN_SECRET || process.env.APP_SECRET || 'AHONG_EMERALD_SECRET_KEY_999',
+    @Optional() private readonly tokenSecret: string = (() => {
+      const fromEnv = process.env.QUIZ_TOKEN_SECRET || process.env.APP_SECRET;
+      if (!fromEnv && process.env.NODE_ENV === 'production') {
+        // A public token secret lets anyone forge quiz unlock tokens.
+        throw new Error('QUIZ_TOKEN_SECRET is required in production');
+      }
+      return fromEnv || 'AHONG_EMERALD_SECRET_KEY_999';
+    })(),
     @Optional() private readonly onAttempt?: (event: { userId: string; lessonId: string; quizId: string; timestampSec: number; isCorrect: boolean; attemptNumber: number }) => void,
   ) {}
 
