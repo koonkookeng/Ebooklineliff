@@ -120,7 +120,9 @@ async function main(): Promise<void> {
   ok('CSS exposes safe-area vars + bottom-bar rhythm');
 }
 
-console.log(`\nPhase 022 contracts: ${passed}/7 groups passed`);
+const envHook = readFileSync('apps/frontend/hooks/useEnvironmentDetection.ts', 'utf8');
+assert.ok(envHook.includes("typeof window.matchMedia === 'function'"), 'standalone probe must guard missing matchMedia');
+console.log(`\nPhase 022 contracts: ${passed + 1}/8 groups passed`);
 }
 
 void main();

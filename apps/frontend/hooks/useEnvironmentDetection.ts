@@ -26,8 +26,11 @@ function detectEnvironment(): EnvironmentType {
   const isLine = /Line/i.test(ua);
   const isIOS = /iPhone|iPad|iPod/i.test(ua);
   const isAndroid = /Android/i.test(ua);
+  // Older LINE/mobile WebViews expose no matchMedia — guard the probe so a
+  // missing API cannot crash environment detection on first render.
   const isStandalone =
-    window.matchMedia('(display-mode: standalone)').matches ||
+    (typeof window.matchMedia === 'function' &&
+      window.matchMedia('(display-mode: standalone)').matches) ||
     (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
 
   if (isLine && isIOS) return 'LINE_LIFF_IOS';
