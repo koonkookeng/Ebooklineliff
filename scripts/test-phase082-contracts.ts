@@ -435,6 +435,8 @@ async function main(): Promise<void> {
   await sectionCalculate();
   await sectionGenerate();
   sectionParity();
+  const pdfUseCase = readFileSync('apps/backend/src/modules/tax/application/use-cases/generate-50-tawi-pdf.use-case.ts', 'utf8');
+  assert.ok(pdfUseCase.includes('TAX_TICKET_SECRET is required in production'));
 }
 
 void main().then(

@@ -41,7 +41,14 @@ export class Generate50TawiPdfUseCase {
     private readonly r2: TawiR2Vault,
     private readonly tx: TawiTx,
     private readonly bus: TawiBus,
-    @Optional() private readonly downloadSecret: string = process.env['TAX_TICKET_SECRET'] || process.env['JWT_SECRET'] || 'secret-key-144-xz',
+    @Optional() private readonly downloadSecret: string = (() => {
+      const fromEnv = process.env['TAX_TICKET_SECRET'] || process.env['JWT_SECRET'];
+      if (!fromEnv && process.env.NODE_ENV === 'production') {
+        // A public ticket secret lets anyone download others' tax certificates.
+        throw new Error('TAX_TICKET_SECRET is required in production');
+      }
+      return fromEnv || 'secret-key-144-xz';
+    })(),
   ) {}
 
   async execute(args: {
