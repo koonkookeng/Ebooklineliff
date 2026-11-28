@@ -1,6 +1,7 @@
 // SSOT Phase 011 §10/Task 8 — hybrid cart contract + integration tests (TDD loop 3x)
 // Run: npx tsx scripts/test-phase011-contracts.ts
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   CartItemTypeEnum,
   CarrierEnum,
@@ -345,6 +346,11 @@ async function main(): Promise<void> {
     await assert.rejects(() => svc.addToCart('', PID, 1), /Missing user/);
     ok('service (BDD split + 1200g/55THB shipping + quotes + guards)');
   }
+
+  // IN_SCOPE LIFF cart route must hydrate the shared store and render the drawer.
+  const liffCart = fs.readFileSync('apps/frontend/app/(liff)/cart/page.tsx', 'utf8');
+  assert.ok(liffCart.includes('HybridCartDrawer') && liffCart.includes('cartStore.hydrate()'));
+  ok('LIFF cart route hydrates the shared store and renders the hybrid drawer');
 
   console.log(`\nphase011 contract tests: ${passed} groups passed`);
 }
