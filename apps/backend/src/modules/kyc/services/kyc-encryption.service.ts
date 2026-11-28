@@ -14,10 +14,14 @@ export function resolveKycKey(explicit?: string): Buffer {
       const b = Buffer.from(raw, 'base64');
       if (b.length === 32) return b;
     } catch {
-      // Fall through to the documented development fallback.
+      // Fall through to the production guard / development fallback.
     }
   }
-  // Development fallback (phase convention) — provision KYC_ENC_KEY in prod.
+  if (process.env.NODE_ENV === 'production') {
+    // A public key would let anyone decrypt stored national IDs / bank data.
+    throw new Error('KYC_ENC_KEY is required in production');
+  }
+  // Development-only fallback — provision KYC_ENC_KEY in prod.
   return createHash32('secret-key-144-xz/kyc-fallback');
 }
 

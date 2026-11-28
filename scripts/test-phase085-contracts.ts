@@ -372,6 +372,8 @@ async function main(): Promise<void> {
   await sectionSubmit();
   await sectionDecide();
   sectionParity();
+  const enc = readFileSync('apps/backend/src/modules/kyc/services/kyc-encryption.service.ts', 'utf8');
+  assert.ok(enc.includes('KYC_ENC_KEY is required in production'));
 }
 
 void main().then(
