@@ -1,0 +1,90 @@
+// SSOT Phase 041 §6 — LIFF reader route with immersive controls (RAM < 30MB)
+// Canonical: apps/frontend/app/(liff)/reader/[productId]/page.tsx
+'use client';
+
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { UniversalViewportRouter } from '../../../../components/viewport/UniversalViewportRouter';
+import { ReaderControlBar } from '../../../../components/reader/ReaderControlBar';
+import { BookmarkManager } from '../../../../components/reader/BookmarkManager';
+import { hydrateReaderPreferences, useReaderStore, type ReaderUiState } from '../../../../stores/useReaderStore';
+
+function LiffReaderInner({ productId }: { productId: string }) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const [ui, setUi] = useState<ReaderUiState>('LIFF_INIT');
+  const currentPage = useReaderStore((s) => s.currentPage);
+  const totalPages = useReaderStore((s) => s.totalPages);
+  const bookmarks = useReaderStore((s) => s.bookmarks);
+  const page = Number.parseInt(params.get('page') ?? '1', 10) || 1;
+  const color = params.get('color') ?? '#059669';
+  const initialLessonId = params.get('lessonId') ?? undefined;
+
+  useEffect(() => {
+    // Restores theme / bookmarks from the local vault before the canvas mounts
+    // so the first paint never flashes the wrong reader background.
+    hydrateReaderPreferences();
+    useReaderStore.setCurrentPage(page);
+    setUi('IDLE');
+  }, [page]);
+
+  const jump = useCallback(
+    (next: number) => {
+      useReaderStore.setCurrentPage(next);
+      router.replace(`/reader/${productId}?page=${next}`);
+    },
+    [productId, router],
+  );
+
+  return (
+    <main
+      className="min-h-screen"
+      style={{ '--reader-bg': '#ffffff', '--primary-color': color } as React.CSSProperties}
+      data-ui-state={ui}
+    >
+      <UniversalViewportRouter
+        productId={productId}
+        contentType="EBOOK"
+        initialPage={page}
+        initialLessonId={initialLessonId}
+        tenantColor={color}
+      />
+      <ReaderControlBar
+        productId={productId}
+        bookTitle={productId}
+        onBack={() => router.back()}
+        onToggleBookmark={() => {
+          if (bookmarks.some((b) => b.pageNumber === currentPage)) {
+            useReaderStore.removeBookmarkLocal(currentPage);
+          } else {
+            useReaderStore.addBookmarkLocal({ id: `${productId}:${currentPage}`, pageNumber: currentPage });
+          }
+        }}
+      />
+      <BookmarkManager
+        productId={productId}
+        isLoading={ui === 'LOADING'}
+        onJumpToPage={jump}
+        onRemoveBookmark={(p) => useReaderStore.removeBookmarkLocal(p)}
+      />
+      <span className="sr-only">{totalPages}</span>
+    </main>
+  );
+}
+
+export default function LiffReaderPage({ params }: { params: Promise<{ productId: string }> }) {
+  return (
+    <Suspense fallback={<main className="p-6" aria-busy="true">กำลังเปิดหนังสือ…</main>}>
+      <LiffReaderParams params={params} />
+    </Suspense>
+  );
+}
+
+function LiffReaderParams({ params }: { params: Promise<{ productId: string }> }) {
+  const [productId, setProductId] = useState('');
+  useEffect(() => {
+    void params.then((p) => setProductId(p.productId));
+  }, [params]);
+  if (!productId) return <main className="p-6" aria-busy="true">กำลังเปิดหนังสือ…</main>;
+  return <LiffReaderInner productId={productId} />;
+}
