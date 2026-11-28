@@ -260,6 +260,21 @@ async function main(): Promise<void> {
   ok('failure paths fail-fast with context (bad input / bad signature / provider / refresh / logout)');
 }
 
+  // Production must never fall back to the development signing secret.
+  const savedEnv = process.env.NODE_ENV;
+  const savedJwt = process.env.JWT_SECRET;
+  try {
+    process.env.NODE_ENV = 'production';
+    delete process.env.JWT_SECRET;
+    assert.throws(() => new TokenService(), /JWT_SECRET is required in production/);
+  } finally {
+    if (savedEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = savedEnv;
+    if (savedJwt === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = savedJwt;
+  }
+  ok('production refuses the development fallback signing secret');
+
 console.log(`\nphase005 contract tests: ${passed} groups passed`);
 }
 

@@ -31,8 +31,13 @@ export class TokenService {
   // Secrets fall back to env when not supplied. @Optional() keeps Nest from
   // trying to resolve the primitive "String" token (these are not providers).
   constructor(@Optional() secret?: string, @Optional() prevSecret?: string | null) {
+    const fromEnv = process.env.JWT_SECRET;
+    if (!secret && !fromEnv && process.env.NODE_ENV === 'production') {
+      // A public fallback secret would let anyone mint valid JWTs in prod.
+      throw new Error('JWT_SECRET is required in production');
+    }
     this.currentSecret =
-      secret ?? process.env.JWT_SECRET ?? 'secret-key-144-xz-dev-only-change-me';
+      secret ?? fromEnv ?? 'secret-key-144-xz-dev-only-change-me';
     const prev = prevSecret ?? process.env.JWT_SECRET_PREV ?? null;
     this.prevSecret = prev && prev !== this.currentSecret ? prev : null;
   }
