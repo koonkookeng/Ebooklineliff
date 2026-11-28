@@ -33,6 +33,19 @@ export class MessageDispatcherProcessor {
 
   /** Idempotent single-log drive. Terminal rows (DELIVERED/FAILED/FALLBACK_SENT) are no-ops. */
   async processLog(logId: string): Promise<void> {
+    // Inline drive + sweeper (and multiple instances) can target the same log
+    // concurrently — claim it in Redis so LINE receives at most one push.
+    const lockKey = `lock:service-msg:${logId}`;
+    const acquired = await this.redis.setnx(lockKey, '1', 30).catch(() => true);
+    if (!acquired) return;
+    try {
+      await this.driveLog(logId);
+    } finally {
+      await this.redis.del(lockKey).catch(() => undefined);
+    }
+  }
+
+  private async driveLog(logId: string): Promise<void> {
     const log = await this.prisma.notificationLog.findUnique({ where: { id: logId } });
     if (!log) return;
     if (log.status === 'DELIVERED' || log.status === 'FALLBACK_SENT') return;

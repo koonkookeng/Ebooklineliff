@@ -89,6 +89,7 @@ function stubRedis(store: Map<string, string>, published: unknown[]): RedisClust
   return {
     get: async (k: string) => store.get(k) ?? null,
     setex: async (k: string, _t: number, v: string) => { store.set(k, v); },
+    setnx: async (k: string, v: string) => { if (store.has(k)) return false; store.set(k, v); return true; },
     del: async (k: string) => { store.delete(k); },
     publish: async (_s: string, m: string) => { published.push(JSON.parse(m)); },
   } as unknown as RedisClusterService;
@@ -170,6 +171,20 @@ async function main(): Promise<void> {
     assert.equal(updates[updates.length - 1].data.status, 'DELIVERED');
     assert.equal(store.has('circuit:service-message:default'), false);
     ok('7a success → DELIVERED, circuit closed');
+  }
+
+  // 7a2. inline drive + sweeper race must not double-push to LINE
+  {
+    const store = new Map<string, string>();
+    let pushes = 0;
+    const prisma = mkPrisma({ log: { update: async () => ({}) } });
+    const proc = new MessageDispatcherProcessor(
+      prisma, stubRedis(store, []), new FlexBuilderService(),
+      { pushFlex: async () => { pushes++; await new Promise((r) => setTimeout(r, 20)); return { lineMessageId: 'mid.race' }; } } as never,
+    );
+    await Promise.all([proc.processLog('log-race'), proc.processLog('log-race')]);
+    assert.equal(pushes, 1, 'concurrent drives must claim the log once');
+    ok('7a2 concurrent drive claims log once (no duplicate LINE push)');
   }
 
   // 7b. permanent 400 → FAILED then FALLBACK_SENT (no retry sleep)
