@@ -51,4 +51,16 @@ for (const line of fs.readFileSync('.env.example', 'utf8').split('\n')) {
 const exampleParsed = InfrastructureEnvSchema.safeParse(exampleVars);
 assert.equal(exampleParsed.success, true, '.env.example must satisfy InfrastructureEnvSchema');
 
-console.log('infra contract tests: 4/4 groups passed');
+// 5. topology: all six Redis nodes must be health-gated before cluster creation
+const compose = fs.readFileSync('docker-compose.yml', 'utf8');
+for (let n = 1; n <= 6; n++) {
+  const block =
+    compose.match(new RegExp(`  redis-node-${n}:\\n([\\s\\S]*?)(?=\\n  [a-zA-Z]|$)`))?.[1] ?? '';
+  assert.ok(block.includes('healthcheck:'), `redis-node-${n} must expose a healthcheck`);
+  assert.ok(
+    block.includes('redis-cli') && block.includes('ping'),
+    `redis-node-${n} healthcheck must ping Redis`,
+  );
+}
+
+console.log('infra contract tests: 5/5 groups passed');

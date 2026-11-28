@@ -70,6 +70,11 @@ services:
     networks:
       omni-network:
         ipv4_address: 172.28.0.12
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-RedisSecure144XZ}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   redis-node-3:
     image: redis:7.2-alpine
@@ -80,6 +85,11 @@ services:
     networks:
       omni-network:
         ipv4_address: 172.28.0.13
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-RedisSecure144XZ}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   redis-node-4:
     image: redis:7.2-alpine
@@ -90,6 +100,11 @@ services:
     networks:
       omni-network:
         ipv4_address: 172.28.0.14
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-RedisSecure144XZ}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   redis-node-5:
     image: redis:7.2-alpine
@@ -100,6 +115,11 @@ services:
     networks:
       omni-network:
         ipv4_address: 172.28.0.15
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-RedisSecure144XZ}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   redis-node-6:
     image: redis:7.2-alpine
@@ -110,6 +130,11 @@ services:
     networks:
       omni-network:
         ipv4_address: 172.28.0.16
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-RedisSecure144XZ}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   # Automated Cluster Creator Service
   redis-cluster-init:
