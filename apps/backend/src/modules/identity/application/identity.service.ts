@@ -1,5 +1,5 @@
 // SSOT Phase 003 §1.3 — LINE LIFF provisioning + profile/address book service
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../infra/database/prisma.service';
 import { UserAddressSchema, type UserAddressInput } from '@repo/shared';
 
@@ -29,15 +29,25 @@ export class IdentityService {
 
   async upsertAddress(userId: string, input: UserAddressInput) {
     const validated = UserAddressSchema.parse(input);
+    if (validated.id) {
+      const { id, ...rest } = validated;
+      // IDOR guard: an address id from another user must never be updatable,
+      // nor may ownership be transferred by including userId in the data.
+      const owned = await this.prisma.userAddress.findFirst({ where: { id, userId } });
+      if (!owned) throw new NotFoundException('Address not found');
+      if (validated.isDefault) {
+        await this.prisma.userAddress.updateMany({
+          where: { userId, isDefault: true },
+          data: { isDefault: false },
+        });
+      }
+      return this.prisma.userAddress.update({ where: { id }, data: rest });
+    }
     if (validated.isDefault) {
       await this.prisma.userAddress.updateMany({
         where: { userId, isDefault: true },
         data: { isDefault: false },
       });
-    }
-    if (validated.id) {
-      const { id, ...rest } = validated;
-      return this.prisma.userAddress.update({ where: { id }, data: { ...rest, userId } });
     }
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { id: _ignored, ...rest } = validated;

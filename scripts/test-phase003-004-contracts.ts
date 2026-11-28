@@ -160,6 +160,13 @@ const addressDb = {
       }
       return { count };
     },
+    async findFirst(a: { where: { id: string; userId: string } }) {
+      return (
+        addressRows.find(
+          (r) => r['id'] === a.where.id && r['userId'] === a.where.userId,
+        ) ?? null
+      );
+    },
     async update(a: { where: { id: string }; data: Record<string, unknown> }) {
       const row = addressRows.find((r) => r['id'] === a.where.id);
       if (!row) throw new Error('not found');
@@ -220,6 +227,24 @@ const updated = (await identitySvc.upsertAddress('u1', {
   isDefault: false,
 })) as Record<string, unknown>;
 assert.equal(updated['addressLine1'], '999/9 ถนนยาวกว่าห้าตัวอักษร');
+// IDOR guard: another user must not take over the address row, and ownership
+// must not be transferable through the update payload.
+await assert.rejects(
+  () =>
+    identitySvc.upsertAddress('intruder', {
+      id: created['id'] as string,
+      recipient: 'ผู้บุกรุก',
+      phoneNumber: '0812345678',
+      addressLine1: '999/9 ถนนยาวกว่าห้าตัวอักษร',
+      subdistrict: 'คลองเตย',
+      district: 'คลองเตย',
+      province: 'กรุงเทพมหานคร',
+      postalCode: '10110',
+      isDefault: false,
+    }),
+  /Address not found/,
+);
+assert.equal(addressRows.find((r) => r['id'] === created['id'])?.['recipient'], 'สมชาย ใจดี');
 assert.deepEqual(await identitySvc.deleteAddress('u1', created['id'] as string), { count: 1 });
 assert.deepEqual(await identitySvc.deleteAddress('u1', A_OLD), { count: 1 });
 assert.deepEqual(await identitySvc.deleteAddress('intruder', A_OLD), { count: 0 });
