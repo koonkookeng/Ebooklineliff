@@ -180,10 +180,21 @@ export class OrderAtomicService {
           }).catch(() => null);
         }
       } catch {
-        await db.outboxEvent.update({
-          where: { id: row.id },
-          data: { payload: { ...job.data, attempts: job.data.attempts + 1, nextRunAt: new Date(Date.now() + RETRY_DELAY_MS).toISOString() } },
-        }).catch(() => null);
+        // A throwing verifier must obey the same 3-attempt ceiling as an
+        // explicit failure — otherwise a broken provider retries forever.
+        if (job.data.attempts + 1 >= job.data.maxAttempts) {
+          exhausted++;
+          await db.order.update({
+            where: { id: job.data.orderId },
+            data: { paymentStatus: 'FAILED' },
+          }).catch(() => null);
+          await this.markProcessed(row.id);
+        } else {
+          await db.outboxEvent.update({
+            where: { id: row.id },
+            data: { payload: { ...job.data, attempts: job.data.attempts + 1, nextRunAt: new Date(Date.now() + RETRY_DELAY_MS).toISOString() } },
+          }).catch(() => null);
+        }
       }
     }
     return { processed, succeeded, exhausted };

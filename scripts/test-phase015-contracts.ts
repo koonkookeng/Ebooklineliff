@@ -312,6 +312,14 @@ async function sectionAtomic(): Promise<void> {
     assert.equal(p.outbox.length, before + 1, 'corrupt row marked, not retried');
     assert.equal(r4.processed, 1);
     ok('retry drain (success / not-due / exhaust→FAILED / corrupt)');
+
+    // A throwing verifier must also stop at maxAttempts (no infinite retry).
+    await atomic.enqueueSlipRetry({ orderId: OID, slipImageUrl: 'https://cdn/s.png', actorUserId: UID });
+    const throwing = p.outbox.find((r) => r.eventType === 'SLIP_VERIFY_RETRY' && !r.isProcessed);
+    if (throwing) throwing.payload = { ...(throwing.payload as object), nextRunAt: new Date(Date.now() - 1000).toISOString(), attempts: 2 };
+    const r5 = await atomic.drainSlipRetries(10, async () => { throw new Error('provider down'); });
+    assert.equal(r5.exhausted, 1, 'throwing verifier must exhaust after 3 attempts');
+    assert.equal(p.orders.get(OID)?.paymentStatus, 'FAILED');
   }
 }
 
