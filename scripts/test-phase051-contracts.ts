@@ -302,11 +302,11 @@ async function sectionTokens(): Promise<void> {
 // ---------- 7. Static parity (controllers + module + resolver + SDL + proxies + UI) ----------
 function sectionStaticParity(): void {
   const ebook = readFileSync('apps/backend/src/modules/preview/controllers/ebook-preview.controller.ts', 'utf8');
-  for (const t of ["Controller('api/v1/preview/ebook')", "'chunk'", "'events'", 'previewIdentityOf']) {
+  for (const t of ["Controller('preview/ebook')", "'chunk'", "'events'", 'previewIdentityOf']) {
     assert.ok(ebook.includes(t), `ebook controller missing: ${t}`);
   }
   const video = readFileSync('apps/backend/src/modules/preview/controllers/video-preview.controller.ts', 'utf8');
-  for (const t of ["Controller('api/v1/preview/video')", "'stream'", "'playlist'", 'segments/:segmentName', "'key'", 'no-store']) {
+  for (const t of ["Controller('preview/video')", "'stream'", "'playlist'", 'segments/:segmentName', "'key'", 'no-store']) {
     assert.ok(video.includes(t), `video controller missing: ${t}`);
   }
   const module = readFileSync('apps/backend/src/modules/preview/preview.module.ts', 'utf8');
@@ -362,6 +362,8 @@ async function main(): Promise<void> {
   await sectionChunk();
   await sectionTokens();
   sectionStaticParity();
+  const tokenSvc = readFileSync('apps/backend/src/modules/preview/services/hls-token.service.ts', 'utf8');
+  assert.ok(tokenSvc.includes('PREVIEW_HLS_SECRET is required in production'));
 }
 
 void main();

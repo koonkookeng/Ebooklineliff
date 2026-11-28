@@ -19,7 +19,17 @@ function b64urlDecode(encoded: string): string {
 
 @Injectable()
 export class PreviewHlsTokenService {
-  constructor(@Optional() private readonly secret: string = process.env.PREVIEW_HLS_SECRET || 'dev-preview-hls-secret') {}
+  constructor(
+    @Optional() private readonly secret: string = (() => {
+      const fromEnv = process.env.PREVIEW_HLS_SECRET;
+      if (!fromEnv && process.env.NODE_ENV === 'production') {
+        // A public secret lets anyone mint preview stream tokens beyond the
+        // 120s / 2-lesson preview fence.
+        throw new Error('PREVIEW_HLS_SECRET is required in production');
+      }
+      return fromEnv || 'dev-preview-hls-secret';
+    })(),
+  ) {}
 
   mintSegmentToken(lessonId: string, segmentName: string, ttlSec: number = PREVIEW_HLS_TOKEN_TTL_SEC): string {
     const exp = Math.floor(Date.now() / 1000) + ttlSec;
