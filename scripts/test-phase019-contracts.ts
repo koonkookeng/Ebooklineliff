@@ -205,7 +205,15 @@ async function sectionPdf(): Promise<void> {
   assert.equal(sanitizePdfText('สวัสดี (test)\\'), '?????? \\(test\\)\\\\', 'thai folded, delimiters escaped');
   assert.equal(buyerRef('U123LINE'), buyerRef('U123LINE'));
   assert.equal(buyerRef('U123LINE').length, 16);
-  ok('pdf (valid %PDF + forensic line + sanitizer)');
+  // Money in a statutory receipt must carry exactly 2 decimals even for
+  // fractional amounts (toLocaleString default leaked 3+ decimals).
+  const fractional = buildReceiptPdf({
+    ...basePayload, netAmount: 1000.5, vatAmount: 0.5,
+    items: [{ title: 'Fractional', quantity: 1, totalPrice: 1000.5 }],
+  }).toString('utf8');
+  assert.ok(fractional.includes('THB 1,000.50'), 'receipt money uses exactly 2 decimals');
+  assert.ok(!fractional.includes('THB 1,000.5)'));
+  ok('pdf (valid %PDF + forensic line + sanitizer + 2-decimal money)');
 }
 
 // ---------- 4. HMAC tickets ----------

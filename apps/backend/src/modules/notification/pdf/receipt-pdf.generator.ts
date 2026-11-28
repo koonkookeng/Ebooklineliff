@@ -39,7 +39,13 @@ export function buyerRef(lineUserId: string): string {
   return createHash('sha256').update(lineUserId).digest('hex').slice(0, 16).toUpperCase();
 }
 
-const money = (n: number): string => `THB ${n.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+// Receipt money must always show exactly 2 decimals — toLocaleString with
+// only minimumFractionDigits leaks 3+ decimals for fractional satang amounts.
+const THB_MONEY = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const money = (n: number): string => `THB ${THB_MONEY.format(n)}`;
 
 function contentLines(input: ReceiptPdfInput): string[] {
   const lines: string[] = [
