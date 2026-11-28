@@ -1,6 +1,7 @@
 // SSOT Phase 009 §10/Task 7 — search contract + integration tests (TDD loop 3x per skill.md)
 // Run: npx tsx scripts/test-phase009-contracts.ts
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   ProductFilterInputSchema,
   PredictiveSearchQuerySchema,
@@ -236,6 +237,13 @@ async function main(): Promise<void> {
     assert.deepEqual(searchHandler.mapSortOrder('PRICE_ASC'), { price: 'asc' });
     ok('handlers (Redis-first <5ms path, zero-result stream, 30/min rate-limit)');
   }
+
+  // LIFF catalog viewport must implement all five mandated UI states.
+  const liffCatalog = fs.readFileSync('apps/frontend/app/(liff)/catalog/page.tsx', 'utf8');
+  for (const state of ['LIFF_INIT', 'IDLE', 'LOADING', 'SUCCESS', 'ERROR']) {
+    assert.ok(liffCatalog.includes(`'${state}'`), `LIFF catalog missing UI state ${state}`);
+  }
+  ok('in-scope (liff)/catalog viewport covers LIFF_INIT/IDLE/LOADING/SUCCESS/ERROR');
 
   console.log(`\nphase009 contract tests: ${passed} groups passed`);
 }
