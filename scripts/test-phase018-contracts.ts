@@ -321,6 +321,10 @@ async function main(): Promise<void> {
   await sectionService();
   await sectionGate();
   await sectionResume();
+  // IN_SCOPE LIFF library route must exist with the RAM-guard 2-col grid.
+  const liffLibrary = fs.readFileSync('apps/frontend/app/(liff)/library/page.tsx', 'utf8');
+  assert.ok(liffLibrary.includes('MyLibraryView') && liffLibrary.includes('grid-cols-2'));
+  ok('LIFF library route present with 2-col RAM-guard grid');
   console.log(`\nphase018 contract tests: ${passed} groups passed`);
 }
 
