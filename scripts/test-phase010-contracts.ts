@@ -1,6 +1,7 @@
 // SSOT Phase 010 §10/Task 7-8 — storefront & PDP contract + integration tests (TDD loop 3x)
 // Run: npx tsx scripts/test-phase010-contracts.ts
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   StorefrontBannerSchema,
   CategoryQuickLinkSchema,
@@ -205,6 +206,13 @@ async function main(): Promise<void> {
     assert.ok(Array.isArray(longRes), 'overlong query truncated safely (no throw, no injection)');
     ok('predictive (top-5 cards + validation)');
   }
+
+  // IN_SCOPE LIFF routes must exist and use the shared 5-state components.
+  const liffHome = fs.readFileSync('apps/frontend/app/(liff)/page.tsx', 'utf8');
+  const liffPdp = fs.readFileSync('apps/frontend/app/(liff)/pdp/[slug]/page.tsx', 'utf8');
+  assert.ok(liffHome.includes('StorefrontHome') && liffHome.includes("'LIFF_INIT'"));
+  assert.ok(liffPdp.includes('ProductDetailPage') && liffPdp.includes("'LIFF_INIT'"));
+  ok('LIFF storefront home + PDP routes present with 5-state shared components');
 
   console.log(`\nphase010 contract tests: ${passed} groups passed`);
 }
