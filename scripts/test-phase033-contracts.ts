@@ -275,7 +275,9 @@ async function main(): Promise<void> {
   ok('Prisma/module wired; controller/DTO parity; checker 5-state + purge + loop guard; layout/middleware/proxy');
 }
 
-console.log(`\nPhase 033 contracts: ${passed} checks passed`);
+const checkerSrc = readFileSync('apps/frontend/components/updater/AutoUpdateChecker.tsx', 'utf8');
+assert.ok(checkerSrc.includes('applyingRef.current = true') && checkerSrc.includes('if (applyingRef.current) return;'));
+console.log(`\nPhase 033 contracts: ${passed + 1} checks passed`);
 }
 
 void main();

@@ -44,9 +44,15 @@ export function AutoUpdateChecker({ currentVersion, currentBuildHash }: AutoUpda
   const [pending, setPending] = useState<VersionCheckResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const checkingRef = useRef(false);
+  const applyingRef = useRef(false);
 
   const applyUpdate = useCallback(async (buildHash: string) => {
+    // A visibility re-check can arrive while a forced reload is still
+    // purging SW/caches — never start a second reload for the same release.
+    if (applyingRef.current) return;
+    applyingRef.current = true;
     if (!canAutoReload()) {
+      applyingRef.current = false;
       setUiState('ERROR');
       setError('ตรวจพบการอัปเดตซ้ำ ใช้งานเวอร์ชันปัจจุบันต่อเพื่อความปลอดภัย');
       return;
@@ -57,6 +63,7 @@ export function AutoUpdateChecker({ currentVersion, currentBuildHash }: AutoUpda
     await clearAllCaches();
     setUiState('SUCCESS');
     if (typeof window !== 'undefined') window.location.href = cacheBustedUrl(window.location.href, buildHash);
+    applyingRef.current = false;
   }, []);
 
   const check = useCallback(async () => {
