@@ -6,7 +6,7 @@
 // - Zero new deps (node:crypto only). Constructor takes ports — no Nest param
 //   decorators so the class stays tsx-importable (Phase 027–049 precedent).
 import { Injectable, HttpException, HttpStatus, Optional } from '@nestjs/common';
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import {
   StreamTokenType,
   VIDEO_KEY_ROTATION_SEC,
@@ -31,13 +31,20 @@ function b64urlDecode(encoded: string): string {
 export class HlsSecurityService {
   constructor(
     private readonly r2: HlsR2Port,
-    @Optional() private readonly secret: string = process.env.HLS_STREAM_SECRET || 'dev-hls-stream-secret',
+    @Optional() private readonly secret: string = (() => {
+      const fromEnv = process.env.HLS_STREAM_SECRET;
+      if (!fromEnv && process.env.NODE_ENV === 'production') {
+        // A public secret lets anyone forge HLS segment/key tokens.
+        throw new Error('HLS_STREAM_SECRET is required in production');
+      }
+      return fromEnv || 'dev-hls-stream-secret';
+    })(),
   ) {}
 
   /** Mint a short-lived signed token bound to lesson + purpose. */
   signToken(lessonId: string, type: StreamTokenType, ttlSec: number = VIDEO_SEGMENT_TOKEN_TTL_SEC): string {
     const exp = Math.floor(Date.now() / 1000) + ttlSec;
-    const nonce = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+    const nonce = `${Date.now().toString(36)}${randomBytes(6).toString('hex')}`;
     const body = b64urlEncode(`v1.${lessonId}.${type}.${nonce}.${exp}`);
     const sig = createHmac('sha256', this.secret).update(body).digest('hex');
     return `${body}.${sig}`;

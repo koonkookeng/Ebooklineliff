@@ -369,7 +369,8 @@ function sectionStaticParity(): void {
     'utf8',
   );
   for (const t of [
-    "Controller('api/v1/hls')",
+    // Nest applies the global 'api/v1' prefix at runtime.
+    "Controller('hls')",
     'playlist.m3u8',
     ':lessonId/segments/:segmentName',
     ':lessonId/key',
@@ -434,6 +435,8 @@ async function main(): Promise<void> {
   await sectionSessionService();
   await sectionGuardLive();
   sectionStaticParity();
+  const hlsSec = readFileSync('apps/backend/src/modules/stream/services/hls-security.service.ts', 'utf8');
+  assert.ok(hlsSec.includes('HLS_STREAM_SECRET is required in production') && !hlsSec.includes('Math.random'));
 }
 
 void main();
