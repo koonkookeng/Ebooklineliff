@@ -92,6 +92,14 @@ function ok(name: string) {
   assert.ok(!clean.includes('<script') && !clean.includes('onload') && !clean.includes('onclick'));
   assert.ok(!clean.includes('javascript:') && !clean.includes('data:text/html') && !clean.includes('DOCTYPE') && !clean.includes('foreignObject'));
   assert.ok(clean.includes('<svg') && clean.includes('<rect'));
+  // Slash-separated attributes, self-closing scripts and animate URI vectors
+  // are common regex bypasses — all must be neutralised before the reader DOM.
+  const slashBypass = sanitizeSvg('<svg/onload="evil()"><rect/></svg>');
+  assert.ok(!slashBypass.includes('onload'));
+  const selfClosingScript = sanitizeSvg('<svg><script/><text>ok</text></svg>');
+  assert.ok(!selfClosingScript.includes('script'));
+  const animateVector = sanitizeSvg('<svg><animate attributeName="href" to="javascript:evil()"/></svg>');
+  assert.ok(!animateVector.includes('javascript:'));
   assert.throws(() => sanitizeSvg(''), /Empty SVG/);
   assert.throws(() => sanitizeSvg('<div>nope</div>'), /Not an SVG/);
 

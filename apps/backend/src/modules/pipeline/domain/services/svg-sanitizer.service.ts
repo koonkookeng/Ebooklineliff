@@ -14,13 +14,17 @@ export function sanitizeSvg(raw: string): string {
   out = out.replace(/<!DOCTYPE[^>]*>/gi, '');
   out = out.replace(/<!ENTITY[^>]*>/gi, '');
   out = out.replace(/<script[\s\S]*?<\/script\s*>/gi, '');
+  out = out.replace(/<script\b[^>]*\/>/gi, ''); // self-closing form
   out = out.replace(/<style[\s\S]*?<\/style\s*>/gi, '');
   out = out.replace(/<foreignObject[\s\S]*?<\/foreignObject\s*>/gi, '');
-  // Event-handler attributes (onload, onclick, ...), quoted or not.
-  out = out.replace(/\s+on[a-zA-Z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/g, '');
-  // Dangerous URI schemes in href/xlink:href.
+  // Event-handler attributes (onload, onclick, ...), quoted or not. A slash
+  // also separates an attribute in SVG (<svg/onload=...>), not just whitespace.
+  out = out.replace(/[\s/]+on[a-zA-Z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/g, '');
+  // Dangerous URI schemes in href/xlink:href and any other quoted attribute
+  // (animate from/to/values, filter, etc. can also carry javascript:).
   out = out.replace(/\s+(xlink:)?href\s*=\s*("|\')\s*javascript:[^"']*("|\')/gi, ' href="#blocked"');
   out = out.replace(/\s+(xlink:)?href\s*=\s*("|\')\s*data:text\/html[^"']*("|\')/gi, ' href="#blocked"');
+  out = out.replace(/("|\')\s*javascript:[^"']*\1/gi, '$1#blocked$1');
   if (!/<svg[\s>]/i.test(out)) throw new Error('Not an SVG document');
   return out;
 }
