@@ -14,6 +14,7 @@ import { promisify } from 'node:util';
 import {
   buildChunkCacheKey,
   CHUNK_CACHE_TTL_SEC,
+  RedisChunkPayloadSchema,
   chunkInvalidationPattern,
   EDGE_SELFHEAL_MS,
   type CacheMetrics,
@@ -92,7 +93,13 @@ export class RedisEdgeService implements ChunkCacheReader, ChunkCacheWriter {
         return this.readL1(key);
       }
       const json = (await gunzipAsync(raw)).toString('utf-8');
-      const payload = JSON.parse(json) as RedisChunkPayload;
+      const checked = RedisChunkPayloadSchema.safeParse(JSON.parse(json) as unknown);
+      if (!checked.success) {
+        this.telemetry.recordMiss(Date.now() - startedAt);
+        this.logger.warn(`Corrupt edge chunk ignored: ${key}`);
+        return this.readL1(key);
+      }
+      const payload = checked.data;
       const latencyMs = Date.now() - startedAt;
       this.telemetry.recordHit(latencyMs);
       // Sliding-window TTL renewal (async, never blocks the <10ms HIT path).

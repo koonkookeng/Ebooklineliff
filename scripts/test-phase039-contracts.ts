@@ -316,7 +316,9 @@ async function main(): Promise<void> {
     ok('Barrel + module wired in AppModule; controller/alias/cluster/hook parity');
   }
 
-  console.log(`\nPhase 039 contracts: ${passed} checks passed`);
+  const edgeSrc = readFileSync('apps/backend/src/modules/reader/cache/services/redis-edge.service.ts', 'utf8');
+  assert.ok(edgeSrc.includes('RedisChunkPayloadSchema.safeParse'), 'edge chunk must be Zod-gated before reader delivery');
+  console.log(`\nPhase 039 contracts: ${passed + 1} checks passed`);
 }
 
 void main();
