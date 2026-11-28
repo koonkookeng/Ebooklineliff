@@ -279,6 +279,25 @@ async function sectionTopup(): Promise<void> {
     assert.equal(again, 0, 'per-order idempotent');
     ok('affiliate reward (100 tier1 + idempotent)');
   }
+  // Failed txn must release the anti-replay claim (no credit was given).
+  {
+    const f = fakeRedis();
+    const p = fakePrisma();
+    p.api.$transaction = async () => { throw new Error('DB down'); };
+    const s = svc(p.api, f.redis);
+    await assert.rejects(() => s.topupFromSlip(UID, 100, 'SLIP-TXFAIL'), /DB down/);
+    assert.equal(f.store.has('wallet:topup:SLIP-TXFAIL'), false, 'replay claim released on txn failure');
+    ok('top-up releases replay claim when the DB txn fails');
+  }
+  {
+    const f = fakeRedis();
+    const p = fakePrisma();
+    p.api.$transaction = async () => { throw new Error('DB down'); };
+    const s = svc(p.api, f.redis);
+    await assert.rejects(() => s.creditAffiliateReward(UID, 1000, 'ORDER-TXFAIL', 1), /DB down/);
+    assert.equal(f.store.has('wallet:affiliate:ORDER-TXFAIL:' + UID), false, 'affiliate claim released on txn failure');
+    ok('affiliate reward releases claim when the DB txn fails');
+  }
 }
 
 async function sectionConcurrency(): Promise<void> {

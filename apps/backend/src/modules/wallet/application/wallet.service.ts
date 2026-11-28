@@ -171,7 +171,9 @@ export class WalletService {
     if (!acquired) throw new ConflictException('ระบบกำลังประมวลผลทำรายการอื่นอยู่ กรุณาลองใหม่อีกครั้ง');
     try {
       const bonus = topupBonus(parsed.data.amount, opts?.bonusRate);
-      const out = await this.prisma.$transaction(async (tx) => {
+      let out: { walletId: string; total: number };
+      try {
+      out = await this.prisma.$transaction(async (tx) => {
         const db = tx as unknown as {
           wallet: {
             findUnique: (args: unknown) => Promise<Record<string, unknown> | null>;
@@ -204,6 +206,12 @@ export class WalletService {
         }
         return { walletId: String(wallet['id']), total: totalOf(newMain, newBonus) };
       });
+      } catch (err) {
+        // The anti-replay claim was taken before the txn — release it when the
+        // txn fails so a rejected slip can still be retried (no credit given).
+        await this.redis.del(replayKey).catch(() => undefined);
+        throw err;
+      }
       await this.emit('stream:wallet:transaction-executed', { event: 'wallet_transaction_executed', kind: 'TOPUP_CREDIT', userId, amount, transRef });
       await this.emit('stream:notify:flex-topup', { userId, amount, bonus, transRef });
       return { success: true, walletId: out.walletId, creditedAmount: parsed.data.amount, bonusAmount: bonus, totalBalance: out.total, transRef };
@@ -216,8 +224,10 @@ export class WalletService {
   async creditAffiliateReward(userId: string, netAmount: number, orderId: string, tier: 1 | 2 | 3 = 1): Promise<number> {
     const reward = affiliateReward(netAmount, tier);
     if (reward <= 0) return 0;
-    const claim = await this.redis.setnx(`wallet:affiliate:${orderId}:${userId}`, '1', TOPUP_REPLAY_TTL_SEC).catch(() => true);
+    const claimKey = `wallet:affiliate:${orderId}:${userId}`;
+    const claim = await this.redis.setnx(claimKey, '1', TOPUP_REPLAY_TTL_SEC).catch(() => true);
     if (!claim) return 0;
+    try {
     await this.prisma.$transaction(async (tx) => {
       const db = tx as unknown as {
         wallet: {
@@ -238,6 +248,10 @@ export class WalletService {
         data: { walletId: String(wallet['id']), type: 'AFFILIATE_REWARD_CREDIT', amount: reward, balanceAfter: totalOf(newMain, bonus), description: `ค่าคอมมิชชัน Tier${tier} จากออเดอร์ ${orderId}`, referenceId: orderId },
       });
     });
+    } catch (err) {
+      await this.redis.del(claimKey).catch(() => undefined);
+      throw err;
+    }
     return reward;
   }
 
