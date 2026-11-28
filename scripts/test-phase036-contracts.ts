@@ -284,7 +284,9 @@ async function main(): Promise<void> {
   assert.ok(mod.includes('R2StorageService') && mod.includes('MediaVaultController') && mod.includes('EdgeStreamEntitlementGuard'));
   assert.ok(readFileSync('apps/backend/src/app.module.ts', 'utf8').includes('R2StorageModule'));
   const vault = readFileSync('apps/backend/src/api/controllers/media-vault.controller.ts', 'utf8');
-  for (const t of ['api/v1/media-vault', 'ebook-chunk', 'hls-manifest', 'upload-url', 'JwtAuthGuard', 'EdgeStreamEntitlementGuard', 'X-Zero-Egress-Verified', 'X-Watermark-Signature', 'R2UploadRequestSchema']) {
+  // Nest applies the global 'api/v1' prefix at runtime; the source prefix is
+  // just @Controller('media-vault').
+  for (const t of ["@Controller('media-vault')", 'ebook-chunk', 'hls-manifest', 'upload-url', 'JwtAuthGuard', 'EdgeStreamEntitlementGuard', 'X-Zero-Egress-Verified', 'X-Watermark-Signature', 'R2UploadRequestSchema', 'WATERMARK_PEPPER is required in production']) {
     assert.ok(vault.includes(t), `vault missing ${t}`);
   }
   ok('Player 5-state + native HLS; 3 proxies; Prisma vault registry; module/vault parity');

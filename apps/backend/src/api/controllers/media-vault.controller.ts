@@ -65,7 +65,12 @@ interface VaultReply {
 }
 
 function watermarkFor(userId: string): { watermarkText: string; timestamp: string; userIdHash: string } {
-  const hash = createHmac('sha256', process.env.WATERMARK_PEPPER ?? 'vault-pepper')
+  const pepper = process.env.WATERMARK_PEPPER;
+  if (!pepper && process.env.NODE_ENV === 'production') {
+    // A public pepper would let anyone predict forensic watermark hashes.
+    throw new Error('WATERMARK_PEPPER is required in production');
+  }
+  const hash = createHmac('sha256', pepper ?? 'vault-pepper')
     .update(userId)
     .digest('hex')
     .slice(0, 16);
