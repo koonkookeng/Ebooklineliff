@@ -117,6 +117,8 @@ function sectionStaticParity(): void {
 
 async function main(): Promise<void> {
   sectionStaticParity();
+  const hook = readFileSync('apps/frontend/hooks/useVideoProgress.ts', 'utf8');
+  assert.ok(hook.includes('lastSentRef.current = prior'), 'failed heartbeat must be retryable');
 }
 
 void main();

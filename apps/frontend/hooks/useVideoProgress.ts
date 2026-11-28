@@ -32,6 +32,7 @@ export function useVideoProgress({ lessonId, durationSec }: UseVideoProgressConf
       const now = Date.now();
       if (sec === lastSentRef.current.sec) return true; // dedupe identical seconds
       if (now - lastSentRef.current.at < MIN_POST_GAP_MS) return true; // throttle floor
+      const prior = lastSentRef.current;
       lastSentRef.current = { sec, at: now };
       try {
         await reportLessonHeartbeat({
@@ -44,6 +45,9 @@ export function useVideoProgress({ lessonId, durationSec }: UseVideoProgressConf
         setSyncError(null);
         return true;
       } catch (err) {
+        // Restore the throttle marker so the next tick retries the same
+        // position instead of silently deduping a heartbeat that never landed.
+        lastSentRef.current = prior;
         setSyncError(err instanceof Error ? err.message : 'sync failed');
         return false;
       }
