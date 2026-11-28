@@ -5,6 +5,7 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { CanvasReaderEngine } from '../../../../components/reader/CanvasReaderEngine';
+import { ReaderGestureMapper } from '../../../../components/reader/ReaderGestureMapper';
 import { UniversalViewportRouter } from '../../../../components/viewport/UniversalViewportRouter';
 import { ReaderControlBar } from '../../../../components/reader/ReaderControlBar';
 import { BookmarkManager } from '../../../../components/reader/BookmarkManager';
@@ -66,7 +67,9 @@ function LiffReaderInner({ productId }: { productId: string }) {
           tenantColor={color}
         />
       ) : (
-        <CanvasReaderEngine productId={productId} userIdHash={userIdHash} />
+        <ReaderGestureMapper productId={productId} totalPages={totalPages || 1}>
+          <CanvasReaderEngine productId={productId} userIdHash={userIdHash} />
+        </ReaderGestureMapper>
       )}
       <ReaderControlBar
         productId={productId}
