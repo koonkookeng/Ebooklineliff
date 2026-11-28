@@ -26,7 +26,14 @@ function clampGrid(n: number): number {
 @Injectable()
 export class PixelMatrixGeneratorService {
   constructor(
-    @Optional() private readonly hmacSecret: string = process.env.DRM_HMAC_SECRET || 'ahong-emerald-super-secret-key-999',
+    @Optional() private readonly hmacSecret: string = (() => {
+      const fromEnv = process.env.DRM_HMAC_SECRET;
+      if (!fromEnv && process.env.NODE_ENV === 'production') {
+        // A public secret makes the pixel permutation predictable (DRM bypass).
+        throw new Error('DRM_HMAC_SECRET is required in production');
+      }
+      return fromEnv || 'ahong-emerald-super-secret-key-999';
+    })(),
   ) {}
 
   seedFor(userId: string, productId: string, pageNumber: number, sessionNonce: string): string {

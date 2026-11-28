@@ -211,6 +211,11 @@ function sectionParity(): void {
 async function main(): Promise<void> {
   await sectionService();
   sectionParity();
+  assert.ok(
+    readFileSync('apps/backend/src/modules/reader/drm/pixel-matrix.generator.ts', 'utf8').includes(
+      'DRM_HMAC_SECRET is required in production',
+    ),
+  );
 }
 
 void main().then(
