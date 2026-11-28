@@ -243,7 +243,9 @@ async function main(): Promise<void> {
   ok('Prisma OA segment; modules wired; webhook/controller read-only-GET/resolver/SDL parity');
 }
 
-console.log(`\nPhase 034 contracts: ${passed} checks passed`);
+const legacyGuard = readFileSync('apps/backend/src/api/webhooks/guards/line-signature.guard.ts', 'utf8');
+assert.ok(legacyGuard.includes('modules/security/guards/line-signature.guard') && !legacyGuard.includes('JSON.stringify(request.body)'));
+console.log(`\nPhase 034 contracts: ${passed + 1} checks passed`);
 }
 
 void main();
