@@ -1814,6 +1814,7 @@ export {
   couponCountdownSec,
   abandonWatchKey,
   recoveryRate,
+  recoveryTokenSecret,
 } from './schemas/abandoned-cart.schema';
 export type {
   AbandonedCartStatus,

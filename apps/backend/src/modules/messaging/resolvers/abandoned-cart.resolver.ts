@@ -7,6 +7,7 @@
 // - Zero new deps.
 import { Args, Field, Float, ID, Int, ObjectType, Query, Mutation, Resolver, Context } from '@nestjs/graphql';
 import { BadRequestException } from '@nestjs/common';
+import { recoveryTokenSecret } from '@repo/shared';
 import { AbandonedCartService } from '../services/abandoned-cart.service';
 
 @ObjectType('AbandonedCartItem')
@@ -73,7 +74,7 @@ export class AbandonedCartResolver {
   @Mutation('recoverAbandonedCart')
   recoverAbandonedCart(@Args('recoveryToken') recoveryToken: string) {
     if (!recoveryToken) throw new BadRequestException('Missing recoveryToken');
-    const secret = process.env['RECOVERY_TOKEN_SECRET'] || process.env['JWT_SECRET'] || 'secret-key-144-xz';
+    const secret = recoveryTokenSecret();
     return this.carts.recover(recoveryToken, secret);
   }
 

@@ -18,6 +18,7 @@ import {
   couponCountdownSec,
   recoveryDiscount,
   recoveryUrl,
+  recoveryTokenSecret,
   signRecoveryToken,
 } from '@repo/shared';
 import { AbandonedCartService } from '../services/abandoned-cart.service';
@@ -72,7 +73,7 @@ export class AbandonedCartProcessor {
     private readonly push: LogOnlyLinePush,
     private readonly prisma: PrismaService,
     private readonly redis: RedisClusterService,
-    @Optional() private readonly secret: string = process.env['RECOVERY_TOKEN_SECRET'] || process.env['JWT_SECRET'] || 'secret-key-144-xz',
+    @Optional() private readonly secret: string = recoveryTokenSecret(),
     @Optional() private readonly origin: string = process.env['LIFF_ORIGIN'] || 'https://liff.line.me',
   ) {}
 

@@ -433,6 +433,16 @@ async function main(): Promise<void> {
   await sectionService();
   await sectionProcessor();
   sectionParity();
+  const shared = readFileSync('packages/shared/src/schemas/abandoned-cart.schema.ts', 'utf8');
+  assert.ok(shared.includes('RECOVERY_TOKEN_SECRET is required in production'));
+  for (const p of [
+    'apps/backend/src/modules/messaging/controllers/abandoned-cart.controller.ts',
+    'apps/backend/src/modules/messaging/queues/abandoned-cart.processor.ts',
+    'apps/backend/src/modules/messaging/resolvers/abandoned-cart.resolver.ts',
+  ]) {
+    const src = readFileSync(p, 'utf8');
+    assert.ok(src.includes('recoveryTokenSecret()') && !src.includes('secret-key-144-xz'), `${p} must use the shared secret resolver`);
+  }
 }
 
 void main().then(

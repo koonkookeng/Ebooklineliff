@@ -7,6 +7,7 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
 import { TenantGuard } from '../../../common/guards/tenant.guard';
+import { recoveryTokenSecret } from '@repo/shared';
 import { AbandonedCartService } from '../services/abandoned-cart.service';
 import { AbandonedCartProcessor } from '../queues/abandoned-cart.processor';
 
@@ -39,7 +40,7 @@ export class AbandonedCartController {
   async recover(@Body() body: unknown) {
     const token = (body as { recoveryToken?: string } | null)?.recoveryToken;
     if (!token) throw new BadRequestException('Missing recoveryToken');
-    const secret = process.env['RECOVERY_TOKEN_SECRET'] || process.env['JWT_SECRET'] || 'secret-key-144-xz';
+    const secret = recoveryTokenSecret();
     return this.carts.recover(token, secret);
   }
 

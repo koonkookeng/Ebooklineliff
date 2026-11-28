@@ -130,6 +130,15 @@ export function abandonWatchKey(cartId: string): string {
   return `cart:abandon:watch:${cartId}`;
 }
 
+/** Recovery token HMAC secret (env-first, fails closed in production). */
+export function recoveryTokenSecret(): string {
+  const fromEnv = process.env['RECOVERY_TOKEN_SECRET'] || process.env['JWT_SECRET'];
+  if (!fromEnv && process.env.NODE_ENV === 'production') {
+    throw new Error('RECOVERY_TOKEN_SECRET is required in production');
+  }
+  return fromEnv || 'secret-key-144-xz';
+}
+
 /** Recovery rate 0–100 (1-decimal): recovered/abandoned. */
 export function recoveryRate(recovered: number, abandoned: number): number {
   if (abandoned <= 0) return 0;
