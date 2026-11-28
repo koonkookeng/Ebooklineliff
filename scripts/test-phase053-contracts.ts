@@ -238,6 +238,8 @@ function sectionStaticParity(): void {
 async function main(): Promise<void> {
   await sectionIssuance();
   sectionStaticParity();
+  const generator = readFileSync('apps/backend/src/modules/stream/hls-token-generator.service.ts', 'utf8');
+  assert.ok(generator.includes('HLS_HMAC_SECRET is required in production'));
 }
 
 void main();

@@ -51,7 +51,14 @@ export class HlsTokenGeneratorService {
   constructor(
     private readonly redis: HlsTokenRedisPort,
     private readonly db: HlsTokenDbPort,
-    @Optional() private readonly secret: string = process.env.HLS_HMAC_SECRET || 'ahong-emerald-secret-144-xz',
+    @Optional() private readonly secret: string = (() => {
+    const fromEnv = process.env.HLS_HMAC_SECRET;
+    if (!fromEnv && process.env.NODE_ENV === 'production') {
+      // A public HMAC secret lets anyone forge per-segment stream tokens.
+      throw new Error('HLS_HMAC_SECRET is required in production');
+    }
+    return fromEnv || 'ahong-emerald-secret-144-xz';
+  })(),
     @Optional() private readonly cdnDomain: string = process.env.CLOUDFLARE_R2_CDN_DOMAIN || 'https://cdn.example.com',
   ) {}
 
