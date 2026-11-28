@@ -117,13 +117,16 @@ export class ProgressService {
     const watchedSec = Math.max(prior.watchedSec, current?.watchedSec ?? 0);
     const isCompleted =
       (current?.isCompleted ?? false) || bufferCompleted(prior.watchedSec, Number.isInteger(durationSec) ? durationSec : 0, flagged);
-    await this.prisma.courseLearningProgress
+    const saved = await this.prisma.courseLearningProgress
       .upsert({
         where: { userId_lessonId: { userId, lessonId } },
         create: { userId, lessonId, watchedSec, isCompleted },
         update: { watchedSec, isCompleted },
       })
       .catch(() => null);
+    // Never clear the durable buffer when the DB write failed — the 30s
+    // sweeper must be able to retry instead of losing the progress forever.
+    if (!saved) return { flushed: false };
     await this.buffer.clearBuffered(userId, lessonId).catch(() => undefined);
     return { flushed: true };
   }

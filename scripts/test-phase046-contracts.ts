@@ -258,7 +258,9 @@ async function main(): Promise<void> {
     ok('Barrel + buffer/cluster + controller/resolver/module/DTO + hook/player/proxies parity');
   }
 
-  console.log(`\nPhase 046 contracts: ${passed} checks passed`);
+  const progressSrc = readFileSync('apps/backend/src/modules/stream/progress/progress.service.ts', 'utf8');
+  assert.ok(progressSrc.includes('if (!saved) return { flushed: false };'), 'buffer must survive a failed DB upsert');
+  console.log(`\nPhase 046 contracts: ${passed + 1} checks passed`);
 }
 
 void main();
