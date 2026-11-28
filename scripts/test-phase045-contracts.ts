@@ -239,7 +239,9 @@ async function main(): Promise<void> {
     ok('Barrel + service/gateway/resolver/SDL + player/speed/quality/page/client/proxies parity + dep-free guard');
   }
 
-  console.log(`\nPhase 045 contracts: ${passed} checks passed`);
+  const streamSvc = readFileSync('apps/backend/src/modules/stream/services/stream.service.ts', 'utf8');
+  assert.ok(streamSvc.includes('VIDEO_TOKEN_SECRET is required in production'));
+  console.log(`\nPhase 045 contracts: ${passed + 1} checks passed`);
 }
 
 void main();

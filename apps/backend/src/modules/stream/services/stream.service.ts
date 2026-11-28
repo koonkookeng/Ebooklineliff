@@ -87,7 +87,14 @@ export class StreamService {
     @Optional() private readonly tables?: StreamTables,
     @Optional() private readonly vault?: StreamVault,
     @Optional() private readonly cache?: StreamCache,
-    @Optional() private readonly tokenSecret: string = process.env.VIDEO_TOKEN_SECRET || process.env.APP_SECRET || 'AHONG_EMERALD_SECRET_KEY_999',
+    @Optional() private readonly tokenSecret: string = (() => {
+      const fromEnv = process.env.VIDEO_TOKEN_SECRET || process.env.APP_SECRET;
+      if (!fromEnv && process.env.NODE_ENV === 'production') {
+        // A public token secret lets anyone forge HLS stream entitlements.
+        throw new Error('VIDEO_TOKEN_SECRET is required in production');
+      }
+      return fromEnv || 'AHONG_EMERALD_SECRET_KEY_999';
+    })(),
     @Optional() private readonly onProgress?: (event: { userId: string; lessonId: string; watchedSec: number }) => void,
   ) {}
 
