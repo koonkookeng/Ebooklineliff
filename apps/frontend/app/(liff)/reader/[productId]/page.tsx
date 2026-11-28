@@ -5,6 +5,7 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { CanvasReaderEngine } from '../../../../components/reader/CanvasReaderEngine';
+import { OfflineCanvasReader } from '../../../../components/reader/OfflineCanvasReader';
 import { ReaderGestureMapper } from '../../../../components/reader/ReaderGestureMapper';
 import { UniversalViewportRouter } from '../../../../components/viewport/UniversalViewportRouter';
 import { ReaderControlBar } from '../../../../components/reader/ReaderControlBar';
@@ -28,6 +29,7 @@ function LiffReaderInner({ productId }: { productId: string }) {
   const page = Number.parseInt(params.get('page') ?? '1', 10) || 1;
   const color = params.get('color') ?? '#059669';
   const isVideo = params.get('type') === 'video';
+  const offline = params.get('offline') === '1';
   const initialLessonId = params.get('lessonId') ?? undefined;
   // Display-only forensic reference; the authoritative hash is server-stamped
   // on every chunk response by the reader service.
@@ -65,6 +67,12 @@ function LiffReaderInner({ productId }: { productId: string }) {
           initialPage={page}
           initialLessonId={initialLessonId}
           tenantColor={color}
+        />
+      ) : offline ? (
+        <OfflineCanvasReader
+          productId={productId}
+          initialPage={page}
+          watermarkText={`Offline | ${userIdHash}`}
         />
       ) : (
         <ReaderGestureMapper productId={productId} totalPages={totalPages || 1}>
