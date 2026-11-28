@@ -5,7 +5,7 @@
 // retry guidance (replay / amount / account / provider outage).
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { compressSlipImage } from '../lib/slip-image';
 import type { SlipVerificationResponse } from '@repo/shared';
 
@@ -41,6 +41,11 @@ export function useSlipVerification() {
   const [result, setResult] = useState<SlipVerificationResponse | null>(null);
   const [fileSizeKb, setFileSizeKb] = useState<number | null>(null);
   const live = useRef(true);
+
+  // LIFF WebViews unmount the checkout on app-switch — stop all in-flight
+  // state writes so the compressed-image pipeline cannot leak or setState
+  // after unmount (RAM guard < 30MB).
+  useEffect(() => () => { live.current = false; }, []);
 
   const reset = useCallback(() => {
     setStage('idle');

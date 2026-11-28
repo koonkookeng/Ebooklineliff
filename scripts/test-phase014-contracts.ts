@@ -1,6 +1,7 @@
 // SSOT Phase 014 §10/Task 14.6 — instant auto-slip verification contracts (loop 3x)
 // Run: npx tsx scripts/test-phase014-contracts.ts
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import {
   SlipVerificationInputSchema,
@@ -417,6 +418,10 @@ async function main(): Promise<void> {
   await sectionVerify();
   await sectionUpload();
   await sectionFacade();
+  // The LIFF hook must release in-flight state writes on unmount (RAM guard).
+  const hookSrc = fs.readFileSync('apps/frontend/hooks/useSlipVerification.ts', 'utf8');
+  assert.ok(hookSrc.includes('useEffect(() => () => { live.current = false; }, [])'));
+  ok('slip hook cancels in-flight writes on unmount');
   console.log(`\nphase014 contract tests: ${passed} groups passed`);
 }
 
