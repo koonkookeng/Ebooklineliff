@@ -62,7 +62,14 @@ export class ThumbnailScrubbingService {
   constructor(
     @Optional() private readonly tables?: ScrubTables,
     @Optional() private readonly cache?: ScrubCache,
-    @Optional() private readonly tokenSecret: string = process.env.VIDEO_TOKEN_SECRET || process.env.APP_SECRET || 'AHONG_EMERALD_SECRET_KEY_999',
+    @Optional() private readonly tokenSecret: string = (() => {
+      const fromEnv = process.env.VIDEO_TOKEN_SECRET || process.env.APP_SECRET;
+      if (!fromEnv && process.env.NODE_ENV === 'production') {
+        // A public secret makes scrub watermark hashes predictable.
+        throw new Error('VIDEO_TOKEN_SECRET is required in production');
+      }
+      return fromEnv || 'AHONG_EMERALD_SECRET_KEY_999';
+    })(),
     @Optional() private readonly onScrubSeek?: (event: { userId: string; lessonId: string; targetTimeSec: number }) => void,
   ) {}
 
@@ -73,16 +80,8 @@ export class ThumbnailScrubbingService {
 
   async getScrubbingManifest(userId: string, lessonId: string): Promise<{ manifest: VideoSpriteManifest; watermarkText: string }> {
     const key = scrubManifestCacheKey(lessonId);
-    const cached = await this.cache?.get(key).catch(() => null);
-    if (cached) {
-      try {
-        const manifest = JSON.parse(cached) as VideoSpriteManifest;
-        const user = await this.tables?.user.findUnique({ where: { id: userId } }).catch(() => null);
-        return { manifest, watermarkText: this.watermarkFor(userId, user?.displayName ?? null) };
-      } catch {
-        // Corrupt edge entry → rebuild below (self-heal, fail-open read).
-      }
-    }
+    // Authorise BEFORE consulting the edge cache: the cache key is lesson-only,
+    // so a cached manifest must never bypass the entitlement gate.
     if (!this.tables) throw new NotFoundException('Thumbnail scrubbing is not processed for this lesson.');
     const lesson = await this.tables.courseLesson
       .findUnique({ where: { id: lessonId }, include: { spriteSheets: { orderBy: { sheetIndex: 'asc' } }, section: { include: { course: true } } } })
@@ -95,6 +94,16 @@ export class ThumbnailScrubbingService {
         .findUnique({ where: { userId_productId: { userId, productId: lesson.section.course.productId } } })
         .catch(() => null);
       if (!row) throw new ForbiddenException('ท่านยังไม่มีสิทธิ์เข้าถึงบทเรียนนี้');
+    }
+    const cached = await this.cache?.get(key).catch(() => null);
+    if (cached) {
+      try {
+        const manifest = JSON.parse(cached) as VideoSpriteManifest;
+        const user = await this.tables.user.findUnique({ where: { id: userId } }).catch(() => null);
+        return { manifest, watermarkText: this.watermarkFor(userId, user?.displayName ?? null) };
+      } catch {
+        // Corrupt edge entry → rebuild below (self-heal, fail-open read).
+      }
     }
     const interval = lesson.spriteIntervalSec > 0 ? lesson.spriteIntervalSec : 2;
     const tileW = lesson.tileWidth > 0 ? lesson.tileWidth : 160;

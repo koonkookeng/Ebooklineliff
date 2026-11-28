@@ -227,6 +227,11 @@ async function main(): Promise<void> {
   await sectionService();
   await sectionPipeline();
   sectionParity();
+  const scrubSvc = readFileSync('apps/backend/src/modules/stream/services/thumbnail-scrubbing.service.ts', 'utf8');
+  const entitlementAt = scrubSvc.indexOf('if (!row) throw new ForbiddenException');
+  const cacheReadAt = scrubSvc.indexOf('const cached = await this.cache?.get(key)');
+  assert.ok(entitlementAt > 0 && cacheReadAt > entitlementAt, 'entitlement gate must precede the lesson-only edge cache read');
+  assert.ok(scrubSvc.includes('VIDEO_TOKEN_SECRET is required in production'));
 }
 
 void main().then(
