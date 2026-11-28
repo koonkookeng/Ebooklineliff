@@ -280,7 +280,9 @@ async function sectionArtifact(): Promise<void> {
   for (const needle of ['/catalog', '/library', 'ชำระเงินสำเร็จ', '1500', 'valid-sample-slip.png', 'สแกนชำระเงิน PromptPay']) {
     assert.ok(spec.includes(needle), `spec covers ${needle}`);
   }
-  ok('playwright artifact (routes + strings + perf guard + fixture wired)');
+  assert.ok(!spec.includes("page.goto('/checkout')"), 'spec must not target the non-existent bare /checkout route');
+  assert.ok(spec.includes('CHECKOUT_URL') && spec.includes('/checkout/payment?orderId='));
+  ok('playwright artifact (routes + strings + perf guard + fixture wired + real checkout route)');
 }
 
 async function main(): Promise<void> {

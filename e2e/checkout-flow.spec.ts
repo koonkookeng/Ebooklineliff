@@ -9,6 +9,11 @@ import { test, expect } from '@playwright/test';
 
 const SLIP_FIXTURE = './e2e/fixtures/valid-sample-slip.png';
 const PRODUCT_SLUG = process.env.TEST_PRODUCT_SLUG ?? 'ebook-starter-pack';
+// There is no bare /checkout route — the LIFF payment viewport needs an
+// orderId. CI seeds one and passes it here.
+const CHECKOUT_URL = process.env.E2E_ORDER_ID
+  ? `/checkout/payment?orderId=${encodeURIComponent(process.env.E2E_ORDER_ID)}&tenant=default`
+  : '/checkout/[orderId]';
 
 test.describe('Phase 020: E2E checkout & auto slip verification', () => {
   test('select → PromptPay QR → slip verify → instant unlock (<1.5s) → library', async ({ page }) => {
@@ -37,7 +42,7 @@ test.describe('Phase 020: E2E checkout & auto slip verification', () => {
   });
 
   test('duplicate slip is rejected with SLIP_ALREADY_USED (no double grant)', async ({ page }) => {
-    await page.goto('/checkout');
+    await page.goto(CHECKOUT_URL);
     await expect(page.getByText(/สแกนชำระเงิน|ยืนยันคำสั่งซื้อ/)).toBeVisible({ timeout: 10000 });
     await page.locator('input[type="file"]').setInputFiles(SLIP_FIXTURE);
     await page.getByRole('button', { name: /อัปโหลดสลิป|ยืนยันการแจ้งชำระเงิน/ }).click();
@@ -46,7 +51,7 @@ test.describe('Phase 020: E2E checkout & auto slip verification', () => {
   });
 
   test('underpaid slip is rejected with amount mismatch (order stays retryable)', async ({ page }) => {
-    await page.goto('/checkout');
+    await page.goto(CHECKOUT_URL);
     await expect(page.getByText(/สแกนชำระเงิน|ยืนยันคำสั่งซื้อ/)).toBeVisible({ timeout: 10000 });
     await page.locator('input[type="file"]').setInputFiles(SLIP_FIXTURE);
     await page.getByRole('button', { name: /อัปโหลดสลิป|ยืนยันการแจ้งชำระเงิน/ }).click();
