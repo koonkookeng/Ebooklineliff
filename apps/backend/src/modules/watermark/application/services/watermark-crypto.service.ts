@@ -18,7 +18,16 @@ export const WATERMARK_DEV_SECRET = 'AHONG_EMERALD_SECRET_KEY_999';
 @Injectable()
 export class WatermarkCryptoService {
   // NOTE: Module wires via useFactory (no param decorators — tsx-safe).
-  constructor(@Optional() private readonly hmacSecret: string = process.env.WATERMARK_HMAC_SECRET || WATERMARK_DEV_SECRET) {}
+  constructor(
+    @Optional() private readonly hmacSecret: string = (() => {
+      const fromEnv = process.env.WATERMARK_HMAC_SECRET;
+      if (!fromEnv && process.env.NODE_ENV === 'production') {
+        // A public dev secret makes watermark identity hashes forgeable.
+        throw new Error('WATERMARK_HMAC_SECRET is required in production');
+      }
+      return fromEnv || WATERMARK_DEV_SECRET;
+    })(),
+  ) {}
 
   newSeedId(): string {
     return randomUUID();

@@ -276,7 +276,9 @@ async function main(): Promise<void> {
     ok('Prisma logs + barrel + module/App + resolver/SDL/controller + facade + hook/overlays/proxies parity');
   }
 
-  console.log(`\nPhase 042 contracts: ${passed} checks passed`);
+  const cryptoSrc = readFileSync('apps/backend/src/modules/watermark/application/services/watermark-crypto.service.ts', 'utf8');
+  assert.ok(cryptoSrc.includes('WATERMARK_HMAC_SECRET is required in production'));
+  console.log(`\nPhase 042 contracts: ${passed + 1} checks passed`);
 }
 
 void main();
