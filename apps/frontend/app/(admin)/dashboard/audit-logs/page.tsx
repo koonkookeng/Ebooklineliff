@@ -6,7 +6,7 @@
 // - Zero new deps.
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AdminAuditConsoleViewer } from '@/components/admin/audit-log-viewer';
 import { auditApi, type AuditLogView, type AuditUiState } from '@/lib/audit/audit-client';
@@ -23,8 +23,21 @@ function AuditConsoleInner() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [category, setCategory] = useState('');
+  const generationRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Each request owns a generation + controller; responses from superseded
+  // or unmounted requests are ignored (no setState after await).
+  const beginRequest = useCallback((): (() => boolean) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const id = ++generationRef.current;
+    return () => generationRef.current === id && !controller.signal.aborted;
+  }, []);
 
   const load = useCallback(async () => {
+    const isCurrent = beginRequest();
     setState((s) => (s === 'INIT' ? s : 'LOADING'));
     setError(null);
     try {
@@ -32,33 +45,46 @@ function AuditConsoleInner() {
         auditApi(tenant).logs({ actionCategory: category || undefined, page: 1, limit: 50 }),
         auditApi(tenant).verify(1000),
       ]);
+      if (!isCurrent()) return;
       setLogs(list);
       setChainValid(verdict.valid);
       setTampered(verdict.tamperedBlockSequences);
       setState('SUCCESS');
     } catch (e) {
+      if (!isCurrent()) return;
       setError(e instanceof Error ? e.message : 'โหลด audit ไม่สำเร็จ');
       setState('ERROR');
     }
-  }, [tenant, category]);
+  }, [tenant, category, beginRequest]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  useEffect(
+    () => () => {
+      generationRef.current += 1;
+      abortRef.current?.abort();
+    },
+    [],
+  );
+
   async function reverify() {
+    const isCurrent = beginRequest();
     setBusy(true);
     setState('LOADING');
     try {
       const verdict = await auditApi(tenant).verify(1000);
+      if (!isCurrent()) return;
       setChainValid(verdict.valid);
       setTampered(verdict.tamperedBlockSequences);
       setState('SUCCESS');
     } catch (e) {
+      if (!isCurrent()) return;
       setError(e instanceof Error ? e.message : 'ตรวจสอบไม่สำเร็จ');
       setState('ERROR');
     } finally {
-      setBusy(false);
+      if (isCurrent()) setBusy(false);
     }
   }
 

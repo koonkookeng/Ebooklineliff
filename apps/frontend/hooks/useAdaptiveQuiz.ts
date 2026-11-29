@@ -15,6 +15,7 @@ export function useAdaptiveQuiz(lessonId: string | null) {
   const [question, setQuestion] = useState<AdaptiveQuestion | null>(null);
   const [completed, setCompleted] = useState<{ theta: number; mastery: number } | null>(null);
   const startedAt = useRef<number>(Date.now());
+  const alive = useRef(true);
 
   const load = useCallback(async () => {
     if (!lessonId) {
@@ -26,6 +27,7 @@ export function useAdaptiveQuiz(lessonId: string | null) {
     setError(null);
     try {
       const q = await adaptiveApi().next(lessonId);
+      if (!alive.current) return;
       startedAt.current = Date.now();
       if (q.isTestCompleted) {
         setCompleted({ theta: q.currentTheta, mastery: q.estimatedMasteryPercent });
@@ -35,14 +37,16 @@ export function useAdaptiveQuiz(lessonId: string | null) {
         setStatus('IDLE');
       }
     } catch (e) {
+      if (!alive.current) return;
       setStatus('ERROR');
       setError((e as Error).message);
     }
   }, [lessonId]);
 
   useEffect(() => {
+    alive.current = true;
     const t = setTimeout(() => void load(), 0);
-    return () => clearTimeout(t);
+    return () => { alive.current = false; clearTimeout(t); };
   }, [load]);
 
   async function submit(selectedOptionId: string): Promise<void> {
@@ -56,6 +60,7 @@ export function useAdaptiveQuiz(lessonId: string | null) {
         selectedOptionId,
         responseTimeMs,
       });
+      if (!alive.current) return;
       startedAt.current = Date.now();
       if (q.isTestCompleted) {
         setCompleted({ theta: q.currentTheta, mastery: q.estimatedMasteryPercent });
@@ -66,6 +71,7 @@ export function useAdaptiveQuiz(lessonId: string | null) {
         setStatus('IDLE');
       }
     } catch (e) {
+      if (!alive.current) return;
       setStatus('ERROR');
       setError((e as Error).message);
     }

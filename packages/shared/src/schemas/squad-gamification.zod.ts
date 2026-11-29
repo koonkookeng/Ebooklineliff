@@ -101,6 +101,6 @@ export function squadInviteUrl(origin: string, squadCode: string): string {
 }
 
 /** Human squad code: SQD-<base36>-<rand4> (Flex-friendly). */
-export function squadCode(at = Date.now(), rand = Math.floor(Math.random() * 36 ** 4)): string {
+export function squadCode(at = Date.now(), rand = globalThis.crypto.getRandomValues(new Uint32Array(1))[0]! % (36 ** 4)): string {
   return `SQD-${at.toString(36).toUpperCase()}-${rand.toString(36).toUpperCase().padStart(4, '0')}`;
 }

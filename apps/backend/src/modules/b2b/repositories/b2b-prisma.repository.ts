@@ -35,7 +35,7 @@ export interface B2bRepository {
   claimSeat(tx: unknown, args: { licenseId: string; userId: string; lineUserId?: string }): Promise<{ seatId: string }>;
   bumpUsage(tx: unknown, licenseId: string, usedSeats: number, status: string): Promise<{ totalSeats: number; usedSeats: number }>;
   findActiveSeat(licenseId: string, userId: string): Promise<{ id: string } | null>;
-  revokeSeat(tx: unknown, seatId: string): Promise<{ licenseId: string; userId: string | null }>;
+  revokeSeat(tx: unknown, seatId: string): Promise<{ changed: boolean; licenseId: string; userId: string | null }>;
   releaseUsage(tx: unknown, licenseId: string): Promise<void>;
   setEntitlementExpiry(tx: unknown, userId: string, productId: string, expiresAt: Date | null): Promise<void>;
   revokeEntitlement(tx: unknown, userId: string, productId: string): Promise<void>;
@@ -148,11 +148,16 @@ function toRepo(db: Db): B2bRepository {
 
     async revokeSeat(tx: unknown, seatId: string) {
       const dbTx = (tx as Db)['corporateSeat'];
-      const row = (await dbTx.update({
-        where: { id: seatId },
+      const seat = (await dbTx.findUnique({ where: { id: seatId } })) as unknown as {
+        licenseId: string; assignedUserId: string | null;
+      } | null;
+      if (!seat) return { changed: false, licenseId: '', userId: null };
+      // Guarded: only a non-REVOKED seat transitions; a re-revoke is a no-op.
+      const result = (await dbTx.updateMany({
+        where: { id: seatId, status: { not: 'REVOKED' } },
         data: { status: 'REVOKED', revokedAt: new Date() },
-      })) as unknown as { licenseId: string; assignedUserId: string | null };
-      return { licenseId: row.licenseId, userId: row.assignedUserId };
+      })) as unknown as { count: number };
+      return { changed: result.count > 0, licenseId: seat.licenseId, userId: seat.assignedUserId };
     },
 
     async releaseUsage(tx: unknown, licenseId: string): Promise<void> {

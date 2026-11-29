@@ -5,7 +5,7 @@
 //   surfaces local mode). Zero-dep beyond the social client.
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { socialApi, type PageNote, type SocialReadingStatus } from '../lib/social/social-client';
 
 const IDB_DB = 'social-notes-cache';
@@ -57,8 +57,13 @@ export function useSocialNotes(ebookId: string | null, pageNumber: number) {
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState<PageNote[]>([]);
   const [nonce, setNonce] = useState(0);
+  // Bumped on every load and on unmount; post-await updates from an old
+  // generation are dropped so a late response cannot overwrite newer state.
+  const generation = useRef(0);
 
   const load = useCallback(async () => {
+    const gen = ++generation.current;
+    const isCurrent = () => generation.current === gen;
     if (!ebookId) {
       setStatus('ERROR');
       setError('ลิงก์หนังสือไม่ถูกต้อง');
@@ -69,11 +74,13 @@ export function useSocialNotes(ebookId: string | null, pageNumber: number) {
     const key = `${ebookId}:${pageNumber}`;
     try {
       const rows = await socialApi().page(ebookId, pageNumber);
+      if (!isCurrent()) return;
       setNotes(rows.slice(0, 100));
       setStatus(rows.length > 0 ? 'SUCCESS' : 'IDLE');
       void idbSet(key, rows);
     } catch (e) {
       const cached = await idbGet(key);
+      if (!isCurrent()) return;
       if (cached) {
         setNotes(cached);
         setStatus('ERROR');
@@ -88,7 +95,10 @@ export function useSocialNotes(ebookId: string | null, pageNumber: number) {
 
   useEffect(() => {
     const t = setTimeout(() => void load(), 0);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      generation.current += 1;
+    };
   }, [load]);
 
   return { status, error, notes, reload: () => setNonce((n) => n + 1), setNotes };

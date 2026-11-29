@@ -1,7 +1,8 @@
 // SSOT Phase 095 §5.1 — Prisma social note repository (structural adapter)
 // Canonical: apps/backend/src/modules/social-reading/infrastructure/persistence/prisma-social-note.repository.ts
-// - Like toggles + counters run inside caller-owned $transactions (Gate 7);
-//   this adapter only shapes rows. Zero new deps.
+// - Like find + reaction write + counter run in ONE $transaction (Gate 7):
+//   the whole toggle executes on the withTx repo so concurrent toggles cannot
+//   double-count or race the @@unique. Zero new deps.
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../infra/database/prisma.service';
 import type { SocialNoteRepository, SocialNoteRow } from '../../domain/social-note.repository.interface';
@@ -96,6 +97,10 @@ export class PrismaSocialNoteRepository implements SocialNoteRepository {
     selectedText?: string; content: string; visibility: string; noteType: string; studyGroupId?: string;
   }) { return this.root.createNote(args); }
   pageNotes(ebookId: string, pageNumber: number) { return this.root.pageNotes(ebookId, pageNumber); }
-  toggleLike(noteId: string, userId: string) { return this.root.toggleLike(noteId, userId); }
+  toggleLike(noteId: string, userId: string) {
+    return (this.prisma as unknown as {
+      $transaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T>;
+    }).$transaction((tx) => this.withTx(tx).toggleLike(noteId, userId));
+  }
   memberGroupIds(userId: string) { return this.root.memberGroupIds(userId); }
 }

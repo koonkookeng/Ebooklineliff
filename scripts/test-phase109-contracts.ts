@@ -184,7 +184,18 @@ const MEMBER = {
 function mockCommandPrisma(userRow: any, adminRole = 'SUPER_ADMIN') {
   const writes: Array<{ model: string; op: string; data: unknown }> = [];
   const tx: any = {
-    user: { async update({ data }: any) { writes.push({ model: 'user', op: 'update', data }); Object.assign(userRow, data); return userRow; } },
+    user: {
+      async findUnique({ where }: any) { return where.id === userRow.id ? { ...userRow } : null; },
+      async updateMany({ where, data }: any) {
+        if (where.walletBalance?.gte !== undefined && userRow.walletBalance < where.walletBalance.gte) return { count: 0 };
+        writes.push({ model: 'user', op: 'updateMany', data });
+        const merged = { ...data };
+        if (data.walletBalance?.increment) merged.walletBalance = userRow.walletBalance + data.walletBalance.increment;
+        Object.assign(userRow, merged);
+        return { count: 1 };
+      },
+      async update({ data }: any) { writes.push({ model: 'user', op: 'update', data }); Object.assign(userRow, data); return userRow; },
+    },
     walletAuditLedger: { async create({ data }: any) { writes.push({ model: 'walletAuditLedger', op: 'create', data }); return data; } },
     creatorKYC: { async update({ data }: any) { writes.push({ model: 'creatorKYC', op: 'update', data }); return data; } },
     auditLog: { async create({ data }: any) { writes.push({ model: 'auditLog', op: 'create', data }); return data; } },

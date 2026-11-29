@@ -11,7 +11,9 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useSlipVerification, type SlipUiState } from '../../hooks/useSlipVerification';
-import { SLIP_QUEUED_MESSAGE } from '@repo/shared';
+import { SELF_HEAL_BUDGET_MS, SLIP_QUEUED_MESSAGE } from '@repo/shared';
+import { SmartWaitingRoom } from '../perf/SmartWaitingRoom';
+import { shouldEnterWaitingRoom } from '../../lib/perf/memory-guard';
 
 interface SlipUploadDrawerProps {
   orderId: string;
@@ -31,17 +33,40 @@ function isQueuedResult(result: unknown): boolean {
   );
 }
 
+/** Queue telemetry is optional on the 202 body; ignore non-finite values. */
+function queueNumber(payload: Record<string, unknown>, key: string, fallback: number): number {
+  const value = payload[key];
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
 export function SlipUploadDrawer({ orderId, tenantId, netAmount, accentColor = '#059669', onSuccess, onQueued }: SlipUploadDrawerProps) {
   const { verifySlip, reset, stage, uiState, error, result } = useSlipVerification();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [retryAttempt, setRetryAttempt] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+  }, []);
 
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
 
   const queued = result !== null && isQueuedResult(result);
+  const queuedPayload = queued ? (result as Record<string, unknown>) : null;
+  // The queued/202 body is the queue-data source; processedInMs is the
+  // latency signal on the canonical SlipVerificationResponse.
+  const queueLatencyMs = queuedPayload
+    ? queueNumber(queuedPayload, 'queueLatencyMs', queueNumber(queuedPayload, 'processedInMs', 0))
+    : 0;
+  const queuePosition = queuedPayload ? queueNumber(queuedPayload, 'queuePosition', 1) : 1;
+  const etaSeconds = queuedPayload
+    ? queueNumber(queuedPayload, 'etaSeconds', SELF_HEAL_BUDGET_MS / 1000)
+    : SELF_HEAL_BUDGET_MS / 1000;
+  const waitingRoom = queued && shouldEnterWaitingRoom(queueLatencyMs);
 
   useEffect(() => {
     if (queued) onQueued?.();
@@ -53,6 +78,7 @@ export function SlipUploadDrawer({ orderId, tenantId, netAmount, accentColor = '
     if (!next) return;
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     reset();
+    setRetryAttempt(0);
     setFile(next);
     setPreviewUrl(URL.createObjectURL(next));
   };
@@ -60,8 +86,16 @@ export function SlipUploadDrawer({ orderId, tenantId, netAmount, accentColor = '
   const submit = (): void => {
     if (!file || uiState === 'LOADING') return;
     void verifySlip(orderId, file, tenantId).then((res) => {
-      if (res && !isQueuedResult(res)) setTimeout(() => onSuccess(), 1500);
+      if (res && !isQueuedResult(res)) {
+        if (timerRef.current) clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(() => onSuccess(), 1500);
+      }
     });
+  };
+
+  const retry = (): void => {
+    setRetryAttempt((attempt) => attempt + 1);
+    submit();
   };
 
   const state: SlipUiState = uiState;
@@ -79,7 +113,14 @@ export function SlipUploadDrawer({ orderId, tenantId, netAmount, accentColor = '
         </div>
       )}
 
-      {queued ? (
+      {waitingRoom ? (
+        <SmartWaitingRoom
+          queuePosition={queuePosition}
+          etaSeconds={etaSeconds}
+          retryAttempt={retryAttempt}
+          onRetry={retry}
+        />
+      ) : queued ? (
         <div className="py-8 text-center flex flex-col items-center" role="status">
           <span className="w-16 h-16 rounded-full bg-amber-100 text-amber-500 text-4xl flex items-center justify-center mb-3">◷</span>
           <h4 className="text-lg font-bold text-gray-800">รับสลิปเข้าคิวตรวจสอบแล้ว</h4>

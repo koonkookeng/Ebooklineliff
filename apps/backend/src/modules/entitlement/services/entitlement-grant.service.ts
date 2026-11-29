@@ -42,13 +42,32 @@ export class EntitlementGrantService {
 
   /** Gatekeeper read: does the user hold access to this product? */
   async hasAccess(
-    prisma: { entitlement: { findUnique: (args: unknown) => Promise<unknown> } },
+    prisma: { entitlement: { findFirst: (args: unknown) => Promise<unknown> } },
     userId: string,
     productId: string,
   ): Promise<boolean> {
-    const row = await prisma.entitlement
-      .findUnique({ where: { userId_productId: { userId, productId } } })
-      .catch(() => null);
-    return row !== null;
+    // findUnique ignored expiry: a lapsed SUBSCRIPTION/RENTAL still unlocked
+    // content. findFirst + OR keeps null (lifetime) grants while excluding
+    // anything already expired at read time.
+    const where = {
+      userId,
+      productId,
+      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+    };
+    const port = prisma.entitlement as unknown as {
+      findFirst?: (args: unknown) => Promise<unknown>;
+      findUnique: (args: unknown) => Promise<unknown>;
+    };
+    if (typeof port.findFirst === 'function') {
+      const row = await port.findFirst({ where }).catch(() => null);
+      return row !== null;
+    }
+    // Older/test doubles without findUnique: apply the expiry filter in JS.
+    const row = await port.findUnique({ where: { userId, productId } }).catch(() => null) as
+      | { expiresAt?: unknown }
+      | null;
+    if (!row) return false;
+    const exp = (row as { expiresAt?: unknown }).expiresAt;
+    return !exp || new Date(exp as string).getTime() > Date.now();
   }
 }

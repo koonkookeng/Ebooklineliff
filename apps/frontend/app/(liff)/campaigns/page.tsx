@@ -6,7 +6,7 @@
 //   offline via IndexedDB (§2.1). Zero new deps.
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { CouponSelector } from '@/components/checkout/coupon-selector';
 import { campaignApi, type CampaignUiState, type CampaignView, type CouponValidateView } from '@/lib/campaign/campaign-client';
@@ -20,48 +20,75 @@ function CampaignsInner() {
   const [busy, setBusy] = useState(false);
   const [applied, setApplied] = useState<CouponValidateView | null>(null);
 
-  const load = useCallback(async () => {
+  // Stale async results (tenant switch / unmount / overlapping actions) must
+  // never write state after their request has been superseded.
+  const aliveRef = useRef(true);
+  const seqRef = useRef(0);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+      seqRef.current += 1;
+    };
+  }, []);
+  const isFresh = useCallback((seq: number) => aliveRef.current && seqRef.current === seq, []);
+
+  const load = useCallback(async (guard: (seq: number) => boolean = isFresh) => {
+    const seq = ++seqRef.current;
     try {
-      setCampaigns(await campaignApi(tenant).active());
+      const rows = await campaignApi(tenant).active();
+      if (!guard(seq)) return;
+      setCampaigns(rows);
       setState('IDLE');
     } catch (e) {
+      if (!guard(seq)) return;
       setError(e instanceof Error ? e.message : 'โหลดแคมเปญไม่สำเร็จ');
       setState('ERROR');
     }
-  }, [tenant]);
+  }, [tenant, isFresh]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    void load((seq) => active && isFresh(seq));
+    return () => {
+      active = false;
+    };
+  }, [load, isFresh]);
 
   async function validate(code: string, cart: { cartItems: Array<{ productId: string; sellerId: string; productType: string; price: number; quantity: number }>; shippingFee: number }): Promise<CouponValidateView | null> {
+    const seq = ++seqRef.current;
     setBusy(true);
     setState('LOADING');
     setError(null);
     try {
       const out = await campaignApi(tenant).validate({ couponCode: code, ...cart });
+      if (!isFresh(seq)) return null;
       setApplied(out);
       setState('SUCCESS');
       return out;
     } catch (e) {
+      if (!isFresh(seq)) return null;
       setError(e instanceof Error ? e.message : 'ตรวจสอบไม่สำเร็จ');
       setState('ERROR');
       return null;
     } finally {
-      setBusy(false);
+      if (isFresh(seq)) setBusy(false);
     }
   }
 
   async function claim(code: string): Promise<void> {
+    const seq = ++seqRef.current;
     setBusy(true);
     try {
       await campaignApi(tenant).claim(code);
+      if (!isFresh(seq)) return;
       setState('SUCCESS');
     } catch (e) {
+      if (!isFresh(seq)) return;
       setError(e instanceof Error ? e.message : 'เก็บโค้ดไม่สำเร็จ');
       setState('ERROR');
     } finally {
-      setBusy(false);
+      if (isFresh(seq)) setBusy(false);
     }
   }
 

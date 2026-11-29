@@ -6,6 +6,9 @@
 //   verifier job can prove restorability. Pure snapshotPath exported.
 // - Ports-based (tsx-importable); R2StorageService.putObjectBuffer is the
 //   production vault port. Zero new deps.
+// - Ledger durability: a create() failure is retried with bounded backoff, then
+//   parked on a pending-ledger queue that is drained by the next archive beat
+//   using the SAME snapshotId (no fresh UUID each beat / no orphaned R2 object).
 import { Injectable, Optional } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { WAL_ARCHIVE_SEC } from '@repo/shared';
@@ -33,8 +36,19 @@ export function sha256hex(body: Buffer): string {
   return createHash('sha256').update(body).digest('hex');
 }
 
+const LEDGER_MAX_ATTEMPTS = 3;
+const LEDGER_BACKOFF_MS = [10, 25, 50];
+
+interface PendingLedgerRow {
+  snapshotId: string;
+  data: Record<string, unknown>;
+}
+
 @Injectable()
 export class R2PitrBackupService {
+  /** Failed ledger rows keep their original snapshotId across beats. */
+  private readonly pendingLedger: PendingLedgerRow[] = [];
+
   constructor(
     private readonly vault: PitrVaultPort,
     private readonly db: PitrDbPort,
@@ -42,24 +56,48 @@ export class R2PitrBackupService {
   ) {}
 
   async archiveWal(walPayload: Buffer, kind: 'FULL' | 'WAL_LOG' | 'INCREMENTAL' = 'WAL_LOG'): Promise<{ snapshotId: string; r2Path: string; bytes: number; sha256: string }> {
+    await this.drainPendingLedger();
     const snapshotId = randomUUID();
     const r2Path = snapshotPath(this.nodeName, kind);
     const sha256 = sha256hex(walPayload);
     await this.vault.putObjectBuffer(r2Path, walPayload, 'application/octet-stream');
-    try {
-      await this.db.disasterRecoverySnapshot.create({
-        data: {
-          snapshotId,
-          backupType: kind,
-          r2StoragePath: r2Path,
-          fileSizeBytes: BigInt(walPayload.byteLength),
-          checksumSha256: sha256,
-        },
-      });
-    } catch {
-      /* vault upload already durable; ledger retry happens on next beat */
+    const data: Record<string, unknown> = {
+      snapshotId,
+      backupType: kind,
+      r2StoragePath: r2Path,
+      fileSizeBytes: BigInt(walPayload.byteLength),
+      checksumSha256: sha256,
+    };
+    if (!(await this.writeLedger(data))) {
+      // Vault object is durable but the ledger is not: park this exact row for
+      // the next beat instead of losing it (or minting a second snapshotId).
+      this.pendingLedger.push({ snapshotId, data });
     }
     return { snapshotId, r2Path, bytes: walPayload.byteLength, sha256 };
+  }
+
+  /** Bounded retry with backoff; true when the ledger row is durable. */
+  private async writeLedger(data: Record<string, unknown>): Promise<boolean> {
+    for (let attempt = 0; attempt < LEDGER_MAX_ATTEMPTS; attempt++) {
+      try {
+        await this.db.disasterRecoverySnapshot.create({ data });
+        return true;
+      } catch {
+        if (attempt < LEDGER_MAX_ATTEMPTS - 1) {
+          await new Promise<void>((resolve) => setTimeout(resolve, LEDGER_BACKOFF_MS[attempt]));
+        }
+      }
+    }
+    return false;
+  }
+
+  /** Drain oldest-first; stop at the first still-failing row (FIFO ordering). */
+  private async drainPendingLedger(): Promise<void> {
+    while (this.pendingLedger.length > 0) {
+      const head = this.pendingLedger[0];
+      if (!(await this.writeLedger(head.data))) return;
+      this.pendingLedger.shift();
+    }
   }
 }
 

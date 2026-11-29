@@ -22,8 +22,16 @@ export class MintPlaybackTokenUseCase {
     private readonly gate: EntitlementCheckerService,
     private readonly vendor: AmazonIvsAdapter,
     private readonly bus: LiveBus,
-    @Optional() private readonly watermarkSalt = process.env['LIVE_WATERMARK_SALT'] || 'dev-live-salt',
-  ) {}
+    @Optional() watermarkSalt?: string,
+  ) {
+    const envSalt = process.env['LIVE_WATERMARK_SALT'];
+    if (process.env['NODE_ENV'] === 'production' && !watermarkSalt && !envSalt) {
+      throw new Error('LIVE_WATERMARK_SALT is required in production');
+    }
+    this.watermarkSalt = watermarkSalt ?? envSalt ?? 'dev-live-salt';
+  }
+
+  private readonly watermarkSalt: string;
 
   async join(args: { sessionId: string; userId: string }): Promise<{
     sessionId: string;

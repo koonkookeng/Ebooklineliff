@@ -35,7 +35,15 @@ function clientIpOf(req: AuthedRequest): string {
 /** TenantAdmin sees only their tenant; global admins see all (X-Tenant-ID). */
 function tenantScopeOf(req: AuthedRequest): string | undefined {
   if (req.user?.role === 'SUPER_ADMIN' || req.user?.role === 'FINANCE_ADMIN') return undefined;
-  return req.headers?.['x-tenant-id'] ?? req.user?.tenantId;
+  // The JWT claim is authoritative — the header is only a corroborating hint
+  // and must never widen the caller's scope.
+  const ownTenantId = req.user?.tenantId;
+  if (!ownTenantId) throw new BadRequestException('Missing tenant scope');
+  const headerTenantId = req.headers?.['x-tenant-id'];
+  if (headerTenantId && headerTenantId !== ownTenantId) {
+    throw new BadRequestException('Tenant scope mismatch');
+  }
+  return ownTenantId;
 }
 
 @Controller('admin/users')

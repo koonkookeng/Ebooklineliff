@@ -272,7 +272,7 @@ function sectionParity(): void {
   const vo = readFileSync('apps/backend/src/modules/certificate/domain/value-objects/digital-signature.vo.ts', 'utf8');
   assert.ok(vo.includes('certNo:${userId}') === false && vo.includes('certNo}:'), '048 payload intact');
   const pctl = readFileSync('apps/backend/src/modules/certificate/presentation/certificate-verify.controller.ts', 'utf8');
-  assert.ok(pctl.includes("Controller('api/v1/certificate')"), '048 routes intact');
+  assert.ok(pctl.includes("Controller('certificate')"), '048 routes intact (global api/v1 prefix applied at runtime)');
   ok('Parity: service/controller/GQL/alias/middleware/frontend/proxy/barrel + 048 intact');
 }
 

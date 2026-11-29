@@ -166,7 +166,7 @@ export class ExecutiveAnalyticsService {
 
     const [adSpend, totalCustomers, activeUsers, churned] = await Promise.all([
       this.totalAdSpend(tenantId),
-      this.db.user.count({ where: { role: 'MEMBER' } }).catch(() => 0),
+      this.db.user.count({ where: { role: 'MEMBER', tenantId } }).catch(() => 0),
       this.activeUserIds(tenantId, Date.now()).then((s) => s.size).catch(() => 0),
       this.churnedCount(tenantId, Date.now()).catch(() => 0),
     ]);
@@ -199,15 +199,15 @@ export class ExecutiveAnalyticsService {
 
   /** Cohort retention matrix (bounded reads, pure builder). */
   async getCohortMatrix(tenantId: string, months = 6): Promise<CohortMatrixRow[]> {
-    // Tenant isolation (§8.1): members filtered by tenantId explicitly.
-    // Activity progress rows carry no tenant — attributed via member ids.
+    // Tenant isolation (§8.1): members filtered by tenantId explicitly, and
+    // activity progress rows scoped through their owning user's tenantId.
     const users = (await this.db.user.findMany({
       where: { role: 'MEMBER', tenantId },
       select: { id: true, createdAt: true },
       orderBy: { createdAt: 'asc' },
       take: 5000,
     }).catch(() => [])) as Array<{ id: string; createdAt: Date }>;
-    const activity = await this.activityMap();
+    const activity = await this.activityMap(tenantId);
     return buildCohortMatrix(
       users.map((u) => ({ id: u.id, createdAt: new Date(u.createdAt) })),
       activity,
@@ -264,22 +264,22 @@ export class ExecutiveAnalyticsService {
     return rows.reduce((s, r) => s + Number(r.totalAdSpend ?? 0), 0);
   }
 
-  /** Distinct users active within the churn window. */
-  private async activeUserIds(_tenantId: string, nowMs: number): Promise<Set<string>> {
+  /** Distinct users active within the churn window (tenant-scoped). */
+  private async activeUserIds(tenantId: string, nowMs: number): Promise<Set<string>> {
     const cutoff = new Date(nowMs - CHURN_INACTIVITY_DAYS * 86400000);
     const [reads, watches] = await Promise.all([
-      this.db.ebookReadingProgress.findMany({ where: { updatedAt: { gte: cutoff } }, select: { userId: true }, take: READ_TAKE }).catch(() => []),
-      this.db.courseLearningProgress.findMany({ where: { updatedAt: { gte: cutoff } }, select: { userId: true }, take: READ_TAKE }).catch(() => []),
+      this.db.ebookReadingProgress.findMany({ where: { updatedAt: { gte: cutoff }, user: { tenantId } }, select: { userId: true }, take: READ_TAKE }).catch(() => []),
+      this.db.courseLearningProgress.findMany({ where: { updatedAt: { gte: cutoff }, user: { tenantId } }, select: { userId: true }, take: READ_TAKE }).catch(() => []),
     ]);
     const ids = new Set<string>();
     for (const r of [...(reads as Array<{ userId: string }>), ...(watches as Array<{ userId: string }>)]) ids.add(r.userId);
     return ids;
   }
 
-  private async activityMap(): Promise<Map<string, number>> {
+  private async activityMap(tenantId: string): Promise<Map<string, number>> {
     const [reads, watches] = await Promise.all([
-      this.db.ebookReadingProgress.findMany({ select: { userId: true, updatedAt: true }, take: READ_TAKE }).catch(() => []),
-      this.db.courseLearningProgress.findMany({ select: { userId: true, updatedAt: true }, take: READ_TAKE }).catch(() => []),
+      this.db.ebookReadingProgress.findMany({ where: { user: { tenantId } }, select: { userId: true, updatedAt: true }, take: READ_TAKE }).catch(() => []),
+      this.db.courseLearningProgress.findMany({ where: { user: { tenantId } }, select: { userId: true, updatedAt: true }, take: READ_TAKE }).catch(() => []),
     ]);
     const map = new Map<string, number>();
     for (const r of [...(reads as Array<{ userId: string; updatedAt: Date }>), ...(watches as Array<{ userId: string; updatedAt: Date }>)]) {
@@ -292,7 +292,7 @@ export class ExecutiveAnalyticsService {
   private async churnedCount(tenantId: string, nowMs: number): Promise<number> {
     const cutoff = new Date(nowMs - CHURN_INACTIVITY_DAYS * 86400000);
     const [members, active] = await Promise.all([
-      this.db.user.findMany({ where: { role: 'MEMBER', createdAt: { lt: cutoff } }, select: { id: true }, take: READ_TAKE }).catch(() => []),
+      this.db.user.findMany({ where: { role: 'MEMBER', tenantId, createdAt: { lt: cutoff } }, select: { id: true }, take: READ_TAKE }).catch(() => []),
       this.activeUserIds(tenantId, nowMs),
     ]);
     let churned = 0;

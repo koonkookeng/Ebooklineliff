@@ -12,6 +12,7 @@ import { FingerprintVerifierService } from '../services/fingerprint-verifier.ser
 import { SessionEvictionService } from '../services/session-eviction.service';
 import { HlsTokenSignerService } from '../services/hls-token-signer.service';
 import { ActiveSessionRedisRepository } from '../repositories/active-session-redis.repository';
+import { PrismaService } from '../../../infra/database/prisma.service';
 import { interval, switchMap } from 'rxjs';
 
 type LooseReq = Record<string, unknown>;
@@ -35,6 +36,7 @@ export class SecurityFingerprintController {
     private readonly sessions: SessionEvictionService,
     private readonly tickets: HlsTokenSignerService,
     private readonly edge: ActiveSessionRedisRepository,
+    private readonly prisma: PrismaService,
   ) {}
 
   @Post('handshake')
@@ -77,6 +79,18 @@ export class SecurityFingerprintController {
     if (!sessionToken || !lessonId) throw new BadRequestException('Missing sessionToken/lessonId');
     const pointer = await this.edge.read(userId);
     if (!pointer || pointer.sessionToken !== sessionToken) {
+      throw new BadRequestException('Session evicted or expired — key exchange denied');
+    }
+    // The ticket must be bound to the lesson the live pointer was opened for.
+    if (lessonId !== pointer.lessonId) {
+      throw new BadRequestException('Lesson mismatch — key exchange denied');
+    }
+    // The edge pointer can lag an eviction/lock — re-check the durable row and
+    // fail closed before releasing any playback ticket.
+    const active = (await (this.prisma as unknown as {
+      activeSession: { findUnique(a: unknown): Promise<unknown> };
+    }).activeSession.findUnique({ where: { sessionToken } }).catch(() => null)) as { sessionStatus?: string } | null;
+    if (!active || active.sessionStatus !== 'ACTIVE_STREAMING') {
       throw new BadRequestException('Session evicted or expired — key exchange denied');
     }
     return this.tickets.mint({ sessionToken, fingerprintHash: pointer.fingerprintHash, lessonId });

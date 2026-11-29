@@ -8,6 +8,17 @@ import { ExecutiveAnalyticsService } from '../services/executive-analytics.servi
 import { DailySnapshotWorker } from '../workers/daily-snapshot.worker';
 import { financeOf, type LooseCtx } from './finance-guard';
 
+/**
+ * An explicit tenantId is an escape hatch reserved for SUPER_ADMIN. Finance
+ * admins are pinned to the tenant resolved from request headers (defense in
+ * depth, §8.1): they cannot read another tenant by passing an argument.
+ */
+function effectiveTenant(tenantId: string | undefined, ctx: LooseCtx, headerTenant: string): string {
+  const req = (ctx['req'] as Record<string, unknown> | undefined) ?? {};
+  const user = (req['user'] as { role?: string } | undefined) ?? {};
+  return user.role === 'SUPER_ADMIN' && tenantId ? tenantId : headerTenant;
+}
+
 @ObjectType('ExecutiveKpiSummary')
 class ExecutiveKpiSummaryGql {
   @Field(() => Float) gmv!: number;
@@ -55,7 +66,7 @@ export class ExecutiveAnalyticsResolver {
   @Query('executiveSummary')
   async executiveSummary(@Args('tenantId', { nullable: true }) tenantId: string | undefined, @Args('timeRange') timeRange: string, @Context() ctx: LooseCtx) {
     const c = financeOf(ctx);
-    return this.bi.getExecutiveKpiSummary(tenantId ?? c.tenant, timeRange);
+    return this.bi.getExecutiveKpiSummary(effectiveTenant(tenantId, ctx, c.tenant), timeRange);
   }
 
   @Query('cohortMatrix')
@@ -65,7 +76,7 @@ export class ExecutiveAnalyticsResolver {
     @Context() ctx: LooseCtx,
   ) {
     const c = financeOf(ctx);
-    return this.bi.getCohortMatrix(tenantId ?? c.tenant, months ?? 6);
+    return this.bi.getCohortMatrix(effectiveTenant(tenantId, ctx, c.tenant), months ?? 6);
   }
 
   @Query('revenueBreakdown')
@@ -75,7 +86,7 @@ export class ExecutiveAnalyticsResolver {
     @Context() ctx: LooseCtx,
   ) {
     const c = financeOf(ctx);
-    return this.bi.getRevenueBreakdown(tenantId ?? c.tenant, timeRange);
+    return this.bi.getRevenueBreakdown(effectiveTenant(tenantId, ctx, c.tenant), timeRange);
   }
 
   @Mutation('runNightlySnapshot')
@@ -85,7 +96,7 @@ export class ExecutiveAnalyticsResolver {
     @Context() ctx: LooseCtx,
   ) {
     const c = financeOf(ctx);
-    await this.nightly.runOnce([tenantId ?? c.tenant], date ? new Date(date) : new Date());
+    await this.nightly.runOnce([effectiveTenant(tenantId, ctx, c.tenant)], date ? new Date(date) : new Date());
     return true;
   }
 }

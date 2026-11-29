@@ -71,6 +71,9 @@ export class TenantProvisioningService {
           slug: data.slug,
           packageTier: data.packageTier,
           contactEmail: data.primaryContactEmail,
+          contactPhone: data.contactPhone,
+          logoUrl: data.logoUrl,
+          primaryColor: data.primaryColor,
           status: 'ACTIVE',
           maxUsers: quota.maxUsers,
           maxStorageBytes: quota.maxStorageBytes,
@@ -248,15 +251,46 @@ export class TenantProvisioningService {
     const quota = QUOTA_MATRIX[packageTier];
     const featureFlags = DEFAULT_FEATURE_FLAGS[packageTier];
 
-    return this.prisma.tenantCompany.update({
-      where: { id: tenantId },
-      data: {
-        packageTier,
-        maxUsers: quota.maxUsers,
-        maxStorageBytes: quota.maxStorageBytes,
-        maxMonthlyLiffMAU: quota.maxMonthlyLiffMAU,
-        featureFlags: JSON.stringify(featureFlags),
-      },
+    // Company tier + subscription fee must commit together (Gate 7): a stale
+    // subscription would keep billing the old tier after an upgrade.
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.tenantSubscription.findFirst({
+        where: { tenantId },
+        orderBy: { createdAt: 'desc' },
+      });
+      const company = await tx.tenantCompany.update({
+        where: { id: tenantId },
+        data: {
+          packageTier,
+          maxUsers: quota.maxUsers,
+          maxStorageBytes: quota.maxStorageBytes,
+          maxMonthlyLiffMAU: quota.maxMonthlyLiffMAU,
+          featureFlags: JSON.stringify(featureFlags),
+        },
+      });
+
+      if (existing) {
+        await tx.tenantSubscription.update({
+          where: { id: existing.id },
+          data: { packageTier, monthlyFee: quota.monthlyFee },
+        });
+      } else {
+        const now = new Date();
+        const expiresAt = new Date(now);
+        expiresAt.setMonth(expiresAt.getMonth() + 1);
+        await tx.tenantSubscription.create({
+          data: {
+            tenantId,
+            packageTier,
+            monthlyFee: quota.monthlyFee,
+            startsAt: now,
+            expiresAt,
+            isAutoRenew: true,
+            paymentStatus: 'PAID',
+          },
+        });
+      }
+      return company;
     });
   }
 }

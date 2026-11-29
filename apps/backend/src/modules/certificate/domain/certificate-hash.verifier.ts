@@ -18,7 +18,12 @@ export function verifyPublicHash(args: {
   providedHash?: string;
   secret?: string;
 }): boolean {
-  const secret = args.secret ?? process.env.CERTIFICATE_HMAC_SECRET ?? 'AHONG_EMERALD_SECRET_KEY_999';
+  // Fail closed in production: the legacy literal is public, so never let it
+  // become the HMAC key when a real secret is missing. Tests/dev keep the fallback.
+  const production = process.env.NODE_ENV === 'production';
+  const secret =
+    args.secret ?? process.env.CERTIFICATE_HMAC_SECRET ?? (production ? undefined : 'AHONG_EMERALD_SECRET_KEY_999');
+  if (!secret) return false;
   const payload = buildHmacPayload(args.certificateNo, args.userId, args.courseId, args.displayName);
   if (!DigitalSignature.verify(payload, secret, args.storedSignature)) {
     return false;

@@ -30,7 +30,7 @@ function netOf(req: LooseReq): { ipAddress: string; userAgent: string; tenant: s
   return {
     ipAddress: ((req['ip'] as string | undefined) ?? fwd.split(',')[0]?.trim() ?? '0.0.0.0'),
     userAgent: headers['user-agent'] ?? 'unknown',
-    tenant: headers['x-tenant-slug'] ?? headers['x-tenant-identifier'] ?? 'DEFAULT',
+    tenant: (req as { tenantId?: string }).tenantId ?? headers['x-tenant-id'] ?? 'DEFAULT',
   };
 }
 
@@ -108,9 +108,11 @@ export class ManualOverrideController {
   @UseGuards(JwtAuthGuard, TenantGuard)
   approve(@Req() req: LooseReq, @Body() body: unknown) {
     const actor = adminOf(req);
-    const b = (body ?? {}) as { overrideId?: string; checkerUserId?: string };
+    const b = (body ?? {}) as { overrideId?: string };
     if (!b.overrideId) throw new BadRequestException('Missing overrideId');
     const net = netOf(req);
-    return this.overrides.approveOverrideChecker(actor, b.overrideId, net, net.tenant, b.checkerUserId);
+    // The checker pin is server-owned (recorded at initiate); any checkerUserId
+    // supplied in the request body is deliberately ignored.
+    return this.overrides.approveOverrideChecker(actor, b.overrideId, net, net.tenant);
   }
 }

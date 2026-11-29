@@ -4,7 +4,8 @@
 // - Mutation.updateRoleBitwiseMatrix / revokeJwtScope / issueScopedTemporaryToken
 // - Zero new deps.
 import { Args, Context, Field, Float, ID, Int, Mutation, ObjectType, Query, Resolver } from '@nestjs/graphql';
-import { UseGuards } from '@nestjs/common';
+import { ForbiddenException, UseGuards } from '@nestjs/common';
+import { hasBit } from '@repo/shared';
 import { JwtAuthGuard } from '../../guards/jwt-auth.guard';
 import { BitwiseEvaluatorService } from '../../application/services/bitwise-evaluator.service';
 import { ScopeMatcherService } from '../../application/services/scope-matcher.service';
@@ -48,7 +49,7 @@ class PermissionEvaluationResultGql {
 }
 
 interface GqlContext {
-  req?: { user?: { id: string; tenantId: string; bitmask?: string; scopes?: string[] } };
+  req?: { user?: { id: string; role?: string; tenantId: string; bitmask?: string; scopes?: string[] } };
 }
 
 @Resolver()
@@ -60,6 +61,20 @@ export class SecurityMatrixResolver {
     private readonly scopes: ScopeMatcherService,
     private readonly tokens: TokenScopeService,
   ) {}
+
+  /** §106 entitlement gate: SUPER_ADMIN or MANAGE_PERMISSIONS bit (256). */
+  private assertSecurityAdmin(ctx: GqlContext): void {
+    const user = ctx.req?.user;
+    let privileged = user?.role === 'SUPER_ADMIN';
+    if (!privileged && user?.bitmask) {
+      try {
+        privileged = hasBit(user.bitmask, '256');
+      } catch {
+        privileged = false;
+      }
+    }
+    if (!privileged) throw new ForbiddenException('Access Denied: Insufficient privilege');
+  }
 
   @Query(() => BitwisePermissionMatrixGql)
   async getTenantRoleMatrix(
@@ -102,6 +117,7 @@ export class SecurityMatrixResolver {
     @Args('scopes', { type: () => [String] }) scopes: string[],
     @Context() ctx: GqlContext,
   ): Promise<BitwisePermissionMatrixGql> {
+    this.assertSecurityAdmin(ctx);
     const matrix = await this.repo.updateMatrix({
       tenantId,
       roleId,
@@ -121,6 +137,7 @@ export class SecurityMatrixResolver {
     @Args('reason') reason: string,
     @Context() ctx: GqlContext,
   ): Promise<boolean> {
+    this.assertSecurityAdmin(ctx);
     return this.tokens.revokeScope(jti, ctx.req?.user?.id ?? 'unknown', reason);
   }
 
@@ -131,6 +148,7 @@ export class SecurityMatrixResolver {
     @Args('ttlSeconds', { type: () => Int, nullable: true }) ttlSeconds: number | null,
     @Context() ctx: GqlContext,
   ): Promise<string> {
+    this.assertSecurityAdmin(ctx);
     return this.tokens.issueScopedTemporaryToken({
       userId: ctx.req?.user?.id ?? 'unknown',
       targetTenantId,

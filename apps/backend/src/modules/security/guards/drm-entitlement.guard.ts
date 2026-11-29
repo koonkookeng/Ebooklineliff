@@ -3,8 +3,10 @@
 // (legacy src/backend/modules/security/guards/drm-entitlement.guard.ts)
 // - Direct R2 chunk/segment URL hits without a valid entitlement flag =>
 //   403 + immutable SecurityAuditLog row (UNAUTHORIZED_DRM_ACCESS) +
-//   attacker 24h throttle marker. Fail-closed on auth, fail-open on
-//   Redis outage (readers stay up; 050/122 precedent).
+//   attacker 24h throttle marker. Identity comes ONLY from the auth guard
+//   (req.user.id); client-controlled x-user-id is never trusted. Fail-closed
+//   on missing identity AND on edge read failure: a cache outage must not
+//   hand out DRM content without a verified entitlement.
 // - Pure entitlementKey exported for contract tests. Zero new deps.
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, Optional } from '@nestjs/common';
 import { ATTACKER_BLOCK_TTL_SEC, attackerBlockKey, SECURITY_EVENT_STREAM } from '@repo/shared';
@@ -50,7 +52,8 @@ export class DrmEntitlementGuard implements CanActivate {
       params?: Record<string, string | undefined>;
       query?: Record<string, string | undefined>;
     };
-    const userId = req.user?.id || req.headers?.['x-user-id'];
+    // Auth guard is the sole identity authority; x-user-id is client-supplied.
+    const userId = req.user?.id;
     const productId = req.params?.productId || req.query?.productId;
     const clientIp =
       req.headers?.['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || 'unknown';
@@ -63,7 +66,9 @@ export class DrmEntitlementGuard implements CanActivate {
     try {
       flag = await this.edge.getEntitlementFlag(entitlementKey(userId, productId));
     } catch {
-      return true; // fail-open on cache outage (DB grant lanes stay authoritative)
+      // Fail closed: an unreadable entitlement edge cannot authorize DRM bytes.
+      await this.record(clientIp, endpoint, 'UNAUTHORIZED_DRM_ACCESS', `edge read failed user=${userId} product=${productId}`);
+      throw new ForbiddenException('Entitlement verification unavailable');
     }
     if (flag) return true;
     await this.record(clientIp, endpoint, 'UNAUTHORIZED_DRM_ACCESS', `user=${userId} product=${productId}`);

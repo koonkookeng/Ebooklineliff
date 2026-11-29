@@ -27,6 +27,11 @@ type UserCouponClaim {
   isUsed: Boolean!
 }
 
+type CouponClaimResult {
+  claimId: ID!
+  couponCode: String!
+}
+
 input CouponCartItemInput {
   productId: ID!
   sellerId: ID!
@@ -48,6 +53,6 @@ extend type Query {
 
 extend type Mutation {
   validateCoupon(input: ValidateCouponInput!): CouponValidationResult!
-  claimCoupon(couponCode: String!): Boolean!
+  claimCoupon(couponCode: String!): CouponClaimResult!
   applyCouponStack(codes: [String!]!, cartItems: [CouponCartItemInput!]!, shippingFee: Float): CouponValidationResult!
 }

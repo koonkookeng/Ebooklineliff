@@ -63,6 +63,7 @@ export interface B2bHrRepository {
   }): Promise<HrQuizAttemptRow>;
   listQuizAttempts(seatIds: string[]): Promise<HrQuizAttemptRow[]>;
   withTx?(tx: unknown): B2bHrRepository;
+  transaction?<T>(fn: (repo: B2bHrRepository) => Promise<T>): Promise<T>;
 }
 
 type Db = Record<string, Record<string, (...a: unknown[]) => Promise<unknown>>>;
@@ -117,19 +118,24 @@ function toRepo(db: Db): B2bHrRepository {
     },
 
     async bumpOrgUsage(organizationId: string, delta: number) {
+      // Atomic guard: increment only when usedSeats is within capacity (or,
+      // for a release, >= the amount freed). No read-then-write TOCTOU.
       const current = (await orgs.findUnique({ where: { id: organizationId } })) as unknown as {
         usedSeats: number;
         totalSeats: number;
-      };
-      const next = current.usedSeats + delta;
-      if (next < 0 || next > current.totalSeats) {
-        throw new Error(next < 0 ? 'Seat counter underflow' : 'No available seats in organization pool');
+      } | null;
+      if (!current) throw new Error('Organization not found');
+      const where = delta >= 0
+        ? { id: organizationId, usedSeats: { lte: current.totalSeats - delta } }
+        : { id: organizationId, usedSeats: { gte: -delta } };
+      const result = (await orgs.updateMany({
+        where,
+        data: { usedSeats: { increment: delta } },
+      })) as unknown as { count: number };
+      if (result.count === 0) {
+        throw new Error(delta < 0 ? 'Seat counter underflow' : 'No available seats in organization pool');
       }
-      const row = (await orgs.update({
-        where: { id: organizationId },
-        data: { usedSeats: next },
-      })) as unknown as { usedSeats: number; totalSeats: number };
-      return { usedSeats: row.usedSeats, totalSeats: row.totalSeats };
+      return { usedSeats: current.usedSeats + delta, totalSeats: current.totalSeats };
     },
 
     async allocateSeats(args) {
@@ -226,6 +232,12 @@ export class PrismaB2bHrRepository implements B2bHrRepository {
 
   withTx(tx: unknown): B2bHrRepository {
     return toRepo(tx as Db);
+  }
+
+  transaction<T>(fn: (repo: B2bHrRepository) => Promise<T>): Promise<T> {
+    return (this.prisma as unknown as {
+      $transaction<T>(cb: (tx: unknown) => Promise<T>): Promise<T>;
+    }).$transaction((tx) => fn(toRepo(tx as Db)));
   }
 
   findOrganization(orgId: string) { return this.root.findOrganization(orgId); }

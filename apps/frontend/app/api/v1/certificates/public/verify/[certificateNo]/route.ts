@@ -6,10 +6,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ certific
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   const hash = new URL(req.url).searchParams.get('hash');
   const q = hash ? `?hash=${encodeURIComponent(hash)}` : '';
+  // Forward client identity so the backend rate-limits per visitor, not per Next server.
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  const forwardedFor = req.headers.get('x-forwarded-for');
+  const userAgent = req.headers.get('user-agent');
+  if (forwardedFor) headers['x-forwarded-for'] = forwardedFor;
+  if (userAgent) headers['user-agent'] = userAgent;
   try {
     const res = await fetch(
-      `${backend}/v1/public/certificates/verify/${encodeURIComponent((await params).certificateNo)}${q}`,
-      { headers: { Accept: 'application/json' } },
+      `${backend}/api/v1/public/certificates/verify/${encodeURIComponent((await params).certificateNo)}${q}`,
+      { headers },
     );
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {

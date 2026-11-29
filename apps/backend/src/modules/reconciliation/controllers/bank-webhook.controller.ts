@@ -18,7 +18,7 @@ function verifyBankSignature(rawBody: string, signature: string | undefined): vo
   }
 }
 
-@Controller('api/webhooks/reconciliation')
+@Controller('webhooks/reconciliation')
 export class BankWebhookController {
   constructor(private readonly engine: AutoReconciliationEngineService) {}
 

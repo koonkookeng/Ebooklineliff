@@ -14,6 +14,11 @@ export function useLiveSession(sessionId: string | null) {
   const [access, setAccess] = useState<LiveAccess | null>(null);
   const [nonce, setNonce] = useState(0);
   const joining = useRef(false);
+  // Avoid updating state after the LIFF view has been torn down (StrictMode /
+  // route change during the join handshake).
+  const mounted = useRef(true);
+
+  useEffect(() => () => { mounted.current = false; }, []);
 
   const join = useCallback(async () => {
     if (!sessionId || joining.current) return;
@@ -21,9 +26,12 @@ export function useLiveSession(sessionId: string | null) {
     setStatus('LOADING');
     setError(null);
     try {
-      setAccess(await liveApi().join(sessionId));
+      const data = await liveApi().join(sessionId);
+      if (!mounted.current) return;
+      setAccess(data);
       setStatus('SUCCESS');
     } catch (e) {
+      if (!mounted.current) return;
       setStatus('ERROR');
       setError((e as Error).message);
     } finally {

@@ -21,6 +21,11 @@ export class B2bHrSeatService {
     private readonly bus: HrSeatBus,
   ) {}
 
+  /** Seat writes + counter bump share one DB transaction (atomic rollback). */
+  private runInTx<T>(fn: (repo: B2bHrRepository) => Promise<T>): Promise<T> {
+    return this.repo.transaction ? this.repo.transaction(fn) : fn(this.repo);
+  }
+
   async allocateSeats(args: {
     organizationId: string;
     departmentId?: string;
@@ -41,18 +46,22 @@ export class B2bHrSeatService {
     }
 
     const t0 = Date.now();
-    const { invited } = await this.repo.allocateSeats({
-      organizationId: args.organizationId,
-      departmentId: args.departmentId,
-      emails,
-      lineUserIds,
-    });
+    let invited = 0;
     let usedSeats = org.usedSeats;
     let totalSeats = org.totalSeats;
     try {
-      const usage = await this.repo.bumpOrgUsage(args.organizationId, invited);
-      usedSeats = usage.usedSeats;
-      totalSeats = usage.totalSeats;
+      await this.runInTx(async (repo) => {
+        const alloc = await repo.allocateSeats({
+          organizationId: args.organizationId,
+          departmentId: args.departmentId,
+          emails,
+          lineUserIds,
+        });
+        invited = alloc.invited;
+        const usage = await repo.bumpOrgUsage(args.organizationId, invited);
+        usedSeats = usage.usedSeats;
+        totalSeats = usage.totalSeats;
+      });
     } catch (e) {
       throw new BadRequestException((e as Error).message);
     }
@@ -74,11 +83,17 @@ export class B2bHrSeatService {
     const seat = await this.repo.findSeat(seatId);
     if (!seat) throw new NotFoundException('Seat not found');
     if (seat.status === 'REVOKED') throw new BadRequestException('Seat already revoked');
-    await this.repo.revokeSeat(seatId);
-    const usage = await this.repo.bumpOrgUsage(seat.organizationId, -1).catch(() => null);
+    let usedSeats = 0;
+    // Both writes share one transaction: a failed counter bump rolls the
+    // seat revoke back and the error propagates (no silent usedSeats:0).
+    await this.runInTx(async (repo) => {
+      await repo.revokeSeat(seatId);
+      const usage = await repo.bumpOrgUsage(seat.organizationId, -1);
+      usedSeats = usage.usedSeats;
+    });
     await this.bus
       .xadd(B2B_HR_STREAM, { event: 'hr_seat_revoked', seatId, at: Date.now() })
       .catch(() => undefined);
-    return { released: true, usedSeats: usage?.usedSeats ?? 0 };
+    return { released: true, usedSeats };
   }
 }

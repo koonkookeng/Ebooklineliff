@@ -8,7 +8,7 @@
 // - RISK_CALL: spec imports PrismaService from infra/prisma + @nestjs/jwt —
 //   canonical here is infra/database/prisma.service + HMAC tickets.
 // - Zero new deps.
-import { Injectable, BadRequestException, ForbiddenException, NotFoundException, ServiceUnavailableException, Logger } from '@nestjs/common';
+import { Injectable, BadRequestException, ForbiddenException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { UserRole } from '@prisma/client';
 import { AdminUserPrismaRepository } from '../repositories/admin-user-prisma.repository';
@@ -23,8 +23,6 @@ import {
 
 @Injectable()
 export class AdminUserCommandService {
-  private readonly logger = new Logger(AdminUserCommandService.name);
-
   constructor(private readonly repo: AdminUserPrismaRepository) {}
 
   private impersonationSecret(): string {
@@ -93,10 +91,26 @@ export class AdminUserCommandService {
           if (walletAdjustmentAmount === undefined || walletAdjustmentAmount === 0) {
             throw new BadRequestException('กรุณาระบุจำนวนเงินที่ต้องการปรับปรุง');
           }
-          const currentBalance = Number(targetUser.walletBalance);
-          const newBalance = Math.round((currentBalance + walletAdjustmentAmount) * 100) / 100;
-          if (newBalance < 0) throw new BadRequestException('ยอดเงินคงเหลือไม่สามารถติดลบได้');
-          await tx.user.update({ where: { id: userId }, data: { walletBalance: newBalance } });
+          // Guard the balance inside the UPDATE itself: a stale read outside
+          // the tx can never authorize an overdraft under concurrency.
+          const beforeRow = await tx.user.findUnique({
+            where: { id: userId },
+            select: { walletBalance: true },
+          });
+          if (!beforeRow) throw new NotFoundException(`ไม่พบข้อมูลผู้ใช้งานรหัส: ${userId}`);
+          const currentBalance = Number(beforeRow.walletBalance);
+          const claimed = await tx.user.updateMany({
+            where: { id: userId, walletBalance: { gte: -walletAdjustmentAmount } },
+            data: { walletBalance: { increment: walletAdjustmentAmount } },
+          });
+          if (claimed.count !== 1) throw new BadRequestException('ยอดเงินคงเหลือไม่สามารถติดลบได้');
+          // Re-read after the guarded increment so the ledger records the
+          // actually committed balance, not a projected/stale one.
+          const afterRow = await tx.user.findUnique({
+            where: { id: userId },
+            select: { walletBalance: true },
+          });
+          const newBalance = Number(afterRow?.walletBalance ?? currentBalance + walletAdjustmentAmount);
           await tx.walletAuditLedger.create({
             data: { userId, adminId, amountDelta: walletAdjustmentAmount, balanceBefore: currentBalance, balanceAfter: newBalance, reason },
           });
@@ -193,6 +207,8 @@ export class AdminUserCommandService {
       .setex(impersonationTicketKey(adminId, targetUserId, nonce), IMPERSONATION_TTL_SEC, JSON.stringify({ reason, at: new Date().toISOString() }))
       .catch(() => undefined);
 
+    // Fail closed: never hand out an impersonation token when its immutable
+    // audit row could not be written (a swallowed error left an unlogged token).
     await this.repo.prisma.auditLog.create({
       data: {
         executorId: adminId, targetUserId,
@@ -200,7 +216,7 @@ export class AdminUserCommandService {
         details: { reason, tokenExpiresInSec: IMPERSONATION_TTL_SEC },
         ipAddress: clientIp,
       },
-    }).catch((err) => this.logger.warn(`Impersonation audit write failed: ${(err as Error).message}`));
+    });
 
     return {
       impersonationToken: ticket,
@@ -213,10 +229,15 @@ export class AdminUserCommandService {
     const verified = verifyImpersonationTicket(this.impersonationSecret(), ticket);
     if (!verified) throw new ForbiddenException('Impersonation token ไม่ถูกต้องหรือหมดอายุ');
     const { targetUserId, adminId } = verified;
-    // Nonce must still be pinned (revocable server-side).
-    const prefix = `admin:impersonate:${adminId}:${targetUserId}:`;
-    const keys = await this.repo.redis.scanKeys(`${prefix}*`).catch(() => [] as string[]);
-    if (keys.length === 0) throw new ForbiddenException('Impersonation session ถูกเพิกถอนแล้ว');
+    // The nonce is part of the signed ticket body (v1:target:admin:exp:nonce:hmac).
+    // Check that ticket's own nonce key — a scan for any key of this admin/user
+    // pair would accept a revoked ticket while a different ticket is live.
+    const nonce = Buffer.from(ticket, 'base64url').toString('utf8').split(':')[4];
+    if (!nonce) throw new ForbiddenException('Impersonation token ไม่ถูกต้องหรือหมดอายุ');
+    const pinned = await this.repo.redis
+      .get(impersonationTicketKey(adminId, targetUserId, nonce))
+      .catch(() => null);
+    if (!pinned) throw new ForbiddenException('Impersonation session ถูกเพิกถอนแล้ว');
     const targetUser = await this.repo.prisma.user.findUnique({ where: { id: targetUserId } });
     if (!targetUser || targetUser.isFrozen) throw new ForbiddenException('บัญชีผู้ใช้ไม่พร้อมใช้งาน');
     return {

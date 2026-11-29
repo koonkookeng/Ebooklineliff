@@ -46,6 +46,9 @@ export const CreateTenantPayloadSchema = z.object({
   packageTier: PackageTierEnum,
   primaryContactEmail: z.string().email(),
   customDomains: z.array(z.string().min(3).max(253)).optional(),
+  contactPhone: z.string().optional(),
+  logoUrl: z.string().optional(),
+  primaryColor: z.string().optional(),
 });
 export type CreateTenantPayload = z.infer<typeof CreateTenantPayloadSchema>;
 

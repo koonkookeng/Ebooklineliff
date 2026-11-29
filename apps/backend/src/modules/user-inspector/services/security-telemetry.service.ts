@@ -41,15 +41,25 @@ export class SecurityTelemetryService {
     const since = new Date(Date.now() - CONCURRENCY_WINDOW_SEC * 1000);
     const ips = await this.repo.distinctIpsSince(userId, since);
     if (ips.length >= CONCURRENCY_IP_THRESHOLD) {
-      await this.repo.recordSecurityEvent({
-        userId,
-        activityType: 'SESSION_REVOKED',
-        ipAddress: 'ANOMALY_ENGINE',
-        userAgent: 'ADMIN_SYSTEM',
-        riskLevel: 'HIGH',
-        metadata: { state: ANOMALY_STATE_SUSPICIOUS_CONCURRENCY, distinctIps: ips.length, windowSec: CONCURRENCY_WINDOW_SEC },
-      }).catch(() => undefined);
-      await this.repo.setRiskLevel(userId, 'HIGH').catch(() => undefined);
+      // Fraud audit + risk flag commit atomically. Never return an "anomalous"
+      // verdict unless both persisted (fail-closed, Gate 7).
+      await this.repo.prisma.$transaction(async (tx) => {
+        await tx.userSecurityAuditLog.create({
+          data: {
+            userId,
+            activityType: 'SESSION_REVOKED',
+            ipAddress: 'ANOMALY_ENGINE',
+            userAgent: 'ADMIN_SYSTEM',
+            riskLevel: 'HIGH',
+            metadata: { state: ANOMALY_STATE_SUSPICIOUS_CONCURRENCY, distinctIps: ips.length, windowSec: CONCURRENCY_WINDOW_SEC },
+          },
+        });
+        await tx.user360Metric.upsert({
+          where: { userId },
+          update: { riskLevel: 'HIGH', lastCalculatedAt: new Date() },
+          create: { userId, riskLevel: 'HIGH' },
+        });
+      });
       await this.repo.invalidate360(userId);
       return { anomalous: true, state: ANOMALY_STATE_SUSPICIOUS_CONCURRENCY, distinctIps: ips, windowSec: CONCURRENCY_WINDOW_SEC };
     }

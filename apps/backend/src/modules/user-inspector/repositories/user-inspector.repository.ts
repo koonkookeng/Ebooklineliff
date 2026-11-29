@@ -172,7 +172,8 @@ export class UserInspectorRepository {
   async revokeUserSessions(userId: string): Promise<{ revokedDb: number; revokedKeys: number }> {
     const active = await this.prisma.session.findMany({
       where: { userId, isRevoked: false },
-      select: { sessionToken: true },
+      // The auth whitelist is keyed by session.id, NOT by the raw token.
+      select: { id: true, sessionToken: true },
     });
     const result = await this.prisma.$transaction(async (tx) => {
       const marked = await tx.session.updateMany({ where: { userId, isRevoked: false }, data: { isRevoked: true } });
@@ -187,6 +188,9 @@ export class UserInspectorRepository {
     });
     let revokedKeys = 0;
     for (const s of active) {
+      // Primary: invalidate the actual whitelist entry (`session:<session.id>`).
+      await this.redis.del(`session:${s.id}`).catch(() => undefined);
+      // Best-effort: also clear any legacy token-keyed entry.
       await this.redis.del(`session:${s.sessionToken}`).catch(() => undefined);
       revokedKeys++;
     }

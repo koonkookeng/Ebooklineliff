@@ -5,7 +5,7 @@
 //   No icon libs (bundle guard). Zero new deps (React only).
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { compressDisputeImage, loadDisputeDraft, saveDisputeDraft } from '../../lib/dispute/dispute-client';
 
 const REASONS = [
@@ -33,6 +33,16 @@ export function DisputeFilingForm(props: {
   const [evidenceUrls, setEvidenceUrls] = useState<string[]>([]);
   const [compressing, setCompressing] = useState(false);
   const [draftNote, setDraftNote] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const orderIdRef = useRef(orderId);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    orderIdRef.current = orderId;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, [orderId]);
 
   useEffect(() => {
     let alive = true;
@@ -58,15 +68,19 @@ export function DisputeFilingForm(props: {
 
   async function pick(files: FileList | null) {
     if (!files || files.length === 0) return;
+    const fresh = () => mountedRef.current && orderIdRef.current === orderId;
     setCompressing(true);
     try {
       for (const file of Array.from(files).slice(0, 5)) {
+        if (!fresh()) return;
         const blob = await compressDisputeImage(file);
+        if (!fresh()) return;
         const url = await onCompressed(blob);
+        if (!fresh()) return;
         setEvidenceUrls((u) => [...u, url]);
       }
     } finally {
-      setCompressing(false);
+      if (fresh()) setCompressing(false);
     }
   }
 
@@ -76,7 +90,7 @@ export function DisputeFilingForm(props: {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!ready) return;
+    if (!ready || !mountedRef.current || orderIdRef.current !== orderId) return;
     await onSubmit({ orderId, reason, description: description.trim(), evidenceImageUrls: evidenceUrls, requestedRefundAmount: Number(amount) }).catch(() => undefined);
   }
 

@@ -12,7 +12,7 @@
 //   module files are read-only context — untouched).
 // - Ambiguity (>1) and miss (0) are explicit verdicts with reason codes.
 // - Zero new deps.
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import {
   BankStatementImportSchema,
   RECON_MATCH_SLA_MS,
@@ -77,6 +77,26 @@ export class AutoReconciliationEngineService {
     return u?.lineUserId ?? null;
   }
 
+  /** Shared duplicate verdict (also used when find-then-create loses a P2002 race). */
+  private async duplicateIngest(existingId: string, hashSign: string, startedAt: number): Promise<IngestResult> {
+    await this.repo.appendLog({
+      bankStatementId: existingId, orderId: null, matchScore: 0, matchedByAlgorithm: 'DUPLICATE_HASH', executionTimeMs: Date.now() - startedAt,
+    }).catch(() => undefined);
+    await this.publish('recon.duplicate', { statementId: existingId, hashSign });
+    return { statementId: existingId, status: 'REJECTED_DUPLICATE', matchedOrderId: null, score: 0, algorithm: 'DUPLICATE_HASH', executionTimeMs: Date.now() - startedAt };
+  }
+
+  /** P2002 from the create path means a concurrent request won the hash/transRef race. */
+  private isUniqueViolation(err: unknown): boolean {
+    return (err as { code?: string } | null)?.code === 'P2002';
+  }
+
+  /** A transient DB failure must not become a 400 that loses the raw statement. */
+  private async retryableIngest(hashSign: string, tenantId: string, line: unknown): Promise<never> {
+    await this.publish('recon.ingest.retry', { hashSign, tenantId, raw: JSON.stringify(line) });
+    throw new ServiceUnavailableException('Statement ingest temporarily unavailable; retry');
+  }
+
   /** Ingest one bank line and auto-match it (<500ms budget). */
   async processIncomingStatement(input: unknown, tenantName = 'DEFAULT'): Promise<IngestResult> {
     const startedAt = Date.now();
@@ -86,13 +106,7 @@ export class AutoReconciliationEngineService {
 
     const hashSign = hashStatement({ transRef: line.transRef, amount: line.amount, txTimestamp: line.txTimestamp });
     const dupe = (await this.repo.statementByHash(hashSign).catch(() => null)) as { id: string } | null;
-    if (dupe) {
-      await this.repo.appendLog({
-        bankStatementId: dupe.id, orderId: null, matchScore: 0, matchedByAlgorithm: 'DUPLICATE_HASH', executionTimeMs: Date.now() - startedAt,
-      }).catch(() => undefined);
-      await this.publish('recon.duplicate', { statementId: dupe.id, hashSign });
-      return { statementId: dupe.id, status: 'REJECTED_DUPLICATE', matchedOrderId: null, score: 0, algorithm: 'DUPLICATE_HASH', executionTimeMs: Date.now() - startedAt };
-    }
+    if (dupe) return this.duplicateIngest(dupe.id, hashSign, startedAt);
 
     const account = (await this.repo.accountByNumber(line.accountNumber).catch(() => null)) as {
       id: string; tenantId: string; autoMatchToleranceMins: number; isEnabled: boolean;
@@ -114,50 +128,71 @@ export class AutoReconciliationEngineService {
       verifiedSlipRefs: verifiedRefs,
     });
     if (anomaly.suspicious) {
-      const flagged = await this.db.$transaction(async (txu: unknown) => {
-        const tx = txu as unknown as TxAny;
-        const row = (await tx.bankStatement.create({
-          data: {
-            bankAccountId: account.id,
-            transRef: line.transRef,
-            amount: line.amount,
-            txType: line.txType,
-            txTimestamp: new Date(line.txTimestamp),
-            senderBank: line.senderBank ?? null,
-            senderName: line.senderName ?? null,
-            rawPayload: (line.rawPayload ?? {}) as Record<string, unknown>,
-            hashSign,
-            status: 'DISCREPANCY_FLAGGED',
-            mismatchReason: 'SUSPICIOUS_PATTERN',
-            source: 'BANK_WEBHOOK',
-          },
-        })) as { id: string };
-        await tx.reconciliationLog.create({
-          data: { bankStatementId: row.id, orderId: null, matchScore: 0, matchedByAlgorithm: 'FRAUD_SCREEN', executionTimeMs: Date.now() - startedAt },
+      let flagged: { id: string };
+      try {
+        flagged = await this.db.$transaction(async (txu: unknown) => {
+          const tx = txu as unknown as TxAny;
+          const row = (await tx.bankStatement.create({
+            data: {
+              bankAccountId: account.id,
+              transRef: line.transRef,
+              amount: line.amount,
+              txType: line.txType,
+              txTimestamp: new Date(line.txTimestamp),
+              senderBank: line.senderBank ?? null,
+              senderName: line.senderName ?? null,
+              rawPayload: (line.rawPayload ?? {}) as Record<string, unknown>,
+              hashSign,
+              status: 'DISCREPANCY_FLAGGED',
+              mismatchReason: 'SUSPICIOUS_PATTERN',
+              source: 'BANK_WEBHOOK',
+            },
+          })) as { id: string };
+          await tx.reconciliationLog.create({
+            data: { bankStatementId: row.id, orderId: null, matchScore: 0, matchedByAlgorithm: 'FRAUD_SCREEN', executionTimeMs: Date.now() - startedAt },
+          });
+          return row;
         });
-        return row;
-      });
+      } catch (err) {
+        if (this.isUniqueViolation(err)) {
+          const existing = (await this.repo.statementByHash(hashSign).catch(() => null)) as { id: string } | null;
+          if (existing) return this.duplicateIngest(existing.id, hashSign, startedAt);
+        }
+        return this.retryableIngest(hashSign, account.tenantId, line);
+      }
       await this.publish('fraud.suspect', { statementId: flagged.id, reason: anomaly.reason ?? 'SUSPICIOUS_PATTERN', tenantId: account.tenantId });
       return { statementId: flagged.id, status: 'DISCREPANCY_FLAGGED', matchedOrderId: null, score: 0, algorithm: 'FRAUD_SCREEN', executionTimeMs: Date.now() - startedAt };
     }
 
     // Persist the raw UNMATCHED row first (ingest is never lost).
-    const created = (await this.db.bankStatement.create({
-      data: {
-        bankAccountId: account.id,
-        transRef: line.transRef,
-        amount: line.amount,
-        txType: line.txType,
-        txTimestamp: new Date(line.txTimestamp),
-        senderBank: line.senderBank ?? null,
-        senderName: line.senderName ?? null,
-        rawPayload: (line.rawPayload ?? {}) as Record<string, unknown>,
-        hashSign,
-        status: 'UNMATCHED',
-        source: 'BANK_WEBHOOK',
-      },
-    }).catch(() => null)) as { id: string } | null;
-    if (!created) throw new BadRequestException('Statement ingest failed (possible duplicate transRef)');
+    let created: { id: string } | null = null;
+    try {
+      created = (await this.db.bankStatement.create({
+        data: {
+          bankAccountId: account.id,
+          transRef: line.transRef,
+          amount: line.amount,
+          txType: line.txType,
+          txTimestamp: new Date(line.txTimestamp),
+          senderBank: line.senderBank ?? null,
+          senderName: line.senderName ?? null,
+          rawPayload: (line.rawPayload ?? {}) as Record<string, unknown>,
+          hashSign,
+          status: 'UNMATCHED',
+          source: 'BANK_WEBHOOK',
+        },
+      })) as { id: string };
+    } catch (err) {
+      if (this.isUniqueViolation(err)) {
+        // find-then-create TOCTOU: a concurrent request already persisted it.
+        const existing = (await this.repo.statementByHash(hashSign).catch(() => null)) as { id: string } | null;
+        if (existing) return this.duplicateIngest(existing.id, hashSign, startedAt);
+        throw new BadRequestException('Statement ingest failed (possible duplicate transRef)');
+      }
+      // Transient DB failure: preserve the raw payload and surface a retryable 503.
+      return this.retryableIngest(hashSign, account.tenantId, line);
+    }
+    if (!created) return this.retryableIngest(hashSign, account.tenantId, line);
 
     // Strategy A: exact slip transRef.
     const slip = (await this.repo.slipByTransRef(line.transRef).catch(() => null)) as {

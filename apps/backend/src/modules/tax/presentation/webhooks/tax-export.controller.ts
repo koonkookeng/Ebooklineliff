@@ -80,7 +80,12 @@ export class TaxExportController {
     status(c: number): { json(b: unknown): void };
   }) {
     if (!ticket) throw new BadRequestException('Missing download ticket');
-    const secret = process.env['TAX_TICKET_SECRET'] || process.env['JWT_SECRET'] || 'secret-key-144-xz';
+    const fromEnv = process.env['TAX_TICKET_SECRET'] || process.env['JWT_SECRET'];
+    if (!fromEnv && process.env['NODE_ENV'] === 'production') {
+      // A public ticket secret lets anyone download others' tax certificates.
+      throw new Error('TAX_TICKET_SECRET is required in production');
+    }
+    const secret = fromEnv || 'secret-key-144-xz';
     const certificateId = verifyDownloadTicket(secret, ticket);
     if (!certificateId) {
       res.status(403).json({ message: 'Expired or invalid download link' });

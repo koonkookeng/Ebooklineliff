@@ -8,7 +8,7 @@
 //   (BDD-2: no lost reading progress). Text-only, <30MB. Zero new deps.
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 
 type MaintenanceState = 'LIFF_INIT' | 'IDLE' | 'SECURITY_ALERT' | 'DR_FAILOVER_MODE' | 'LOADING' | 'ERROR';
 
@@ -70,19 +70,37 @@ function MaintenanceInner() {
   const [state, setState] = useState<MaintenanceState>('LIFF_INIT');
   const [cached, setCached] = useState<CachedPage[]>([]);
   const [retryNonce, setRetryNonce] = useState(0);
+  // A check can resolve after unmount or after a newer run (retry/online)
+  // started. Only the newest, still-mounted run may apply its verdict.
+  const mountedRef = useRef(true);
+  const generationRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+    };
+  }, []);
 
   const check = useCallback(async () => {
+    const generation = ++generationRef.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setState((s) => (s === 'LIFF_INIT' ? s : 'LOADING'));
     let healthy = false;
     let denied = false;
     try {
-      const res = await fetch('/api/v1/infra/health', { cache: 'no-store' });
+      const res = await fetch('/api/v1/infra/health', { cache: 'no-store', signal: controller.signal });
       healthy = res.ok;
       denied = res.status === 401 || res.status === 403;
     } catch {
       healthy = false;
     }
     const pages = await readCachedPages();
+    if (!mountedRef.current || generation !== generationRef.current || controller.signal.aborted) return;
     setCached(pages);
     if (denied) {
       setState('SECURITY_ALERT');
@@ -97,7 +115,10 @@ function MaintenanceInner() {
 
   useEffect(() => {
     const t = setTimeout(check, 400);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      abortRef.current?.abort();
+    };
   }, [check, retryNonce]);
 
   useEffect(() => {

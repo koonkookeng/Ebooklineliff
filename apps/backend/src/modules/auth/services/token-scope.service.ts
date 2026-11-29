@@ -45,7 +45,13 @@ export class TokenScopeService {
     @Optional() secret?: string,
     @Optional() prevSecret?: string | null,
   ) {
-    this.currentSecret = secret ?? process.env.JWT_SECRET ?? 'secret-key-144-xz-dev-only-change-me';
+    const resolved = secret ?? process.env.JWT_SECRET;
+    if (!resolved && process.env.NODE_ENV === 'production') {
+      // Fail fast: a publicly-known HMAC key would let anyone forge scoped JWTs.
+      throw new Error('JWT_SECRET is required in production');
+    }
+    // Non-production only: keep the documented dev fallback for local/tests.
+    this.currentSecret = resolved ?? 'secret-key-144-xz-dev-only-change-me';
     const prev = prevSecret ?? process.env.JWT_SECRET_PREV ?? null;
     this.prevSecret = prev && prev !== this.currentSecret ? prev : null;
   }

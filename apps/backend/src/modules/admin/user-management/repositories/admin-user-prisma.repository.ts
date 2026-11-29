@@ -139,6 +139,10 @@ export class AdminUserPrismaRepository {
   async invalidateListCaches(tenantId?: string): Promise<void> {
     const keys = await this.redis.scanKeys('admin:users:*').catch(() => [] as string[]);
     if (keys.length > 0) await this.redis.del(...keys).catch(() => undefined);
-    await this.redis.del(adminStatsKey(tenantId), adminStatsKey(undefined)).catch(() => undefined);
+    // Stats are cached per tenant AND globally: deleting only the two known
+    // keys left stale dashboards for every other tenant scope.
+    const statKeys = await this.redis.scanKeys('admin:stats:*').catch(() => [] as string[]);
+    const allStatKeys = Array.from(new Set([...statKeys, adminStatsKey(tenantId), adminStatsKey(undefined)]));
+    if (allStatKeys.length > 0) await this.redis.del(...allStatKeys).catch(() => undefined);
   }
 }

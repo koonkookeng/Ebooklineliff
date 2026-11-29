@@ -50,7 +50,13 @@ export class CanvasShufflingService {
     @Optional() private readonly tables?: DrmShuffleTables,
     @Optional() private readonly cache?: DrmShuffleCache,
     @Optional() private readonly vault?: DrmShuffleVault,
-    @Optional() private readonly tokenSecret: string = process.env.VIDEO_TOKEN_SECRET || process.env.APP_SECRET || 'AHONG_EMERALD_SECRET_KEY_999',
+    @Optional() private readonly tokenSecret: string = (() => {
+        const fromEnv = process.env.VIDEO_TOKEN_SECRET || process.env.APP_SECRET;
+        if (!fromEnv && process.env.NODE_ENV === 'production') {
+          throw new Error('APP_SECRET is required in production');
+        }
+        return fromEnv || 'AHONG_EMERALD_SECRET_KEY_999';
+      })(),
     @Optional() private readonly onViolation?: (event: { userId: string; productId: string; violationType: string }) => void,
   ) {}
 

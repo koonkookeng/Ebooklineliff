@@ -31,10 +31,25 @@ export class FieldEncryptionService {
   private readonly blindPepper: string;
 
   constructor(@Optional() secret?: string, @Optional() salt?: string, @Optional() pepper?: string) {
-    const resolvedSecret = secret ?? process.env.PII_ENCRYPTION_SECRET ?? 'default-pdpa-secret-key-32-bytes!';
-    const resolvedSalt = salt ?? process.env.PII_ENCRYPTION_SALT ?? 'ahong-emerald-salt';
-    this.masterKey = scryptSync(resolvedSecret, resolvedSalt, 32);
-    this.blindPepper = pepper ?? process.env.PII_BLIND_PEPPER ?? 'ahong-blind-pepper';
+    const resolvedSecret = secret ?? process.env.PII_ENCRYPTION_SECRET;
+    const resolvedSalt = salt ?? process.env.PII_ENCRYPTION_SALT;
+    const resolvedPepper = pepper ?? process.env.PII_BLIND_PEPPER;
+    if (
+      process.env.NODE_ENV === 'production' &&
+      (!resolvedSecret || !resolvedSalt || !resolvedPepper)
+    ) {
+      // Public key material would make every vault record decryptable by anyone.
+      throw new Error(
+        'PII_ENCRYPTION_SECRET, PII_ENCRYPTION_SALT and PII_BLIND_PEPPER are required in production',
+      );
+    }
+    // Non-production only: documented dev fallbacks for local runs/tests.
+    this.masterKey = scryptSync(
+      resolvedSecret ?? 'default-pdpa-secret-key-32-bytes!',
+      resolvedSalt ?? 'ahong-emerald-salt',
+      32,
+    );
+    this.blindPepper = resolvedPepper ?? 'ahong-blind-pepper';
   }
 
   encrypt(plainText: string): EncryptedData {

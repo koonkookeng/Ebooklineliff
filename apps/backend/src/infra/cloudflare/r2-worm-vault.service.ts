@@ -8,7 +8,7 @@
 //   to set lock policy per object.
 // - Zero new deps.
 import { Injectable } from '@nestjs/common';
-import { AUDIT_WORM_RETENTION_DAYS } from '@repo/shared';
+import { AUDIT_WORM_RETENTION_DAYS, auditVaultKey } from '@repo/shared';
 import { R2StorageService } from './r2-storage.service';
 
 export const AUDIT_WORM_PREFIX = 'audit-worm/';
@@ -30,5 +30,16 @@ export class R2WormVaultService {
       return Promise.reject(new Error('WORM writes are confined to audit-worm/'));
     }
     return this.r2.putObjectBuffer(objectKey, Buffer.from(ndjson, 'utf8'), 'application/x-ndjson');
+  }
+
+  /** Serialize one block window to NDJSON and sink it under the canonical key. */
+  async streamWindow(
+    blocks: Array<Record<string, unknown>>,
+    headSequence: number | bigint,
+    at: Date | string,
+  ): Promise<{ eTag: string; r2ObjectKey: string; blocks: number; retentionDays: number }> {
+    const r2ObjectKey = auditVaultKey(headSequence, at);
+    const { eTag } = await this.putBatch(r2ObjectKey, blocks.map((b) => JSON.stringify(b)).join('\n'));
+    return { eTag, r2ObjectKey, blocks: blocks.length, retentionDays: AUDIT_WORM_RETENTION_DAYS };
   }
 }

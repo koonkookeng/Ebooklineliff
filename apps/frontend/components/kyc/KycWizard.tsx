@@ -1,6 +1,8 @@
 // SSOT Phase 085 §2.2/Task 6 — 3-step e-KYC wizard (dep-free)
 // Canonical: apps/frontend/components/kyc/KycWizard.tsx
 // - Steps guide + per-field red frames on ERROR + retake buttons.
+// - Phase 111: onFile yields 111-processor base64 and submit emits the
+//   KycSubmissionInputPayload contract (no vault.local placeholder URLs).
 // - Zero-dep (React only).
 'use client';
 
@@ -39,11 +41,17 @@ export function KycWizard(props: {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    // Phase 111 KycSubmissionInputPayload: base64 docs + a single full name.
+    // onFile now returns watermarked WebP base64 from the 111 processor.
     const payload: Record<string, string> = {
-      ...form,
-      idCardImageUrl: `https://vault.local/${keys['id-card'] ?? ''}`,
-      selfieImageUrl: `https://vault.local/${keys['selfie'] ?? ''}`,
-      bookbankImageUrl: `https://vault.local/${keys['bookbank'] ?? ''}`,
+      idCardNumber: form['idCardNumber'] ?? '',
+      fullNameTh: `${form['firstNameTh'] ?? ''} ${form['lastNameTh'] ?? ''}`.trim(),
+      dateOfBirth: form['birthDate'] ?? '',
+      bankName: form['bankCode'] ?? 'KBANK',
+      bankAccountNumber: form['bankAccountNumber'] ?? '',
+      bankAccountName: form['bankAccountName'] ?? '',
+      idCardImageBase64: keys['id-card'] ?? '',
+      bankBookImageBase64: keys['bookbank'] ?? '',
     };
     await onSubmit(payload).catch(() => undefined);
   }

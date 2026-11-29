@@ -57,7 +57,11 @@ type PrismaAny = {
 
 type TxAny = {
   escrowAccount: { update(a: unknown): Promise<unknown> };
-  disputeClaim: { create(a: unknown): Promise<unknown>; update(a: unknown): Promise<unknown> };
+  disputeClaim: {
+    create(a: unknown): Promise<unknown>;
+    update(a: unknown): Promise<unknown>;
+    updateMany(a: unknown): Promise<{ count: number }>;
+  };
   disputeEvidence: { createMany(a: unknown): Promise<unknown> };
   disputeTimeline: { create(a: unknown): Promise<unknown> };
   user: { update(a: unknown): Promise<unknown> };
@@ -186,7 +190,11 @@ export class DisputeService {
     if (dispute['status'] !== 'SUBMITTED') throw new BadRequestException(`Dispute in status ${dispute['status']} cannot take seller response`);
     await this.db.$transaction(async (txu: unknown) => {
       const tx = txu as unknown as TxAny;
-      await tx.disputeClaim.update({ where: { id: disputeId }, data: { status: 'AWAITING_SELLER_RESPONSE' } });
+      const claimed = await tx.disputeClaim.updateMany({
+        where: { id: disputeId, status: { in: [...DISPUTE_OPEN_STATES] } },
+        data: { status: 'AWAITING_SELLER_RESPONSE' },
+      });
+      if (claimed.count !== 1) throw new BadRequestException('Dispute claim not in actionable state');
       await tx.disputeTimeline.create({ data: { disputeId, actorRole: 'SELLER', actionState: 'SELLER_RESPONDED', note: note?.slice(0, 2000) ?? null } });
     });
     await this.publish('dispute.seller.responded', { disputeId, sellerId });
@@ -202,7 +210,11 @@ export class DisputeService {
     }
     await this.db.$transaction(async (txu: unknown) => {
       const tx = txu as unknown as TxAny;
-      await tx.disputeClaim.update({ where: { id: disputeId }, data: { status: 'UNDER_ADMIN_ARBITRATION' } });
+      const claimed = await tx.disputeClaim.updateMany({
+        where: { id: disputeId, status: { in: [...DISPUTE_OPEN_STATES] } },
+        data: { status: 'UNDER_ADMIN_ARBITRATION' },
+      });
+      if (claimed.count !== 1) throw new BadRequestException('Dispute claim not in actionable state');
       await tx.disputeTimeline.create({ data: { disputeId, actorRole: 'ADMIN', actionState: 'ARBITRATION_STARTED', note: `Admin ${adminId} opened arbitration` } });
     });
     return true;
@@ -231,8 +243,21 @@ export class DisputeService {
     if (resolutionStatus === 'APPROVED_REFUND_BUYER') {
       const capped = refundCap(Number(dispute['requestedRefundAmount'] ?? 0), gross, approvedRefundAmount);
       const full = capped >= gross;
+      const verdict = {
+        status: 'APPROVED_REFUND_BUYER' as const,
+        approvedRefundAmount: capped,
+        adminComment,
+        resolvedById: admin.id,
+      };
       const row = await this.db.$transaction(async (txu: unknown) => {
         const tx = txu as unknown as TxAny;
+        // CAS guard must be the first op: a concurrent resolve/cancel must not
+        // double-credit the wallet or restore stock twice.
+        const claimed = await tx.disputeClaim.updateMany({
+          where: { id: disputeId, status: { in: [...DISPUTE_OPEN_STATES] } },
+          data: verdict,
+        });
+        if (claimed.count !== 1) throw new BadRequestException('Dispute claim not in actionable state');
         if (refundToWallet) {
           await tx.user.update({ where: { id: dispute['buyerId'] as string }, data: { walletBalance: { increment: capped } } });
         } else {
@@ -247,10 +272,7 @@ export class DisputeService {
           await tx.physicalDetail.updateMany({ where: { productId: item.productId }, data: { stockQty: { increment: Math.max(1, item.quantity) } } });
         }
         await tx.disputeTimeline.create({ data: { disputeId, actorRole: 'ADMIN', actionState: 'APPROVED_REFUND_BUYER', note: adminComment } });
-        return tx.disputeClaim.update({
-          where: { id: disputeId },
-          data: { status: 'APPROVED_REFUND_BUYER', approvedRefundAmount: capped, adminComment, resolvedById: admin.id },
-        });
+        return { ...dispute, ...verdict };
       });
       const elapsedMs = Date.now() - startedAt;
       if (elapsedMs > 1000) this.logger.warn(`Refund SLA breach for ${disputeId}: ${elapsedMs}ms`);
@@ -270,14 +292,22 @@ export class DisputeService {
     }
 
     // REJECTED_RELEASE_SELLER — release funds to seller, entitlements stand.
+    const verdict = {
+      status: 'REJECTED_RELEASE_SELLER' as const,
+      approvedRefundAmount: 0,
+      adminComment,
+      resolvedById: admin.id,
+    };
     const row = await this.db.$transaction(async (txu: unknown) => {
       const tx = txu as unknown as TxAny;
+      const claimed = await tx.disputeClaim.updateMany({
+        where: { id: disputeId, status: { in: [...DISPUTE_OPEN_STATES] } },
+        data: verdict,
+      });
+      if (claimed.count !== 1) throw new BadRequestException('Dispute claim not in actionable state');
       await tx.escrowAccount.update({ where: { id: dispute['escrowId'] as string }, data: { status: 'RELEASED_TO_SELLER', releasedAt: new Date() } });
       await tx.disputeTimeline.create({ data: { disputeId, actorRole: 'ADMIN', actionState: 'REJECTED_RELEASE_SELLER', note: adminComment } });
-      return tx.disputeClaim.update({
-        where: { id: disputeId },
-        data: { status: 'REJECTED_RELEASE_SELLER', approvedRefundAmount: 0, adminComment, resolvedById: admin.id },
-      });
+      return { ...dispute, ...verdict };
     });
     const payload = this.flex({ outcome: 'RELEASED_SELLER', disputeNo: dispute['disputeNo'] as string, tenantName });
     if (payload) {
@@ -301,7 +331,11 @@ export class DisputeService {
     }
     await this.db.$transaction(async (txu: unknown) => {
       const tx = txu as unknown as TxAny;
-      await tx.disputeClaim.update({ where: { id: disputeId }, data: { status: 'CANCELLED_BY_BUYER' } });
+      const claimed = await tx.disputeClaim.updateMany({
+        where: { id: disputeId, status: { in: [...DISPUTE_OPEN_STATES] } },
+        data: { status: 'CANCELLED_BY_BUYER' },
+      });
+      if (claimed.count !== 1) throw new BadRequestException('Dispute claim not in actionable state');
       await tx.escrowAccount.update({ where: { id: dispute['escrowId'] as string }, data: { status: 'HELD' } });
       await tx.disputeTimeline.create({ data: { disputeId, actorRole: 'BUYER', actionState: 'CANCELLED_BY_BUYER', note: 'Buyer cancelled the claim; escrow hold resumed' } });
     });
@@ -311,7 +345,10 @@ export class DisputeService {
 
   /** Owner/admin/seller-scoped dispute read with evidences + timeline. */
   async getByOrder(orderId: string, actor: { id: string; role: string | undefined }): Promise<Record<string, unknown> | null> {
-    const dispute = (await this.db.disputeClaim.findFirst({ where: { orderId } }).catch(() => null)) as Record<string, unknown> | null;
+    const dispute = (await this.db.disputeClaim.findFirst({
+      where: { orderId },
+      include: { evidences: true, timelines: { orderBy: { createdAt: 'asc' } } },
+    }).catch(() => null)) as Record<string, unknown> | null;
     if (!dispute) return null;
     const order = (await this.db.order.findUnique({ where: { id: orderId } }).catch(() => null)) as { userId: string } | null;
     const escrow = (await this.db.escrowAccount.findFirst({ where: { orderId } }).catch(() => null)) as { sellerId: string } | null;

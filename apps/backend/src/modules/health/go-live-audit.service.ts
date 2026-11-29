@@ -7,7 +7,7 @@
 //   liveness lane stays untouched; this file owns readiness + audit.
 // - buildGoLiveReport() is fail-closed: Zod rejects anything but a
 //   100-or-nothing pass. Ports-based (tsx-importable). Zero new deps.
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import {
   GoLiveAuditReportSchema,
   gatekeepersPass,
@@ -22,6 +22,47 @@ export interface ReadinessDbPort {
 
 export interface ReadinessEdgePort {
   get(key: string): Promise<string | null>;
+  /** Optional on minimal ports (RedisClusterService implements both). */
+  setex?(key: string, ttlSeconds: number, value: string): Promise<void>;
+  del?(...keys: string[]): Promise<void>;
+}
+
+/** Payment upstream health port — injected by callers that already own a client. */
+export interface ReadinessPaymentPort {
+  probe(): Promise<boolean>;
+}
+
+const CIRCUIT_KEY = 'golive:circuit-open';
+const CIRCUIT_TTL_SEC = 300;
+const PAYMENT_PROBE_TIMEOUT_MS = 1500;
+
+/**
+ * Default probe: GET the configured payment/EasySlip health URL. When no URL
+ * is configured there is no signal to probe, so the gate stays honest-but-
+ * permissive (never a false MAINTENANCE). A caller with a real client can
+ * inject ReadinessPaymentPort to override this.
+ */
+function defaultPaymentProbe(): ReadinessPaymentPort {
+  const raw = process.env.PAYMENT_UPSTREAM_HEALTH_URL ?? process.env.EASYSLIP_API_URL ?? '';
+  const url = raw
+    .replace(/\/api\/v1\/verify\/?$/, '')
+    .replace(/\/v1\/verify\/?$/, '')
+    .replace(/\/$/, '');
+  return {
+    async probe(): Promise<boolean> {
+      if (!url) return true;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), PAYMENT_PROBE_TIMEOUT_MS);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        return res.ok;
+      } catch {
+        return false;
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+  };
 }
 
 export interface ReadinessCheck {
@@ -56,22 +97,44 @@ export class GoLiveAuditService {
   constructor(
     private readonly db: ReadinessDbPort,
     private readonly edge: ReadinessEdgePort,
+    @Optional() private readonly payment: ReadinessPaymentPort = defaultPaymentProbe(),
   ) {}
 
   /** Kubernetes readiness probe shape (redacted, fast). */
   async readiness(): Promise<ReadinessCheck> {
     const started = Date.now();
-    const [database, redis] = await Promise.all([
+    const [database, redis, paymentUp] = await Promise.all([
       timed(() => this.db.queryRaw('SELECT 1')),
       timed(() => this.edge.get('golive:readiness:probe')),
+      this.payment.probe().catch(() => false),
     ]);
-    // A DB outage is unrecoverable (CRITICAL_FAILURE); a Redis outage still
+    // The circuit is sticky in the edge cache: an upstream outage trips it,
+    // and only a healthy payment probe clears it. The UI gate maps
+    // MAINTENANCE -> CIRCUIT_OPEN, so the next poll can no longer flip an
+    // open circuit straight back to LIVE_IDLE.
+    let previousCircuit = false;
+    try {
+      previousCircuit = (await this.edge.get(CIRCUIT_KEY)) === '1';
+    } catch {
+      previousCircuit = false;
+    }
+    const circuitOpen = !paymentUp || previousCircuit;
+    try {
+      if (circuitOpen) await this.edge.setex?.(CIRCUIT_KEY, CIRCUIT_TTL_SEC, '1');
+      else await this.edge.del?.(CIRCUIT_KEY);
+    } catch {
+      // Edge write faults never mask the probe verdict.
+    }
+    // DB outage is unrecoverable (CRITICAL_FAILURE); a payment/upstream
+    // outage means maintenance (circuit open); a Redis-only outage still
     // serves cached reads (DEGRADED). Never report HEALTHY on a failed ping.
     const status: ProductionHealthStatus = !database.up
       ? 'CRITICAL_FAILURE'
-      : redis.up
-        ? 'HEALTHY'
-        : 'DEGRADED';
+      : circuitOpen
+        ? 'MAINTENANCE'
+        : redis.up
+          ? 'HEALTHY'
+          : 'DEGRADED';
     return {
       status,
       database,

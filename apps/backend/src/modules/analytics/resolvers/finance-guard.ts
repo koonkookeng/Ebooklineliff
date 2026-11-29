@@ -11,12 +11,17 @@ export const FINANCE_ROLES = new Set(['SUPER_ADMIN', 'FINANCE_ADMIN']);
 
 export type LooseCtx = Record<string, unknown>;
 
-/** Fail-closed finance gate: auth + role + tenant extraction. */
+/**
+ * Fail-closed finance gate: auth + role + tenant extraction.
+ * The verified user's tenant wins over any client-supplied tenant header;
+ * the explicit GQL `tenantId` arg stays SUPER_ADMIN-only (enforced by the
+ * resolver's effectiveTenant), so a finance admin cannot cross tenants.
+ */
 export function financeOf(ctx: LooseCtx): { tenant: string } {
   const req = (ctx['req'] as Record<string, unknown> | undefined) ?? {};
-  const user = (req['user'] as { id?: string; role?: string } | undefined) ?? {};
-  const headers = (req['headers'] as Record<string, string> | undefined) ?? {};
+  const user = (req['user'] as { id?: string; role?: string; tenantId?: string } | undefined) ?? {};
+  const headers = (req['headers'] as Record<string, string | undefined> | undefined) ?? {};
   if (!user.id) throw new BadRequestException('Missing authentication');
   if (!user.role || !FINANCE_ROLES.has(user.role)) throw new ForbiddenException('Executive BI requires a finance admin role');
-  return { tenant: headers['x-tenant-slug'] ?? headers['x-tenant-identifier'] ?? 'default' };
+  return { tenant: user.tenantId ?? (req['tenantId'] as string | undefined) ?? headers['x-tenant-id'] ?? headers['x-tenant-slug'] ?? 'default' };
 }

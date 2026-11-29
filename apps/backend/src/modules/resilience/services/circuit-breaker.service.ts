@@ -13,7 +13,6 @@
 // - Zero new deps.
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import {
-  CIRCUIT_COOLDOWN_SEC,
   CIRCUIT_EVENT_STREAM,
   CIRCUIT_WINDOW_SEC,
   CircuitBreakerConfigSchema,
@@ -44,6 +43,8 @@ export interface CircuitTransition {
 }
 
 const TOTAL_SUFFIX = ':total';
+/** Single-flight claim for the OPEN→HALF_OPEN probe (bounds a stalled probe). */
+const PROBE_CLAIM_TTL_MS = 5000;
 
 @Injectable()
 export class CircuitBreakerService {
@@ -80,10 +81,19 @@ export class CircuitBreakerService {
     }
   }
 
+  /** Probe claim key (one winner per cooldown; SET NX is the atomic CAS). */
+  private probeClaimKey(serviceName: string): string {
+    return `${circuitStateKey(serviceName)}:probe`;
+  }
+
   private async trip(serviceName: string, failures: number, total: number, from: CircuitState = 'CLOSED'): Promise<void> {
     try {
-      await this.redis.set(circuitStateKey(serviceName), 'OPEN', 'EX', CIRCUIT_COOLDOWN_SEC);
-      await this.redis.set(circuitOpenedAtKey(serviceName), String(Date.now()), 'EX', CIRCUIT_COOLDOWN_SEC);
+      // Neither key may expire at the cooldown boundary: the state key is the
+      // gate and opened_at is the elapsed-time source. recover() is the only
+      // clear path (an un-probed circuit must stay OPEN, not silently CLOSE).
+      await this.redis.set(circuitStateKey(serviceName), 'OPEN');
+      await this.redis.set(circuitOpenedAtKey(serviceName), String(Date.now()));
+      await this.redis.del(this.probeClaimKey(serviceName));
     } catch {
       // State writes are best-effort; the next read still gates.
     }
@@ -94,7 +104,12 @@ export class CircuitBreakerService {
   private async recover(serviceName: string): Promise<void> {
     try {
       await this.redis.set(circuitStateKey(serviceName), 'CLOSED');
-      await this.redis.del(circuitFailureKey(serviceName), `${circuitFailureKey(serviceName)}${TOTAL_SUFFIX}`, circuitOpenedAtKey(serviceName));
+      await this.redis.del(
+        circuitFailureKey(serviceName),
+        `${circuitFailureKey(serviceName)}${TOTAL_SUFFIX}`,
+        circuitOpenedAtKey(serviceName),
+        this.probeClaimKey(serviceName),
+      );
     } catch {
       // Recovery writes are best-effort.
     }
@@ -123,6 +138,47 @@ export class CircuitBreakerService {
   }
 
   /**
+   * Atomic OPEN→HALF_OPEN promotion. SET NX on a per-service probe claim is
+   * the CAS: only the claim winner flips state and runs action(); every other
+   * contender stays OPEN and serves its fallback. No read-then-write TOCTOU,
+   * and a single key keeps it cluster-safe (no CROSSSLOT Lua).
+   */
+  private async tryPromoteToHalfOpen(serviceName: string, cooldownMs: number): Promise<boolean> {
+    try {
+      const openedAtRaw = await this.redis.get(circuitOpenedAtKey(serviceName));
+      const openedAt = openedAtRaw ? Number.parseInt(openedAtRaw, 10) : Number.NaN;
+      if (!Number.isFinite(openedAt) || Date.now() - openedAt < cooldownMs) return false;
+
+      const claimed = await this.redis.set(
+        this.probeClaimKey(serviceName),
+        'HALF_OPEN',
+        'PX',
+        PROBE_CLAIM_TTL_MS,
+        'NX',
+      );
+      if (claimed !== 'OK') return false; // another caller owns the probe
+
+      // Re-check under the claim: trip()/recover() may have moved state while
+      // contenders raced for the claim.
+      const [state, freshOpenedAtRaw] = await Promise.all([
+        this.redis.get(circuitStateKey(serviceName)),
+        this.redis.get(circuitOpenedAtKey(serviceName)),
+      ]);
+      const freshOpenedAt = freshOpenedAtRaw ? Number.parseInt(freshOpenedAtRaw, 10) : Number.NaN;
+      if (state !== 'OPEN' || !Number.isFinite(freshOpenedAt) || Date.now() - freshOpenedAt < cooldownMs) {
+        return false;
+      }
+      await this.redis.set(circuitStateKey(serviceName), 'HALF_OPEN');
+      await this.publish('OPEN', 'HALF_OPEN', serviceName);
+      this.logger.log(`Circuit Breaker for [${serviceName}] set to HALF_OPEN probe mode.`);
+      return true;
+    } catch {
+      // Promotion is best-effort; stay OPEN on fault.
+      return false;
+    }
+  }
+
+  /**
    * Execute action behind the breaker; fallback serves degraded responses
    * (queued processing on LIFF) when OPEN or on fault/timeout.
    */
@@ -135,25 +191,20 @@ export class CircuitBreakerService {
     const config = CircuitBreakerConfigSchema.parse({ serviceName, ...rawConfig });
     let state = await this.getState(serviceName);
 
+    if (state === 'HALF_OPEN') {
+      // HALF_OPEN only exists while the claim winner's probe is in flight.
+      // A caller arriving now is not that winner — never race the probe.
+      this.logger.warn(`Circuit Breaker for [${serviceName}] is probing. Executing Fallback Strategy.`);
+      return fallbackAction();
+    }
+
     if (state === 'OPEN') {
-      let cooled = false;
-      try {
-        const openedAtRaw = await this.redis.get(circuitOpenedAtKey(serviceName));
-        const openedAt = openedAtRaw ? Number.parseInt(openedAtRaw, 10) : Number.NaN;
-        cooled = Number.isFinite(openedAt) && Date.now() - openedAt >= config.cooldownPeriodMs;
-        if (cooled) {
-          await this.redis.set(circuitStateKey(serviceName), 'HALF_OPEN');
-          await this.publish('OPEN', 'HALF_OPEN', serviceName);
-          this.logger.log(`Circuit Breaker for [${serviceName}] set to HALF_OPEN probe mode.`);
-          state = 'HALF_OPEN';
-        }
-      } catch {
-        // Probe promotion is best-effort; stay OPEN on fault.
-      }
-      if (!cooled) {
+      const promoted = await this.tryPromoteToHalfOpen(serviceName, config.cooldownPeriodMs);
+      if (!promoted) {
         this.logger.warn(`Circuit Breaker for [${serviceName}] is OPEN. Executing Fallback Strategy.`);
         return fallbackAction();
       }
+      state = 'HALF_OPEN';
     }
 
     const timeoutMs = config.timeoutMs || EXTERNAL_CALL_TIMEOUT_MS;

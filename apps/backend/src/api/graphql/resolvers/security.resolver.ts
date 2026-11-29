@@ -22,6 +22,9 @@ class LoginVerdictPayloadGql {
   @Field() anomalyType!: string;
   @Field() logId!: string;
   @Field(() => Float) elapsedMs!: number;
+  @Field() ipAddress!: string;
+  @Field({ nullable: true }) city!: string | null;
+  @Field({ nullable: true }) countryCode!: string | null;
 }
 
 @ObjectType('LoginHistoryNode')
@@ -62,14 +65,30 @@ export class SecurityResolver {
   ) {}
 
   @Mutation('reportLoginEvent')
-  reportLoginEvent(
-    @Args('ipAddress') ipAddress: string,
+  async reportLoginEvent(
+    @Args('ipAddress') _ipAddress: string,
     @Args('userAgent') userAgent: string,
     @Args('deviceFingerprint') deviceFingerprint: string,
     @Context() ctx: LooseCtx,
   ) {
     const actor = actorOf(ctx);
-    return this.anomaly.processLoginEvent({ userId: actor.id, ipAddress, userAgent, deviceFingerprint });
+    // The client-supplied ipAddress arg is intentionally ignored. Derive the
+    // network identity from trusted transport headers instead of trusting the
+    // caller, so the XFF spoof gate cannot be bypassed by a forged argument.
+    const req = (ctx['req'] as Record<string, unknown> | undefined) ?? {};
+    const headers = (req['headers'] as Record<string, string> | undefined) ?? {};
+    const ipAddress = IpAnomalyService.extractClientIp(headers['x-forwarded-for'], req['ip'] as string | undefined);
+    const verdict = await this.anomaly.processLoginEvent({ userId: actor.id, ipAddress, userAgent, deviceFingerprint });
+    // Attach the just-reported event's geo identity so the alert sheet shows
+    // the exact login that triggered the verdict, not an unrelated history row.
+    const rows = (await this.anomaly.recentLogins(actor.id, 5)) as Record<string, unknown>[];
+    const reported = rows.find((r) => String(r['id'] ?? '') === verdict.logId) ?? rows[0];
+    return {
+      ...verdict,
+      ipAddress: String(reported?.['ipAddress'] ?? ipAddress),
+      city: (reported?.['city'] as string | null | undefined) ?? null,
+      countryCode: (reported?.['countryCode'] as string | null | undefined) ?? null,
+    };
   }
 
   @Query('myLoginHistory')

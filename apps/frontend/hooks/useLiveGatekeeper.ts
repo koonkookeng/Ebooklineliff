@@ -15,6 +15,11 @@ export function useLiveGatekeeper(liveRoomId: string | null, userId: string | nu
   const [kickReason, setKickReason] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
   const busy = useRef(false);
+  // Guard every post-await setState (token fetch + SSE + retry) against an
+  // unmounted LIFF view.
+  const mounted = useRef(true);
+
+  useEffect(() => () => { mounted.current = false; }, []);
 
   const load = useCallback(async () => {
     if (!liveRoomId || busy.current) return;
@@ -24,6 +29,7 @@ export function useLiveGatekeeper(liveRoomId: string | null, userId: string | nu
     setKickReason(null);
     try {
       const data = await gateApi().token(liveRoomId);
+      if (!mounted.current) return;
       if (data.accessStatus !== 'GRANTED' || !data.hlsStreamUrl) {
         setStatus('ERROR');
         setError(data.accessStatus);
@@ -32,6 +38,7 @@ export function useLiveGatekeeper(liveRoomId: string | null, userId: string | nu
       setAccess(data);
       setStatus('SUCCESS');
     } catch (e) {
+      if (!mounted.current) return;
       setStatus('ERROR');
       setError((e as Error).message);
     } finally {
@@ -50,6 +57,7 @@ export function useLiveGatekeeper(liveRoomId: string | null, userId: string | nu
     if (!liveRoomId || !userId || status !== 'SUCCESS') return;
     const es = gateApi().kickStream(liveRoomId, userId);
     es.addEventListener('LIVE_SESSION_KICK', (ev) => {
+      if (!mounted.current) return;
       try {
         const data = JSON.parse((ev as MessageEvent).data) as { reason?: string };
         setKickReason(data.reason ?? 'KICKED');
@@ -62,6 +70,7 @@ export function useLiveGatekeeper(liveRoomId: string | null, userId: string | nu
   }, [liveRoomId, userId, status]);
 
   function onKicked(reason: string) {
+    if (!mounted.current) return;
     setKickReason(reason);
     setStatus('ERROR');
   }

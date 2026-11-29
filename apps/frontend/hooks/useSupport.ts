@@ -86,7 +86,9 @@ export function useSupport() {
     setStatus('LOADING');
     try {
       await supportApi().addMessage(activeTicket.id, content);
+      if (!alive.current) return;
       const result = await supportApi().botQuery(content);
+      if (!alive.current) return;
       if (!result.shouldEscalateToHuman) {
         setMessages((prev) => cap(prev, { id: `${Date.now()}`, sender: 'AI', text: result.answerText, timestamp: new Date().toISOString() }));
       } else {
@@ -94,10 +96,11 @@ export function useSupport() {
       }
       setStatus('SUCCESS');
     } catch (e) {
+      if (!alive.current) return;
       setError((e as Error).message);
       setStatus('ERROR');
     } finally {
-      setBotTyping(false);
+      if (alive.current) setBotTyping(false);
     }
   }
 
@@ -109,6 +112,7 @@ export function useSupport() {
     setStatus('LOADING');
     try {
       const msgs: Message[] = await supportApi().messages(id);
+      if (!alive.current) return;
       setMessages(
         msgs.map((m) => ({
           id: m.id,
@@ -119,6 +123,7 @@ export function useSupport() {
       );
       setStatus('SUCCESS');
     } catch (e) {
+      if (!alive.current) return;
       setError((e as Error).message);
       setStatus('ERROR');
     }
@@ -134,12 +139,14 @@ export function useSupport() {
     setStatus('LOADING');
     try {
       const r = await supportApi().create({ categoryId, subject, priority, message });
+      if (!alive.current) return;
       setActiveTicket(null);
       setMessages([]);
       setTickets((prev) => [{ id: r.ticketId, ticketNo: r.ticketNo, subject, priority: r.priority, status: r.status, createdAt: new Date().toISOString() }, ...prev]);
       setError(null);
       setStatus('SUCCESS');
     } catch (e) {
+      if (!alive.current) return;
       setError((e as Error).message);
       setStatus('ERROR');
       throw e;

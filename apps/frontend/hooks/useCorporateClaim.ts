@@ -6,7 +6,7 @@
 // - Zero-dep beyond the b2b client.
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { b2bApi, type B2bStatus, type ClaimResult, type LicenseInfo } from '../lib/b2b/b2b-client';
 
 export function useCorporateClaim(code: string | null) {
@@ -15,6 +15,14 @@ export function useCorporateClaim(code: string | null) {
   const [info, setInfo] = useState<LicenseInfo | null>(null);
   const [result, setResult] = useState<ClaimResult | null>(null);
   const [nonce, setNonce] = useState(0);
+  const live = useRef(true);
+
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     if (!code) {
@@ -25,9 +33,12 @@ export function useCorporateClaim(code: string | null) {
     setStatus('LOADING');
     setError(null);
     try {
-      setInfo(await b2bApi().licenseInfo(code));
+      const info = await b2bApi().licenseInfo(code);
+      if (!live.current) return;
+      setInfo(info);
       setStatus('IDLE');
     } catch (e) {
+      if (!live.current) return;
       setStatus('ERROR');
       setError((e as Error).message);
     }
@@ -44,6 +55,7 @@ export function useCorporateClaim(code: string | null) {
     setStatus('LOADING');
     try {
       const r = await b2bApi().claim(code);
+      if (!live.current) return false;
       if (!r.success) {
         setStatus('ERROR');
         setError(r.message);
@@ -53,6 +65,7 @@ export function useCorporateClaim(code: string | null) {
       setStatus('SUCCESS');
       return true;
     } catch (e) {
+      if (!live.current) return false;
       setStatus('ERROR');
       setError((e as Error).message);
       return false;

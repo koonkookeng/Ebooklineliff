@@ -39,6 +39,17 @@ class ReconciliationSummaryKPIGql {
 
 type LooseCtx = Record<string, unknown>;
 
+/** Extended repo surface used once the repository accepts tenant/date filters. */
+type FilteredRepo = {
+  kpiCounts(args: { tenantId?: string; startDate?: string; endDate?: string }): Promise<{ total: number; auto: number; pending: number; overridden: number }>;
+  listStatements(args: { status?: string; skip: number; take: number; tenantId?: string; startDate?: string; endDate?: string }): Promise<unknown[]>;
+};
+
+function tenantOf(ctx: LooseCtx, fallback?: string): string | undefined {
+  const req = (ctx['req'] as Record<string, unknown> | undefined) ?? {};
+  return (req['tenantId'] as string | undefined) ?? fallback;
+}
+
 function ctxOf(ctx: LooseCtx): { userId: string; role?: string; ip: string; ua: string } {
   const req = (ctx['req'] as Record<string, unknown> | undefined) ?? {};
   const user = (req['user'] as { id?: string; role?: string } | undefined) ?? {};
@@ -79,13 +90,23 @@ export class ReconciliationResolver {
     private readonly repo: ReconciliationRepository,
   ) {}
 
+  /** Server-injected tenant wins over the client-supplied argument. */
+  private get filteredRepo(): FilteredRepo {
+    return this.repo as unknown as FilteredRepo;
+  }
+
   @Query('getReconciliationKPI')
   async getReconciliationKPI(
-    @Args('tenantId') _tenantId: string,
-    @Args('startDate') _startDate: string,
-    @Args('endDate') _endDate: string,
+    @Args('tenantId') tenantId: string,
+    @Args('startDate') startDate: string,
+    @Args('endDate') endDate: string,
+    @Context() ctx: LooseCtx,
   ) {
-    const counts = await this.repo.kpiCounts();
+    const counts = await this.filteredRepo.kpiCounts({
+      tenantId: tenantOf(ctx, tenantId),
+      startDate,
+      endDate,
+    });
     return {
       totalStatementsCount: counts.total,
       autoMatchedRatePercentage: autoMatchRate(counts.auto, counts.total),
@@ -100,10 +121,13 @@ export class ReconciliationResolver {
     @Args('status', { nullable: true }) status: string | undefined,
     @Args('page', { nullable: true }) page: number | undefined,
     @Args('limit', { nullable: true }) limit: number | undefined,
+    @Context() ctx: LooseCtx,
   ) {
     const p = Math.max(1, page ?? 1);
     const l = Math.min(100, Math.max(1, limit ?? 50));
-    const rows = (await this.repo.listStatements({ status, skip: (p - 1) * l, take: l })) as Record<string, unknown>[];
+    const rows = (await this.filteredRepo.listStatements({
+      status, skip: (p - 1) * l, take: l, tenantId: tenantOf(ctx),
+    })) as Record<string, unknown>[];
     return rows.map(toNode);
   }
 

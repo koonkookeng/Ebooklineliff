@@ -313,17 +313,25 @@ async function main(): Promise<void> {
   redis.kv.set(circuitStateKey('easyslip'), 'OPEN');
   redis.kv.set(circuitOpenedAtKey('easyslip'), String(Date.now()));
   const openBreaker = new CircuitBreakerService(redis);
-  const openEasy = new EasySlipCircuitAdapter(openBreaker, { verify: async () => { throw new Error('must-not-run'); } });
+  const enqueued: unknown[][] = [];
+  const outbox = { enqueue: async (...a: unknown[]) => { enqueued.push(a); } };
+  const openEasy = new EasySlipCircuitAdapter(openBreaker, { verify: async () => { throw new Error('must-not-run'); } }, outbox as never);
   const fb = await openEasy.verify('ACC-9', 'ORD-9') as { queued: boolean; fallback: string; message: string; transRef: string };
   assert.deepEqual([fb.queued, fb.fallback, fb.transRef], [true, 'CIRCUIT_OPEN_EASYSLIP', 'QUEUED-ORD-9']);
   assert.equal(fb.message, EASYSLIP_FALLBACK_MESSAGE);
+  assert.equal(enqueued.length, 1, 'job persisted before queued:true is returned');
+  // With no outbox wired the adapter must NOT fabricate a queued marker.
+  const noOutbox = new EasySlipCircuitAdapter(openBreaker, { verify: async () => { throw new Error('must-not-run'); } });
+  const degraded = await noOutbox.verify('ACC-9', 'ORD-9') as { queued: boolean; fallback: string };
+  assert.equal(degraded.queued, false);
+  assert.equal(degraded.fallback, 'CIRCUIT_OPEN_EASYSLIP_DEGRADED');
   redis.kv.set(circuitStateKey('line-messaging'), 'OPEN');
   redis.kv.set(circuitOpenedAtKey('line-messaging'), String(Date.now()));
-  const openLine = new LineCircuitAdapter(openBreaker, { push: async () => { throw new Error('must-not-run'); } });
+  const openLine = new LineCircuitAdapter(openBreaker, { push: async () => { throw new Error('must-not-run'); } }, outbox as never);
   const lfb = await openLine.push('U9', {}) as { queued: boolean; fallback: string; message: string };
   assert.deepEqual([lfb.queued, lfb.fallback], [true, 'CIRCUIT_OPEN_LINE_MSG']);
   assert.equal(lfb.message, LINE_FALLBACK_MESSAGE);
-  ok('8. Adapters delegate-closed + queued fallbacks (§2.1 copy)');
+  ok('8. Adapters delegate-closed + truthful queued/degraded fallbacks (§2.1 copy)');
 }
 
 // ---------- 9. Frontend client (keys/fallbacks/retry) ----------

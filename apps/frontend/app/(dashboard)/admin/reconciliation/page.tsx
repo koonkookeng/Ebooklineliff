@@ -7,7 +7,7 @@
 // - Zero new deps.
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { KpiRibbon, StatementQueueTable } from '@/components/reconciliation/ReconciliationDashboard';
 import { OverrideModal } from '@/components/reconciliation/OverrideModal';
@@ -33,8 +33,17 @@ function ReconciliationInner() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState('');
+  // Generation + abort guard: tenant/filter changes or unmount must never let
+  // an older in-flight load overwrite the newest view.
+  const generation = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
   const load = useCallback(async (nextState?: ReconUiState) => {
+    const gen = ++generation.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const stale = () => gen !== generation.current || controller.signal.aborted;
     setState('STATEMENT_MATCHING');
     setError(null);
     setToast(null);
@@ -43,6 +52,7 @@ function ReconciliationInner() {
         reconApi(tenant).statements({ status: filter || undefined, page: 1, limit: 50 }),
         reconApi(tenant).kpi(),
       ]);
+      if (stale()) return;
       setRows(list);
       setKpi(summary);
       if (list.some((r) => r.status === 'DISCREPANCY_FLAGGED')) {
@@ -51,6 +61,7 @@ function ReconciliationInner() {
         setState(nextState ?? 'RECON_IDLE');
       }
     } catch (e) {
+      if (stale()) return;
       setError(e instanceof Error ? e.message : 'โหลดข้อมูลไม่สำเร็จ');
       setState('ERROR');
     }
@@ -58,6 +69,10 @@ function ReconciliationInner() {
 
   useEffect(() => {
     void load();
+    return () => {
+      generation.current += 1;
+      abortRef.current?.abort();
+    };
   }, [load]);
 
   async function submitOverride(body: { statementId: string; orderId: string; overrideReason: string; adjustmentNote?: string; checkerUserId?: string }): Promise<void> {

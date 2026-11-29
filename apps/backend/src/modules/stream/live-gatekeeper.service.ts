@@ -57,9 +57,23 @@ export class LiveGatekeeperService {
   constructor(
     private readonly repo: LiveGatekeeperRepository,
     private readonly edge: GateCache,
-    @Optional() private readonly hmacKey = process.env['LIVE_GATE_HMAC'] || 'dev-live-gate',
-    @Optional() private readonly watermarkSalt = process.env['LIVE_WATERMARK_SALT'] || 'dev-live-salt',
-  ) {}
+    @Optional() hmacKey?: string,
+    @Optional() watermarkSalt?: string,
+  ) {
+    const envHmac = process.env['LIVE_GATE_HMAC'];
+    const envSalt = process.env['LIVE_WATERMARK_SALT'];
+    if (process.env['NODE_ENV'] === 'production' && !hmacKey && !envHmac) {
+      throw new Error('LIVE_GATE_HMAC is required in production');
+    }
+    if (process.env['NODE_ENV'] === 'production' && !watermarkSalt && !envSalt) {
+      throw new Error('LIVE_WATERMARK_SALT is required in production');
+    }
+    this.hmacKey = hmacKey ?? envHmac ?? 'dev-live-gate';
+    this.watermarkSalt = watermarkSalt ?? envSalt ?? 'dev-live-salt';
+  }
+
+  private readonly hmacKey: string;
+  private readonly watermarkSalt: string;
 
   private sign(body: string): string {
     return createHmac('sha256', this.hmacKey).update(body).digest('base64url');
@@ -111,7 +125,13 @@ export class LiveGatekeeperService {
     if (!room || room.streamStatus === 'ENDED' || room.streamStatus === 'ARCHIVED') {
       return denied('DENIED_NO_ENTITLEMENT');
     }
-    const active = await this.repo.countActiveSessions(args.liveRoomId).catch(() => 0);
+    // A DB failure here must never read as "room empty" — fail closed as full.
+    let active: number;
+    try {
+      active = await this.repo.countActiveSessions(args.liveRoomId);
+    } catch {
+      return denied('DENIED_ROOM_FULL');
+    }
     if (active >= room.maxAllowedSeats) return denied('DENIED_ROOM_FULL');
 
     // Concurrent device guard: one active device per room+user.
@@ -126,15 +146,18 @@ export class LiveGatekeeperService {
     await this.edge.set(deviceKey, args.deviceFingerprint, 'EX', LIVE_DEVICE_TTL_SEC).catch(() => undefined);
 
     const sessionToken = randomUUID();
-    await this.repo
-      .upsertSession({
+    // No server-side session row ⇒ no revocable playback grant. Deny issuance.
+    try {
+      await this.repo.upsertSession({
         liveRoomId: args.liveRoomId,
         userId: args.userId,
         sessionToken,
         deviceFingerprint: args.deviceFingerprint,
         ipAddress: args.clientIp,
-      })
-      .catch(() => undefined);
+      });
+    } catch {
+      return denied('DENIED_NO_ENTITLEMENT');
+    }
 
     const expSec = Math.floor(Date.now() / 1000) + LIVE_EPHEMERAL_TOKEN_TTL_SEC;
     const body = liveEphemeralBody(args.liveRoomId, args.userId, sessionToken, expSec);
@@ -184,12 +207,22 @@ export class LiveGatekeeperService {
       }
       await this.edge.set(liveDeviceKey(args.liveRoomId, args.userId), args.deviceFingerprint, 'EX', LIVE_DEVICE_TTL_SEC).catch(() => undefined);
     }
-    const verdict = await this.edge.get(liveEdgeKey(args.liveRoomId, args.userId)).catch(() => null);
+    const cacheKey = liveEdgeKey(args.liveRoomId, args.userId);
+    const verdict = await this.edge.get(cacheKey).catch(() => null);
     if (verdict === '0') return { status: 'KICKED', nextHeartbeatMs: 0 };
+    // Even a cached '1' may outlive an entitlement expiry — re-verify on every
+    // heartbeat (the edge verdict only skips the cold-cache read, not the gate).
+    if (verdict !== null) {
+      const stillGranted = await this.checkEntitlement(args.liveRoomId, args.userId).catch(() => false);
+      if (!stillGranted) {
+        await this.edge.set(cacheKey, '0', 'EX', LIVE_EDGE_CACHE_TTL_SEC).catch(() => undefined);
+        return { status: 'KICKED', nextHeartbeatMs: 0 };
+      }
+    }
     if (verdict === null) {
       const ok = await this.checkEntitlement(args.liveRoomId, args.userId).catch(() => false);
       if (!ok) {
-        await this.edge.set(liveEdgeKey(args.liveRoomId, args.userId), '0', 'EX', LIVE_EDGE_CACHE_TTL_SEC).catch(() => undefined);
+        await this.edge.set(cacheKey, '0', 'EX', LIVE_EDGE_CACHE_TTL_SEC).catch(() => undefined);
         return { status: 'KICKED', nextHeartbeatMs: 0 };
       }
     }
@@ -203,6 +236,9 @@ export class LiveGatekeeperService {
   async kickSession(args: { liveRoomId: string; userId: string; reason: string }): Promise<{ kicked: number }> {
     const n = await this.repo.kickUserSessions(args.liveRoomId, args.userId, args.reason).catch(() => 0);
     await this.edge.del(liveDeviceKey(args.liveRoomId, args.userId)).catch(() => undefined);
+    // Drop the cached verdict too, otherwise the next token mint reuses a
+    // stale GRANTED edge decision for an already-kicked viewer.
+    await this.edge.del(liveEdgeKey(args.liveRoomId, args.userId)).catch(() => undefined);
     await this.edge
       .publish(LIVE_KICK_CHANNEL, JSON.stringify({ roomId: args.liveRoomId, userId: args.userId, reason: args.reason, actionTimestamp: new Date().toISOString() }))
       .catch(() => undefined);

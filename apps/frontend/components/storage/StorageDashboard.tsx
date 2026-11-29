@@ -45,54 +45,84 @@ export function StorageDashboard({ tenant, bucket }: { tenant: string; bucket: s
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
 
-  const load = React.useCallback(async () => {
+  // Ignore responses from superseded requests or after unmount: setState
+  // after await otherwise races with newer loads / a removed component.
+  const mountedRef = React.useRef(true);
+  const generationRef = React.useRef(0);
+  const isCurrent = React.useCallback(
+    (gen: number) => mountedRef.current && generationRef.current === gen,
+    [],
+  );
+
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      generationRef.current += 1; // invalidate every in-flight request
+    };
+  }, []);
+
+  const load = React.useCallback(async (gen = ++generationRef.current): Promise<void> => {
+    if (!isCurrent(gen)) return;
     setError(null);
     setToast(null);
     try {
       const [m, r, b] = await Promise.all([api.metrics(), api.rules(), api.budget().catch(() => null)]);
+      if (!isCurrent(gen)) return;
       setMetric(m);
       setRules(r);
       setBudget(b);
       setState('IDLE');
     } catch (e) {
+      if (!isCurrent(gen)) return;
       setError(e instanceof Error ? e.message : 'โหลดข้อมูลไม่สำเร็จ');
       setState('ERROR');
     }
-  }, [api]);
+  }, [api, isCurrent]);
 
   React.useEffect(() => {
     void load();
   }, [load]);
 
   async function handleSync() {
+    const gen = ++generationRef.current;
+    if (!isCurrent(gen)) return;
     setBusy(true);
     setState('LOADING');
     try {
       await api.sync();
-      await load();
+      if (!isCurrent(gen)) return;
+      await load(gen);
+      if (!isCurrent(gen)) return;
       setToast('อัปเดต Lifecycle Policy สำเร็จ');
       setState('SUCCESS');
     } catch (e) {
+      if (!isCurrent(gen)) return;
       setError(e instanceof Error ? e.message : 'ซิงก์ไม่สำเร็จ');
       setState('ERROR');
     } finally {
-      setBusy(false);
+      if (isCurrent(gen)) setBusy(false);
     }
   }
 
   async function handleSweep() {
+    const gen = ++generationRef.current;
+    if (!isCurrent(gen)) return;
     setBusy(true);
     setState('LOADING');
     try {
       await api.sweep();
-      await load();
+      if (!isCurrent(gen)) return;
+      await load(gen);
+      if (!isCurrent(gen)) return;
       setToast('ประเมินงบประมาณและแจ้งเตือนเรียบร้อย');
       setState('SUCCESS');
     } catch (e) {
+      if (!isCurrent(gen)) return;
       setError(e instanceof Error ? e.message : 'ประเมินงบประมาณไม่สำเร็จ');
       setState('ERROR');
     } finally {
-      setBusy(false);
+      if (isCurrent(gen)) setBusy(false);
     }
   }
 

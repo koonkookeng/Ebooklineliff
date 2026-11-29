@@ -29,6 +29,8 @@ export class CreateNoteUsecase {
   async execute(args: {
     userId: string;
     userDisplayName: string;
+    /** True only when the caller has verified the author role upstream. */
+    isVerifiedAuthor?: boolean;
     input: {
       ebookId: string; pageNumber: number; positionX: number; positionY: number;
       selectedText?: string; content: string; visibility: string; noteType: string;
@@ -37,7 +39,14 @@ export class CreateNoteUsecase {
   }): Promise<{ noteId: string; flexMessageJson: string }> {
     const parsed = CreateMarginNoteSchema.safeParse(args.input);
     if (!parsed.success) throw new BadRequestException('Invalid margin note');
-    assertNoteCreatable(parsed.data);
+    assertNoteCreatable({ ...parsed.data, isVerifiedAuthor: args.isVerifiedAuthor });
+    // Fail closed: a note may only target a group the author actually belongs to.
+    if (parsed.data.studyGroupId && typeof this.repo.memberGroupIds === 'function') {
+      const memberGroupIds = await this.repo.memberGroupIds(args.userId).catch(() => null);
+      if (!memberGroupIds || !memberGroupIds.includes(parsed.data.studyGroupId)) {
+        throw new BadRequestException('Not a member of the specified study group');
+      }
+    }
     const row = await this.repo.createNote({ ...parsed.data, userId: args.userId });
     await this.cache.del(socialPageKey(row.ebookId, row.pageNumber)).catch(() => undefined);
     await this.bus

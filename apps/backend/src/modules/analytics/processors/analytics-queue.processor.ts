@@ -4,9 +4,10 @@
 // - Repo doctrine (Phase 038/043): in-process FIFO instead of BullMQ (zero new
 //   deps). The Redis Stream is the durable buffer; this worker pulls via the
 //   stream service port and hands batches to the aggregation writer.
-// - Fail-open: a failed batch is dropped after logging shape (telemetry must
-//   never wedge playback); counts stay observable via returned stats.
-import { Injectable } from '@nestjs/common';
+// - Retry-with-bound: a failed batch is pushed back to the head of the FIFO
+//   up to MAX_RETRIES (telemetry must never wedge playback); a poison batch is
+//   only dropped after the bound is exhausted, and every failure is logged.
+import { Injectable, Logger } from '@nestjs/common';
 import {
   ANALYTICS_DRAIN_BATCH_SEC,
   type AnalyticsBatchIngestPayload,
@@ -24,7 +25,10 @@ export interface AnalyticsDrainStats {
 
 @Injectable()
 export class AnalyticsQueueProcessor {
+  private readonly logger = new Logger(AnalyticsQueueProcessor.name);
   private readonly fifo: AnalyticsStreamEntry[] = [];
+  private retries = 0;
+  private static readonly MAX_RETRIES = 3;
 
   constructor(private readonly writer: AnalyticsAggregationService) {}
 
@@ -64,8 +68,21 @@ export class AnalyticsQueueProcessor {
     if (batch.length === 0) return { drained: 0, written: 0, pending: 0 };
     try {
       const { written } = await this.writer.drainBatch(batch);
+      this.retries = 0;
       return { drained: batch.length, written, pending: this.fifo.length };
-    } catch {
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const attempt = this.retries + 1;
+      if (attempt <= AnalyticsQueueProcessor.MAX_RETRIES) {
+        this.retries = attempt;
+        // Restore ordering: the failed batch goes back ahead of newer entries.
+        this.fifo.unshift(...batch);
+        this.logger.warn(`Analytics batch drain failed (${message}); retry ${attempt}/${AnalyticsQueueProcessor.MAX_RETRIES}, ${batch.length} entries restored`);
+      } else {
+        // Bound exhausted: drop the poison batch, but keep it observable.
+        this.retries = 0;
+        this.logger.error(`Analytics batch dropped after ${AnalyticsQueueProcessor.MAX_RETRIES} retries (${message}); ${batch.length} entries lost`);
+      }
       return { drained: batch.length, written: 0, pending: this.fifo.length };
     }
   }

@@ -10,9 +10,12 @@
 //   order COMPLETED/VERIFIED + slip VERIFIED + entitlement upserts +
 //   override approved + recon log (Gate 7) -> chain head advance (post-commit)
 //   -> Flex + stream. A designated checkerUserId (optional payload) routes
-//   via the pending stream event and is enforced at approval time.
+//   via the pending stream event and is pinned server-side in Redis (no schema
+//   column) — any body value at approval is ignored. Status/isApproved claims
+//   are conditional updateMany guards inside the transaction.
 // - auditHash = H(prev | stmt | order | maker | ts) with the row createdAt
-//   pinned to ts so verifyChain replays exactly (§8.1).
+//   pinned to ts so verifyChain replays exactly (§8.1); the head is minted at
+//   pending creation and again at approval using row.createdAt.
 // - Zero new deps.
 import { BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { ManualOverridePayloadSchema, RECON_STREAM, chainStep, makerCheckerRequired } from '@repo/shared';
@@ -23,6 +26,12 @@ import { ReconciliationNotificationService } from '../reconciliation-notify.serv
 import { buildReconFlex, reconFlexByteSize, RECON_FLEX_BUDGET_BYTES } from '../reconciliation-flex.builder';
 
 const ADMIN_ROLES = new Set(['SUPER_ADMIN', 'FINANCE_ADMIN']);
+
+/** No checkerUserId column exists in the schema, so the maker's pin lives in Redis keyed by row id. */
+const CHECKER_PIN_TTL_SEC = 10 * 365 * 24 * 60 * 60;
+export function checkerPinKey(overrideId: string): string {
+  return `recon:checker-pin:${overrideId}`;
+}
 
 export interface OverrideInitiated {
   overrideId: string;
@@ -40,11 +49,22 @@ type PrismaAny = {
 };
 
 type TxAny = {
-  bankStatement: { update(a: unknown): Promise<unknown> };
-  order: { update(a: unknown): Promise<unknown> };
+  bankStatement: {
+    update(a: unknown): Promise<unknown>;
+    updateMany(a: unknown): Promise<{ count: number }>;
+  };
+  order: {
+    update(a: unknown): Promise<unknown>;
+    updateMany(a: unknown): Promise<{ count: number }>;
+    findUnique(a: unknown): Promise<unknown>;
+  };
   paymentSlip: { updateMany(a: unknown): Promise<unknown> };
   entitlement: { upsert(a: unknown): Promise<unknown> };
-  financialManualOverride: { create(a: unknown): Promise<unknown>; update(a: unknown): Promise<unknown> };
+  financialManualOverride: {
+    create(a: unknown): Promise<unknown>;
+    update(a: unknown): Promise<unknown>;
+    updateMany(a: unknown): Promise<{ count: number }>;
+  };
   reconciliationLog: { create(a: unknown): Promise<unknown> };
 };
 
@@ -58,6 +78,7 @@ export type OverrideRow = {
   auditHash: string;
   isApproved: boolean;
   previousStatus: string;
+  createdAt: Date | string;
 };
 
 @Injectable()
@@ -88,6 +109,32 @@ export class ManualOverrideService {
       user: { findUnique(a: unknown): Promise<unknown> };
     }).user.findUnique({ where: { id: userId } }).catch(() => null)) as { lineUserId?: string | null } | null;
     return u?.lineUserId ?? null;
+  }
+
+  /** Persist the maker's designated checker at initiate (best-effort, Redis-backed). */
+  private async pinChecker(overrideId: string, checkerUserId: string): Promise<void> {
+    try {
+      await this.redis.setex(checkerPinKey(overrideId), CHECKER_PIN_TTL_SEC, checkerUserId);
+    } catch {
+      this.logger.warn(`Checker pin persist failed for override ${overrideId}`);
+    }
+  }
+
+  /** Read the server-owned pin at approval; a missing pin means none was designated. */
+  private async pinnedChecker(overrideId: string): Promise<string | null> {
+    try {
+      return (await this.redis.get(checkerPinKey(overrideId))) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private async clearCheckerPin(overrideId: string): Promise<void> {
+    try {
+      await this.redis.del(checkerPinKey(overrideId));
+    } catch {
+      // Best-effort single-use cleanup.
+    }
   }
 
   /** Maker initiates a manual link (dual control above 1,000 THB). */
@@ -141,6 +188,17 @@ export class ManualOverrideService {
 
     const row = (await this.db.$transaction(async (txu: unknown) => {
       const tx = txu as unknown as TxAny;
+      // Authoritative in-tx guards: the earlier reads are only a fast-fail hint.
+      const stmtGuard = await tx.bankStatement.updateMany({
+        where: { id: statementId, status: { in: ['UNMATCHED', 'DISCREPANCY_FLAGGED'] } },
+        data: { status: statement.status },
+      });
+      if (stmtGuard.count === 0) throw new BadRequestException('Statement status changed — override forbidden');
+      const orderGuard = await tx.order.updateMany({
+        where: { id: orderId, orderStatus: { not: 'COMPLETED' } },
+        data: { orderStatus: order.orderStatus },
+      });
+      if (orderGuard.count === 0) throw new BadRequestException('Target order already COMPLETED — override forbidden');
       return tx.financialManualOverride.create({
         data: {
           bankStatementId: statementId,
@@ -158,6 +216,10 @@ export class ManualOverrideService {
         },
       });
     })) as { id: string };
+    // Advance the head now so two concurrent pendings never share a prevHead,
+    // and pin the timestamp to row.createdAt so verifyChain replays exactly.
+    await this.chain.mint(tenantId, { statementId, orderId, initiatedBy: maker.id, timestamp: ts }).catch(() => undefined);
+    if (checkerUserId) await this.pinChecker(row.id, checkerUserId);
     await this.publish('recon.override.pending', {
       overrideId: row.id, statementId, orderId, makerId: maker.id, tenantId,
       ...(checkerUserId ? { checkerUserId } : {}),
@@ -179,7 +241,8 @@ export class ManualOverrideService {
     overrideId: string,
     net: { ipAddress: string; userAgent: string },
     tenantId = 'DEFAULT',
-    designatedCheckerId?: string,
+    // Kept for arity compatibility only — the body-supplied value is never trusted.
+    _ignoredCheckerUserIdFromBody?: string,
   ): Promise<boolean> {
     this.assertFinance(checker.role);
     if (!overrideId) throw new BadRequestException('Missing overrideId');
@@ -189,7 +252,9 @@ export class ManualOverrideService {
     if (row.initiatedBy === checker.id) {
       throw new ForbiddenException('Maker cannot check their own override (dual control)');
     }
-    if (designatedCheckerId && designatedCheckerId !== checker.id) {
+    // The pin is server-owned (recorded at initiate); no request body value can override it.
+    const pinned = await this.pinnedChecker(overrideId);
+    if (pinned && pinned !== checker.id) {
       throw new ForbiddenException('Override is pinned to a designated checker');
     }
     const order = (await this.db.order.findUnique({ where: { id: row.orderId } }).catch(() => null)) as {
@@ -200,7 +265,11 @@ export class ManualOverrideService {
     const startedAt = Date.now();
     await this.db.$transaction(async (txu: unknown) => {
       const tx = txu as unknown as TxAny;
-      await tx.financialManualOverride.update({ where: { id: overrideId }, data: { isApproved: true, approvedBy: checker.id } });
+      const claim = await tx.financialManualOverride.updateMany({
+        where: { id: overrideId, isApproved: false },
+        data: { isApproved: true, approvedBy: checker.id },
+      });
+      if (claim.count === 0) throw new BadRequestException('Override already approved or no longer pending');
       await this.applyInTx(tx, {
         statementId: row.bankStatementId,
         orderId: row.orderId,
@@ -214,7 +283,8 @@ export class ManualOverrideService {
         userAgent: net.userAgent,
       });
     });
-    await this.chain.mint(tenantId, { statementId: row.bankStatementId, orderId: row.orderId, initiatedBy: row.initiatedBy, timestamp: new Date().toISOString() }).catch(() => undefined);
+    await this.clearCheckerPin(overrideId);
+    await this.chain.mint(tenantId, { statementId: row.bankStatementId, orderId: row.orderId, initiatedBy: row.initiatedBy, timestamp: new Date(row.createdAt).toISOString() }).catch(() => undefined);
     this.logger.log(`Override ${overrideId} approved by ${checker.id}`);
     await this.afterApply(order.userId, row.bankStatementId, row.orderId, row.auditHash, tenantId, Date.now() - startedAt);
     return true;
@@ -239,14 +309,22 @@ export class ManualOverrideService {
     tx: TxAny,
     args: { statementId: string; orderId: string; checkerId: string; reason: string; note: string | null; auditHash: string; ts: string; previousStatus: string; ipAddress: string; userAgent: string; createOverride?: { initiatedBy: string; approved: boolean } },
   ): Promise<void> {
-    const updatedOrder = (await (tx as unknown as {
-      order: { update(a: unknown): Promise<unknown> };
-    }).order.update({
-      where: { id: args.orderId },
+    // Conditional claims are the source of truth: a concurrent approver/ingest
+    // that changed either row makes count===0, aborting before any commit/mint/notify.
+    const orderClaim = await tx.order.updateMany({
+      where: { id: args.orderId, orderStatus: { not: 'COMPLETED' } },
       data: { orderStatus: 'COMPLETED', paymentStatus: 'VERIFIED' },
-      include: { orderItems: true },
-    })) as { id: string; userId: string; orderItems: Array<{ productId: string }> };
-    await tx.bankStatement.update({ where: { id: args.statementId }, data: { status: 'MANUAL_OVERRIDDEN', matchedOrderId: args.orderId } });
+    });
+    if (orderClaim.count === 0) throw new BadRequestException('Target order is no longer payable — override forbidden');
+    const updatedOrder = (await (tx as unknown as {
+      order: { findUnique(a: unknown): Promise<unknown> };
+    }).order.findUnique({ where: { id: args.orderId }, include: { orderItems: true } })) as { id: string; userId: string; orderItems: Array<{ productId: string }> } | null;
+    if (!updatedOrder) throw new BadRequestException('Target order not found');
+    const stmtClaim = await tx.bankStatement.updateMany({
+      where: { id: args.statementId, status: { in: ['UNMATCHED', 'DISCREPANCY_FLAGGED'] } },
+      data: { status: 'MANUAL_OVERRIDDEN', matchedOrderId: args.orderId },
+    });
+    if (stmtClaim.count === 0) throw new BadRequestException('Statement status changed — override forbidden');
     await tx.paymentSlip.updateMany({ where: { orderId: args.orderId }, data: { verifiedAt: new Date(args.ts) } });
     for (const item of updatedOrder.orderItems) {
       await tx.entitlement.upsert({

@@ -90,7 +90,10 @@ export class PrismaCouponRepository {
   }
 
   recordRedemption(args: { couponId: string; userId: string; orderId: string; discountAmount: number }): Promise<unknown> {
-    return (this.db.couponRedemption.create({ data: args }) as Promise<unknown>).catch(() => null);
+    const { couponId, userId, orderId, discountAmount } = args;
+    // SSOT column is `discounted` (see CouponRedemption); write it explicitly
+    // and let Prisma errors propagate so a lost ledger row is never silent.
+    return this.db.couponRedemption.create({ data: { couponId, userId, orderId, discounted: discountAmount } });
   }
 
   activeCampaigns(tenantId?: string): Promise<unknown[]> {

@@ -21,6 +21,7 @@ import { RedisClusterService } from '../../../infra/redis/redis-cluster.service'
 import {
   REC_RATE_LIMIT_PER_MIN,
   TrackInteractionEventSchema,
+  recEventStreamKey,
   recRateLimitKey,
   type RecommendationItem,
 } from '@repo/shared';
@@ -88,7 +89,7 @@ export class RecommendationEventController {
   @Post('events')
   @UseGuards(JwtAuthGuard, TenantGuard)
   async ingest(@Req() req: LooseReq, @Body() body: unknown): Promise<{ logged: boolean }> {
-    const { userId } = actorOf(req);
+    const { userId, tenantId } = actorOf(req);
     const b = (body ?? {}) as Record<string, unknown>;
     const parsed = TrackInteractionEventSchema.safeParse({ ...b, userId, timestamp: b['timestamp'] ?? new Date().toISOString() });
     if (!parsed.success) throw new BadRequestException('Invalid interaction event');
@@ -101,6 +102,18 @@ export class RecommendationEventController {
       dwellTimeSec: evt.dwellTimeSec,
       progressPercentage: evt.progressPercentage,
     });
+    // Stream publication is best-effort — a Redis hiccup must not fail ingestion.
+    await this.redis
+      .xaddPipeline(recEventStreamKey(), [{
+        event: evt.eventType,
+        userId,
+        tenantId,
+        productId: evt.productId,
+        dwellTimeSec: evt.dwellTimeSec ?? 0,
+        progressPercentage: evt.progressPercentage ?? 0,
+        at: Date.now(),
+      }])
+      .catch(() => undefined);
     const meta = (evt.metadata ?? {}) as Record<string, unknown>;
     const category = typeof meta['category'] === 'string' ? meta['category'] : CATEGORY_BY_EVENT[evt.eventType];
     if (category && (evt.dwellTimeSec ?? 0) >= 30) {

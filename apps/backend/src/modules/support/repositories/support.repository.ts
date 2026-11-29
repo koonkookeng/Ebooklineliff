@@ -2,7 +2,7 @@
 // Canonical: apps/backend/src/modules/support/repositories/support.repository.ts
 // - Ticket CRUD + message stream + KB vector search (pgvector).
 // - Port-based for DB-free tests. Zero new deps.
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../infra/database/prisma.service';
 
 export interface TicketRow {
@@ -132,10 +132,16 @@ function toRepo(db: Db): SupportRepository {
       return rows;
     },
     async updateTicketStatus(id, status) {
-      await tickets.update({ where: { id }, data: { status } }).catch(() => null);
+      // DB failures must propagate — never silently swallow a failed state change.
+      await tickets.update({ where: { id }, data: { status } });
     },
     async assignAgent(ticketId, agentId) {
-      await tickets.update({ where: { id: ticketId }, data: { assignedTo: agentId, status: 'IN_PROGRESS' } }).catch(() => null);
+      // Conditional claim: only an unassigned ticket can be taken (concurrency guard).
+      const result = (await tickets.updateMany({
+        where: { id: ticketId, assignedTo: null },
+        data: { assignedTo: agentId, status: 'IN_PROGRESS' },
+      })) as unknown as { count: number };
+      if (result.count === 0) throw new ConflictException('Ticket already assigned or not found');
     },
     async findOpenTickets(limit) {
       const rows = (await tickets
@@ -215,6 +221,23 @@ export class PrismaSupportRepository implements SupportRepository {
         data: { ticketId: row.id, senderType: 'USER', messageText: data.initialMessage },
       });
       return row;
+    });
+  }
+  /** Status + resolution/escalation message commit atomically — no partial state. */
+  async updateStatusAndAddMessage(
+    id: string,
+    status: string,
+    message: { senderType: string; senderId: string | null; messageText: string },
+  ): Promise<void> {
+    const p = this.prisma as unknown as {
+      supportTicket: { update: (a: unknown) => Promise<unknown> };
+      ticketMessage: { create: (a: unknown) => Promise<unknown> };
+      $transaction: (fn: (tx: unknown) => Promise<void>) => Promise<void>;
+    };
+    await p.$transaction(async (tx) => {
+      const t = tx as typeof p;
+      await t.supportTicket.update({ where: { id }, data: { status } });
+      await t.ticketMessage.create({ data: { ticketId: id, ...message } });
     });
   }
   findTicketById(id: string) { return this.root.findTicketById(id); }

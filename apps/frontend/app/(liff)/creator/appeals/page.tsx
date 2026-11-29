@@ -20,7 +20,7 @@ function CreatorAppealsInner() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (isActive: () => boolean = () => true) => {
     if (!productId) {
       setError('ไม่พบ productId');
       setState('ERROR');
@@ -28,16 +28,20 @@ function CreatorAppealsInner() {
     }
     try {
       const live = await moderationApi(tenant).status(productId);
+      if (!isActive()) return;
       setCurrent(live);
       setState('IDLE');
     } catch (e) {
+      if (!isActive()) return;
       setError(e instanceof Error ? e.message : 'โหลดสถานะไม่สำเร็จ');
       setState('ERROR');
     }
   }, [tenant, productId]);
 
   useEffect(() => {
-    void load();
+    let alive = true;
+    void load(() => alive);
+    return () => { alive = false; };
   }, [load]);
 
   async function submit(body: { productId: string; appealReason: string; proofDocumentUrls: string[] }): Promise<void> {

@@ -8,7 +8,7 @@
 // - Zero new deps.
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { hasBit, matchScopePattern } from '@repo/shared';
 
 export type PermissionUiState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
@@ -31,6 +31,15 @@ export function usePermission(initial?: HydrateInput): {
   const [bitmask, setBitmask] = useState<string>(initial?.bitmask ?? '0');
   const [scopes, setScopes] = useState<string[]>(initial?.scopes ?? []);
   const [notice, setNotice] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const hydrate = useCallback((input: HydrateInput): void => {
     setBitmask(input.bitmask ?? '0');
@@ -53,6 +62,7 @@ export function usePermission(initial?: HydrateInput): {
 
   const persist = useCallback(
     async (nextBitmask: string, nextScopes: string[]): Promise<boolean> => {
+      const requestId = ++requestIdRef.current;
       setUiState('LOADING');
       setNotice(null);
       try {
@@ -62,6 +72,8 @@ export function usePermission(initial?: HydrateInput): {
           body: JSON.stringify({ bitmask: nextBitmask, scopes: nextScopes }),
         });
         const payload = (await res.json().catch(() => null)) as { success?: boolean } | null;
+        // Stale responses must never overwrite a newer persist or an unmounted UI.
+        if (!mountedRef.current || requestId !== requestIdRef.current) return false;
         if (!res.ok || payload?.success === false) throw new Error(`persist failed: ${res.status}`);
         setBitmask(nextBitmask);
         setScopes(nextScopes);
@@ -69,6 +81,7 @@ export function usePermission(initial?: HydrateInput): {
         setUiState('SUCCESS');
         return true;
       } catch {
+        if (!mountedRef.current || requestId !== requestIdRef.current) return false;
         setNotice('Insufficient Scopes');
         setUiState('ERROR');
         return false;

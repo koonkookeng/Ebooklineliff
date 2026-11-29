@@ -20,21 +20,25 @@ function ModerationStudioInner() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (isActive: () => boolean = () => true) => {
     setState((s) => (s === 'MOD_INIT' ? s : 'LOADING'));
     setError(null);
     try {
       const data = await moderationApi(tenant).queue({ status: statusFilter || undefined, page: 1, limit: 20 });
+      if (!isActive()) return;
       setQueue(data);
       setState('IDLE');
     } catch (e) {
+      if (!isActive()) return;
       setError(e instanceof Error ? e.message : 'โหลดคิวไม่สำเร็จ');
       setState('ERROR');
     }
   }, [tenant, statusFilter]);
 
   useEffect(() => {
-    void load();
+    let alive = true;
+    void load(() => alive);
+    return () => { alive = false; };
   }, [load]);
 
   async function review(productId: string, approve: boolean, adminNotes: string): Promise<void> {

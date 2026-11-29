@@ -67,7 +67,13 @@ export class HybridRerankerService {
     if (cached) {
       try {
         const parsed = JSON.parse(cached) as RecommendationItem[];
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed.slice(0, limit);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          // Cache entries can predate a purchase — apply the same exclusion
+          // guard as buildHybridSlate before serving a hit.
+          const purchased = new Set((await this.repo.findPurchasedProductIds?.(userId).catch(() => [])) ?? []);
+          const fresh = parsed.filter((it) => !purchased.has(it.productId)).slice(0, limit);
+          if (fresh.length > 0) return fresh;
+        }
       } catch { /* corrupt cache → regenerate */ }
     }
 
@@ -99,7 +105,7 @@ export class HybridRerankerService {
       this.vectorSearch.findSimilarProducts(userId, tenantId, limit * 2),
       this.collaborative.findAlsoBought(userId, limit),
     ]);
-    const purchased = new Set(await this.repo.findPurchasedProductIds(userId).catch(() => []));
+    const purchased = new Set((await this.repo.findPurchasedProductIds?.(userId).catch(() => [])) ?? []);
     const cfScore = new Map(cf.map((c) => [c.productId, c.confidence]));
     const ordered = vectors.filter((v) => !purchased.has(v.productId)).slice(0, limit * 2);
     const cfOnly = cf.filter((c) => !purchased.has(c.productId) && !ordered.some((o) => o.productId === c.productId));

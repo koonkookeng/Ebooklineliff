@@ -3,8 +3,17 @@
 // - Query.verifyCertificateDetails(certificateNo, hashSignature): public,
 //   delegates PublicCertificateVerificationService. Named to avoid collision
 //   with 048 presentation CertificateResolver.verifyCertificate. Zero new deps.
-import { Args, Field, Float, ObjectType, Query, Resolver } from '@nestjs/graphql';
+import { Args, Context, Field, Float, ObjectType, Query, Resolver } from '@nestjs/graphql';
 import { PublicCertificateVerificationService } from './certificate-verification.service';
+
+interface VerifyGqlContext {
+  req?: { ip?: string; headers?: Record<string, string | undefined> };
+}
+
+function clientIpOf(ctx: VerifyGqlContext | undefined): string {
+  const req = (ctx as unknown as { req?: VerifyGqlContext['req'] })?.req;
+  return req?.headers?.['x-forwarded-for']?.split(',')[0]?.trim() || req?.ip || 'unknown';
+}
 
 @ObjectType('CertificateIssuerPayload')
 class CertificateIssuerGql {
@@ -86,12 +95,13 @@ export class PublicCertificateResolver {
   async verifyCertificateDetails(
     @Args('certificateNo') certificateNo: string,
     @Args('hashSignature', { nullable: true }) hashSignature?: string,
+    @Context() gqlCtx?: VerifyGqlContext,
   ): Promise<CertificateVerificationPayloadGql> {
     return this.verifier.verifyPublicCertificate({
       certificateNo,
       hashSignature,
-      ipAddress: 'graphql',
-      userAgent: 'graphql',
+      ipAddress: clientIpOf(gqlCtx),
+      userAgent: gqlCtx?.req?.headers?.['user-agent'] ?? 'graphql',
     });
   }
 }

@@ -5,9 +5,11 @@ import { NextResponse } from 'next/server';
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   const url = new URL(req.url);
-  const tenant = url.searchParams.get('tenant') ?? 'default';
   const take = url.searchParams.get('take') ?? '1000';
-  const h: Record<string, string> = { Accept: 'application/json', 'x-tenant-id': tenant };
+  // ?tenant= is client-controlled; only the edge/JWT header is forwarded.
+  const tenant = req.headers.get('x-tenant-id');
+  const h: Record<string, string> = { Accept: 'application/json' };
+  if (tenant) h['x-tenant-id'] = tenant;
   const auth = req.headers.get('authorization');
   const cookie = req.headers.get('cookie');
   if (auth) h['authorization'] = auth;

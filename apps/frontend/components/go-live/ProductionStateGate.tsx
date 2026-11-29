@@ -45,6 +45,10 @@ export function ProductionStateGate({ children }: { children: React.ReactNode })
   const [state, setState] = useState<ProductionUiState>('PRODUCTION_BOOT');
   const [queuedAt, setQueuedAt] = useState<string | null>(null);
   const mounted = useRef(true);
+  // An event-driven circuit open must survive the next poll: only a healthy
+  // probe clears it. Without this ref a HEALTHY envelope flips straight back
+  // to LIVE_IDLE and hides a payment outage behind a green screen.
+  const circuitOpen = useRef(false);
 
   const probe = useCallback(async () => {
     const controller = new AbortController();
@@ -52,7 +56,18 @@ export function ProductionStateGate({ children }: { children: React.ReactNode })
     try {
       const res = await fetch('/api/v1/infra/golive', { cache: 'no-store', signal: controller.signal });
       const data = await res.json().catch(() => null);
-      if (mounted.current) setState(resolveProductionUiState(data, res.ok));
+      if (!mounted.current) return;
+      const next = resolveProductionUiState(data, res.ok);
+      if (!circuitOpen.current) {
+        setState(next);
+      } else if (next === 'LIVE_IDLE' || next === 'DEGRADED_PERF') {
+        // Payment upstream is up again → safe to clear the latched circuit.
+        circuitOpen.current = false;
+        setState(next);
+      } else {
+        // MAINTENANCE (payment down) keeps the circuit; a DB outage still wins.
+        setState(next === 'CRITICAL_ERROR' ? 'CRITICAL_ERROR' : 'CIRCUIT_OPEN');
+      }
     } catch {
       if (mounted.current) setState('CRITICAL_ERROR');
     } finally {
@@ -71,7 +86,10 @@ export function ProductionStateGate({ children }: { children: React.ReactNode })
     };
     // Payment/external-service outages can trip the circuit without failing
     // the DB probe; payment surfaces dispatch this event on 5xx/timeout.
-    const onCircuit = () => setState('CIRCUIT_OPEN');
+    const onCircuit = () => {
+      circuitOpen.current = true;
+      setState('CIRCUIT_OPEN');
+    };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('golive:circuit-open', onCircuit);
     return () => {

@@ -8,11 +8,25 @@
 //   LOST/DAMAGED appends a SYSTEM row flagging seller-fault evidence.
 //   Never mutates verdicts — arbitration stays human/admin-owned.
 // - Zero new deps.
-import { BadRequestException, Body, Controller, Headers, Post, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Headers, Post, Req, UnauthorizedException } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../../infra/database/prisma.service';
 import { RedisClusterService } from '../../infra/redis/redis-cluster.service';
 import { DISPUTE_EVENT_STREAM } from '@repo/shared';
+
+interface WebhookReq {
+  rawBody?: string | Buffer | Uint8Array;
+}
+
+/** Fastify raw body bytes — HMAC must cover the exact delivery, not a re-serialization. */
+function rawBodyBytes(req: WebhookReq | undefined, body: unknown): string {
+  const raw = req?.rawBody;
+  if (typeof raw === 'string') return raw;
+  if (Buffer.isBuffer(raw)) return raw.toString('utf8');
+  if (raw instanceof Uint8Array) return Buffer.from(raw).toString('utf8');
+  if (typeof body === 'string' && body) return body;
+  throw new UnauthorizedException('Missing raw dispute webhook body');
+}
 
 function verifyDisputeSignature(rawBody: string, signature: string | undefined): void {
   const secret = process.env['DISPUTE_WEBHOOK_SECRET'] ?? '';
@@ -30,7 +44,7 @@ type PrismaAny = {
 
 const TERMINAL_CARRIER = new Set(['DELIVERED', 'LOST', 'DAMAGED']);
 
-@Controller('api/webhooks/dispute-logistics')
+@Controller('webhooks/dispute-logistics')
 export class DisputeLogisticsController {
   constructor(
     private readonly prisma: PrismaService,
@@ -38,8 +52,12 @@ export class DisputeLogisticsController {
   ) {}
 
   @Post('carrier-event')
-  async carrierEvent(@Body() body: unknown, @Headers('x-dispute-signature') signature: string | undefined) {
-    verifyDisputeSignature(JSON.stringify(body), signature);
+  async carrierEvent(
+    @Body() body: unknown,
+    @Headers('x-dispute-signature') signature: string | undefined,
+    @Req() req?: WebhookReq,
+  ) {
+    verifyDisputeSignature(rawBodyBytes(req, body), signature);
     const b = (body ?? {}) as { orderId?: string; carrierStatus?: string; trackingNumber?: string };
     if (!b.orderId || !b.carrierStatus) throw new BadRequestException('Missing orderId/carrierStatus');
     if (!TERMINAL_CARRIER.has(b.carrierStatus)) return { noted: false };
@@ -54,7 +72,7 @@ export class DisputeLogisticsController {
       : `Carrier reports ${b.carrierStatus} ${b.trackingNumber ?? ''} — seller-fault evidence`;
     await db.disputeTimeline.create({
       data: { disputeId: dispute.id, actorRole: 'SYSTEM', actionState: `CARRIER_${b.carrierStatus}`, note },
-    }).catch(() => undefined);
+    });
     try {
       await this.redis.xaddPipeline(DISPUTE_EVENT_STREAM, [{
         event: 'dispute.carrier.evidence', disputeId: dispute.id, orderId: b.orderId, carrierStatus: b.carrierStatus, at: Date.now(),

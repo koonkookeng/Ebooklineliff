@@ -167,6 +167,7 @@ async function main(): Promise<void> {
     const shared = {
       creatorKYC: {
         findUnique: async () => ({ id: KYC_ID, userId: USER_ID, status: kycStatus, firstNameTh: 'สมชาย', lastNameTh: 'ใจดี', bankAccountName: 'สมชาย ใจดี' }),
+        updateMany: async (a: { where: { status?: { in?: string[] } }; data: unknown }) => { txLog.push(`kyc:${JSON.stringify((a as { data: unknown }).data)}`); return { count: a.where.status?.in?.includes(kycStatus) ? 1 : 0 }; },
         findMany: async () => [],
         count: async () => 0,
         update: async (a: unknown) => { txLog.push(`kyc:${JSON.stringify((a as { data: unknown }).data)}`); return {}; },
@@ -224,7 +225,7 @@ async function main(): Promise<void> {
   await assert.rejects(() => svcGuard.review({ id: ADMIN_ID, role: 'MEMBER' }, { kycId: KYC_ID, status: 'VERIFIED' }, NET), /admin role/);
   await assert.rejects(() => svcGuard.review({ id: ADMIN_ID, role: 'SUPER_ADMIN' }, { kycId: KYC_ID, status: 'REJECTED' }, NET), /reason/);
   const svcDone = new KycQueueReviewService(mockPrisma('MEMBER', 'VERIFIED') as never, vault as never, pii, queue as never, notify as never);
-  await assert.rejects(() => svcDone.review({ id: ADMIN_ID, role: 'SUPER_ADMIN' }, { kycId: KYC_ID, status: 'VERIFIED' }, NET), /cannot be decided/);
+  await assert.rejects(() => svcDone.review({ id: ADMIN_ID, role: 'SUPER_ADMIN' }, { kycId: KYC_ID, status: 'VERIFIED' }, NET), /no longer reviewable|cannot be decided/);
   await assert.rejects(() => svcGuard.review({ id: ADMIN_ID, role: 'SUPER_ADMIN' }, { kycId: '', status: 'VERIFIED' }, NET), /Invalid KYC review/);
   ok('6. Atomic verdict: SELLER promotion/keep, reject suspend, 4 guards');
 }

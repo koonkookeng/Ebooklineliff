@@ -44,6 +44,19 @@ export default function AdminUsersPage() {
   const [impReason, setImpReason] = useState('');
   const [busy, setBusy] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const activeRef = useRef(true);
+  const flashTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    activeRef.current = true;
+    return () => {
+      activeRef.current = false;
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+        flashTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const load = useCallback(async (overrides?: Partial<typeof filters>, nextPage?: number) => {
     const f = { ...filters, ...overrides };
@@ -60,6 +73,7 @@ export default function AdminUsersPage() {
         sortBy: 'createdAt',
         sortOrder: 'desc',
       });
+      if (!activeRef.current) return;
       setItems(res.items);
       setTotal(res.totalCount);
       setTotalPages(res.totalPages);
@@ -67,6 +81,7 @@ export default function AdminUsersPage() {
       setState('IDLE');
       setError(null);
     } catch (e) {
+      if (!activeRef.current) return;
       setError(e instanceof Error ? e.message : 'โหลดข้อมูลไม่สำเร็จ');
       setState('ERROR');
     }
@@ -94,9 +109,15 @@ export default function AdminUsersPage() {
   }, []);
 
   const flashSuccess = (msg: string) => {
+    if (!activeRef.current) return;
     setToast(msg);
     setState('SUCCESS');
-    window.setTimeout(() => setState('IDLE'), 2000);
+    if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
+    flashTimerRef.current = window.setTimeout(() => {
+      flashTimerRef.current = null;
+      if (!activeRef.current) return;
+      setState((s) => (s === 'SUCCESS' ? 'IDLE' : s));
+    }, 2000);
   };
 
   const runAction = async (userId: string, action: string, extra?: Record<string, unknown>) => {
@@ -104,13 +125,15 @@ export default function AdminUsersPage() {
     try {
       const reason = (extra?.['reason'] as string) ?? 'ดำเนินการผ่าน Admin Console';
       await executeAdminAction({ userId, action, reason, ...extra });
+      if (!activeRef.current) return;
       flashSuccess(`ดำเนินการ ${action} สำเร็จ`);
       load();
     } catch (e) {
+      if (!activeRef.current) return;
       setError(e instanceof Error ? e.message : 'ดำเนินการไม่สำเร็จ');
       setState('ERROR');
     } finally {
-      setBusy(false);
+      if (activeRef.current) setBusy(false);
     }
   };
 
@@ -277,6 +300,7 @@ export default function AdminUsersPage() {
                     setBusy(true);
                     try {
                       const out = await executeAdminAction({ userId: impersonateUserId, action: 'GENERATE_IMPERSONATION_TOKEN', reason: impReason.trim() }) as { impersonationToken?: string };
+                      if (!activeRef.current) return;
                       if (out.impersonationToken) {
                         sessionStorage.setItem('admin-impersonation-ticket', String(out.impersonationToken));
                         flashSuccess('ออกโทเค็น impersonation แล้ว (15 นาที)');
@@ -284,10 +308,11 @@ export default function AdminUsersPage() {
                       setImpersonateUserId(null);
                       setImpReason('');
                     } catch (e) {
+                      if (!activeRef.current) return;
                       setError(e instanceof Error ? e.message : 'ออกโทเค็นไม่สำเร็จ');
                       setState('ERROR');
                     } finally {
-                      setBusy(false);
+                      if (activeRef.current) setBusy(false);
                     }
                   }}
                   className="px-5 py-2 text-sm text-white rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"

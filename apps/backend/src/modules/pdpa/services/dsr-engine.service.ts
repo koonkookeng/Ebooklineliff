@@ -5,7 +5,8 @@
 // - executeErasure(): PROCESSING -> anonymize PII columns (Name/Email/
 //   Phone/LINE ID nulled, displayName pseudonymized) -> drop the encrypted
 //   PII envelope -> withdraw non-mandatory consents in the ledger -> revoke
-//   sessions + entitlements via ports (< 1s budget) -> COMPLETED.
+//   sessions + entitlements + LINE tokens via ports (< 1s budget) -> COMPLETED;
+//   any revoker failure keeps the row PROCESSING for retry.
 //   Financial ledger rows keep the userId FK (pseudo-identifier for tax
 //   compliance; amounts/ledgers are never deleted — Gate 4).
 // - exportPackage(): owner-scoped data-access bundle (Article 33).
@@ -47,7 +48,16 @@ export interface DsrDbPort {
 export interface DsrRevokePort {
   revokeSessions(userId: string): Promise<number>;
   revokeEntitlements(userId: string): Promise<number>;
+  /** BDD-2: LINE-bound token revocation (blacklist the user scope). */
+  revokeUserTokens(userId: string): Promise<number>;
   del?(...keys: string[]): Promise<void>;
+}
+
+/** Minimal Redis lock surface (satisfied by RedisClusterService). */
+export interface DsrLockPort {
+  setnx(key: string, token: string, ttlSeconds: number): Promise<boolean>;
+  get(key: string): Promise<string | null>;
+  del(...keys: string[]): Promise<void>;
 }
 
 export interface ErasureSummary {
@@ -55,34 +65,91 @@ export interface ErasureSummary {
   anonymizedFields: string[];
   sessionsRevoked: number;
   entitlementsRevoked: number;
+  tokensRevoked: number;
   revokeElapsedMs: number;
   withinBudget: boolean;
 }
 
 const ACTIVE_STATUSES: DSRStatus[] = ['PENDING', 'PROCESSING'];
+/** Short-TTL SET NX guard around findFirst+create (serializes concurrent submits). */
+const SUBMIT_LOCK_TTL_SEC = 5;
+const SUBMIT_LOCK_WAIT_MS = 2000;
 
 @Injectable()
 export class DsrEngineService {
+  private readonly localTails = new Map<string, Promise<unknown>>();
+
   constructor(
     private readonly db: DsrDbPort,
     private readonly revoke: DsrRevokePort,
+    /** Optional: Redis SET NX lock makes the check+create atomic across pods. */
+    private readonly lock?: DsrLockPort,
   ) {}
+
+  /** Single-process serialization fallback for test doubles / no Redis port. */
+  private async withLocalLock<T>(key: string, work: () => Promise<T>): Promise<T> {
+    const prev = this.localTails.get(key)?.catch(() => undefined) ?? Promise.resolve();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const tail = prev.then(() => gate);
+    this.localTails.set(key, tail);
+    await prev;
+    try {
+      return await work();
+    } finally {
+      release();
+      if (this.localTails.get(key) === tail) this.localTails.delete(key);
+    }
+  }
+
+  /** Serialize the active-check + insert so two requests cannot both win. */
+  private async withSubmitLock<T>(userId: string, requestType: string, work: () => Promise<T>): Promise<T> {
+    // dsrIdempotencyKey uses a {userId} hash tag, so every key for a user
+    // lands in one Redis Cluster slot and SET NX is atomic there.
+    const key = `${dsrIdempotencyKey(userId, requestType)}:submit-lock`;
+    const lock = this.lock;
+    if (!lock || typeof lock.setnx !== 'function') return this.withLocalLock(key, work);
+    const token = `${process.pid}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
+    const deadline = Date.now() + SUBMIT_LOCK_WAIT_MS;
+    let held = false;
+    while (!held && Date.now() < deadline) {
+      held = await lock.setnx(key, token, SUBMIT_LOCK_TTL_SEC).catch(() => false);
+      if (!held) await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    if (!held) throw new ConflictException('DSR_ALREADY_ACTIVE');
+    try {
+      return await work();
+    } finally {
+      try {
+        // Token-checked release: an expired holder cannot delete another's lock.
+        if ((await lock.get(key).catch(() => null)) === token) {
+          await lock.del(key).catch(() => undefined);
+        }
+      } catch {
+        /* TTL bounds a failed release; never mask the submit result. */
+      }
+    }
+  }
 
   async submit(
     userId: string,
     input: { requestType: DSRType; reason?: string },
   ): Promise<DsrRow> {
-    const active = await this.db.dataSubjectRequest
-      .findFirst({ where: { userId, requestType: input.requestType, status: { in: ACTIVE_STATUSES } } })
-      .catch(() => null);
-    if (active) throw new ConflictException('DSR_ALREADY_ACTIVE');
-    return this.db.dataSubjectRequest.create({
-      data: {
-        userId,
-        requestType: input.requestType,
-        status: 'PENDING',
-        ...(input.reason ? { reason: input.reason.slice(0, 500) } : {}),
-      },
+    return this.withSubmitLock(userId, input.requestType, async () => {
+      const active = await this.db.dataSubjectRequest
+        .findFirst({ where: { userId, requestType: input.requestType, status: { in: ACTIVE_STATUSES } } })
+        .catch(() => null);
+      if (active) throw new ConflictException('DSR_ALREADY_ACTIVE');
+      return this.db.dataSubjectRequest.create({
+        data: {
+          userId,
+          requestType: input.requestType,
+          status: 'PENDING',
+          ...(input.reason ? { reason: input.reason.slice(0, 500) } : {}),
+        },
+      });
     });
   }
 
@@ -139,9 +206,13 @@ export class DsrEngineService {
         })),
       })
       .catch(() => undefined);
-    const [sessionsRevoked, entitlementsRevoked] = await Promise.all([
-      this.revoke.revokeSessions(userId).catch(() => 0),
-      this.revoke.revokeEntitlements(userId).catch(() => 0),
+    // BDD-2: LINE token revocation runs alongside session/entitlement revocation.
+    // No catch(() => 0): any revoker failure rejects executeErasure so the row
+    // stays PROCESSING for retry/requeue instead of a false COMPLETED.
+    const [sessionsRevoked, entitlementsRevoked, tokensRevoked] = await Promise.all([
+      this.revoke.revokeSessions(userId),
+      this.revoke.revokeEntitlements(userId),
+      this.revoke.revokeUserTokens(userId),
     ]);
     try {
       await this.revoke.del?.(dsrIdempotencyKey(userId, 'RIGHT_TO_ERASURE'));
@@ -158,6 +229,7 @@ export class DsrEngineService {
       anonymizedFields: ['displayName', 'email', 'phone', 'lineUserId', 'avatarUrl', 'encryptedUserPII'],
       sessionsRevoked,
       entitlementsRevoked,
+      tokensRevoked,
       revokeElapsedMs,
       withinBudget: revokeElapsedMs < REVOKE_ALL_BUDGET_MS,
     };

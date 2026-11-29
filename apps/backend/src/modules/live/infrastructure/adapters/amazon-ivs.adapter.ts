@@ -20,8 +20,12 @@ export interface VendorPlayback {
 export class AmazonIvsAdapter {
   private readonly key: string;
 
-  constructor(@Optional() key = process.env['LIVE_PLAYBACK_HMAC'] || 'dev-live-hmac') {
-    this.key = key;
+  constructor(@Optional() key?: string) {
+    const envKey = process.env['LIVE_PLAYBACK_HMAC'];
+    if (process.env['NODE_ENV'] === 'production' && !key && !envKey) {
+      throw new Error('LIVE_PLAYBACK_HMAC is required in production');
+    }
+    this.key = key ?? envKey ?? 'dev-live-hmac';
   }
 
   mint(args: { sessionId: string; userId: string; vendor: string; playbackArn?: string | null }): VendorPlayback {

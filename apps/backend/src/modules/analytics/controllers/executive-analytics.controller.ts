@@ -2,7 +2,8 @@
 // Canonical: apps/backend/src/modules/analytics/controllers/executive-analytics.controller.ts
 // - GET summary (cache-first <500ms) / GET cohort / GET breakdown /
 //   GET snapshots / POST snapshot-run (nightly worker, once).
-// - Tenant isolation: header tenant wins (explicit per-read filter inside).
+// - Tenant isolation: verified user tenant wins, then request/header tenant
+//   (explicit per-read filter inside; a client header cannot cross tenants).
 // - Zero new deps.
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
@@ -23,8 +24,9 @@ function financeOf(req: LooseReq): void {
 }
 
 function tenantOf(req: LooseReq): string {
+  const user = (req['user'] as { tenantId?: string } | undefined) ?? {};
   const headers = (req['headers'] ?? {}) as Record<string, string | undefined>;
-  return headers['x-tenant-slug'] ?? headers['x-tenant-identifier'] ?? 'default';
+  return user.tenantId ?? (req['tenantId'] as string | undefined) ?? headers['x-tenant-id'] ?? headers['x-tenant-slug'] ?? 'default';
 }
 
 @Controller('admin/analytics')

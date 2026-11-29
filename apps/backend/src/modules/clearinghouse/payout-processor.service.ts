@@ -18,6 +18,7 @@ import {
   SellerPayoutRequestSchema,
   assertSettlementBalanced,
   availablePayout,
+  signDownloadTicket,
 } from '@repo/shared';
 import { PrismaService } from '../../infra/database/prisma.service';
 import { RedisClusterService } from '../../infra/redis/redis-cluster.service';
@@ -34,6 +35,15 @@ const PAYOUT_LOCK_TTL_SEC = 30;
 
 function payoutLockKey(sellerId: string): string {
   return `clearing:payout-lock:${sellerId}`;
+}
+
+/** Same secret rule as the 082 signer/verifier — fail closed in production. */
+function downloadTicketSecret(): string {
+  const fromEnv = process.env['TAX_TICKET_SECRET'] || process.env['JWT_SECRET'];
+  if (!fromEnv && process.env.NODE_ENV === 'production') {
+    throw new Error('TAX_TICKET_SECRET is required in production');
+  }
+  return fromEnv || 'secret-key-144-xz';
 }
 
 export interface PayoutExecutionResult {
@@ -182,6 +192,9 @@ export class PayoutProcessorService {
     const quote = this.tax.quote(requestedAmount);
     const transRef = `PAY-${Date.now().toString(36).toUpperCase()}-${randomUUID().slice(0, 8).toUpperCase()}`;
     const taxCertificatePath = `tax-certs/${tenantId}/${transRef}.pdf`;
+    // 082 handoff is keyed by transRef (certPath above); sign a public 15-min
+    // download ticket up front so the SETTLED button has a usable cert URL.
+    const taxCertificateUrl = `/api/v1/tax/download?ticket=${encodeURIComponent(signDownloadTicket(downloadTicketSecret(), transRef))}`;
     const startedAt = Date.now();
 
     const payoutId = await this.db.$transaction(async (txu: unknown) => {
@@ -247,7 +260,7 @@ export class PayoutProcessorService {
       taxAmount: quote.taxAmount,
       netPayoutAmount: quote.netAmount,
       status: 'PROCESSING',
-      taxCertificateUrl: null,
+      taxCertificateUrl,
       executedAt: new Date().toISOString(),
     };
   }

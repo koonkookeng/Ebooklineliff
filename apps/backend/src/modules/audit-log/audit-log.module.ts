@@ -8,6 +8,7 @@ import { Module } from '@nestjs/common';
 import { RedisClusterService } from '../../infra/redis/redis-cluster.service';
 import { R2StorageModule } from '../../infra/cloudflare/r2-storage.module';
 import { R2StorageService } from '../../infra/cloudflare/r2-storage.service';
+import { R2WormVaultService } from '../../infra/cloudflare/r2-worm-vault.service';
 import { HashChainEngine } from './domain/hash-chain.engine';
 import { CryptoSignerEngine } from './domain/crypto-signer.engine';
 import { AuditLogRepository } from './infrastructure/audit-log.repository';
@@ -31,17 +32,22 @@ import { AuditLogResolver } from './presentation/audit-log.resolver';
     },
     AuditLogRepository,
     {
-      provide: R2WormVaultAdapter,
-      useFactory: (r2: R2StorageService) => new R2WormVaultAdapter(r2),
+      provide: R2WormVaultService,
+      useFactory: (r2: R2StorageService) => new R2WormVaultService(r2),
       inject: [R2StorageService],
+    },
+    {
+      provide: R2WormVaultAdapter,
+      useFactory: (vault: R2WormVaultService) => new R2WormVaultAdapter(vault),
+      inject: [R2WormVaultService],
     },
     LogOnlyAuditNotify,
     AuditNotificationService,
     {
       provide: AuditLogService,
-      useFactory: (redis: RedisClusterService, repo: AuditLogRepository, signer: CryptoSignerEngine) =>
-        new AuditLogService(redis, repo, signer),
-      inject: [RedisClusterService, AuditLogRepository, CryptoSignerEngine],
+      useFactory: (redis: RedisClusterService, repo: AuditLogRepository, signer: CryptoSignerEngine, vault: R2WormVaultAdapter) =>
+        new AuditLogService(redis, repo, signer, vault),
+      inject: [RedisClusterService, AuditLogRepository, CryptoSignerEngine, R2WormVaultAdapter],
     },
     {
       provide: AuditInterceptor,
@@ -60,6 +66,6 @@ import { AuditLogResolver } from './presentation/audit-log.resolver';
       inject: [AuditLogService],
     },
   ],
-  exports: [AuditLogService, AuditInterceptor, AuditLogRepository, HashChainEngine, CryptoSignerEngine, IntegrityCheckerCron],
+  exports: [AuditLogService, AuditInterceptor, AuditLogRepository, HashChainEngine, CryptoSignerEngine, R2WormVaultService, IntegrityCheckerCron],
 })
 export class AuditLogModule {}

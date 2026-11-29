@@ -30,7 +30,7 @@ async function fetchVerifySSR(certificateNo: string, hash?: string): Promise<Cer
   const q = hash ? `?hash=${encodeURIComponent(hash)}` : '';
   try {
     const res = await fetch(
-      `${backend}/v1/public/certificates/verify/${encodeURIComponent(certificateNo)}${q}`,
+      `${backend}/api/v1/public/certificates/verify/${encodeURIComponent(certificateNo)}${q}`,
       { cache: 'no-store' },
     );
     return (await res.json().catch(() => null)) as CertificateVerificationPayload | null;

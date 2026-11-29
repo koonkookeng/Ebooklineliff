@@ -6,16 +6,25 @@
 //   device-binding lane — segment AES-128 encryption itself stays in the 050
 //   video-security lane (Zero Redundant; the key endpoint consults this
 //   verdict before releasing keys).
-// - Secret: explicit ctor arg wins, else HLS_TICKET_SECRET env, else the
-//   documented development fallback (provision the env in prod).
+// - Secret: explicit ctor arg wins, else HLS_TICKET_SECRET env. In production
+//   a missing secret FAILS CLOSED (throw) — never derive a key from the old
+//   public literal 'secret-key-144-xz/hls-ticket-fallback'. Dev/test keep a
+//   process-local random fallback so mint/verify share a key in-process.
 // - Zero new deps (node:crypto only).
 import { Injectable, Optional } from '@nestjs/common';
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+
+// Dev/test-only fallback generated once per process (never from a constant).
+let devFallbackSecret: string | undefined;
 
 export function resolveHlsTicketSecret(explicit?: string): string {
   const raw = (explicit ?? process.env['HLS_TICKET_SECRET'] ?? '').trim();
   if (raw) return raw;
-  return createHash('sha256').update('secret-key-144-xz/hls-ticket-fallback', 'utf8').digest('hex');
+  if (process.env['NODE_ENV'] === 'production') {
+    throw new Error('HLS_TICKET_SECRET must be configured in production — refusing to derive a key from a public fallback');
+  }
+  devFallbackSecret ??= randomBytes(32).toString('hex');
+  return devFallbackSecret;
 }
 
 /** Short-lived playback ticket TTL (seconds). */

@@ -172,6 +172,12 @@ const COMPANY = {
 {
   const redis: any = mockRedis();
   const prisma: any = {
+    $transaction: async <T>(fn: (tx: any) => Promise<T>) => fn(prisma),
+    tenantSubscription: {
+      async findFirst() { return null; },
+      async create({ data }: any) { return { id: 'sub-1', ...data }; },
+      async update({ data }: any) { return { id: 'sub-1', ...data }; },
+    },
     tenantCompany: {
       async findUnique() { return COMPANY; },
       async update({ data }: any) { return { ...COMPANY, ...data }; },
@@ -203,6 +209,7 @@ const COMPANY = {
   const redis: any = mockRedis();
   const domains: any[] = [];
   const prisma: any = {
+    $transaction: async <T>(fn: (tx: any) => Promise<T>) => fn(prisma),
     tenantCompanyDomain: {
       async findFirst({ where }: any) { return domains.find((d) => d.tenantId === where.tenantId && d.domain === where.domain) ?? null; },
       async findUnique({ where }: any) { return domains.find((d) => d.domain === where.domain) ?? null; },

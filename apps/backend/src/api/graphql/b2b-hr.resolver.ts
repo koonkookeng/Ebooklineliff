@@ -3,7 +3,9 @@
 // - Query getHrDashboard / Mutations allocateHrSeats + recordQuizAttempt.
 // - Provided by B2bHrModule. Zero new deps.
 import { Args, Field, Float, ID, InputType, Int, Mutation, ObjectType, Query, Resolver, Context } from '@nestjs/graphql';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../../guards/jwt-auth.guard';
+import { TenantGuard } from '../../common/guards/tenant.guard';
 import { B2bHrSeatService } from '../../modules/b2b-hr/services/b2b-seat.service';
 import { B2bHrQuizTrackerService } from '../../modules/b2b-hr/services/b2b-quiz-tracker.service';
 import { B2bHrAnalyticsService, type HrDashboardResult } from '../../modules/b2b-hr/services/b2b-analytics.service';
@@ -154,10 +156,22 @@ class RecordQuizAttemptInputGql {
 
 type LooseCtx = Record<string, unknown>;
 
-function requireHr(ctx: LooseCtx): void {
+function requireHr(ctx: LooseCtx): { userId: string; tenantId: string } {
   const req = (ctx['req'] as Record<string, unknown> | undefined) ?? {};
-  const user = (req['user'] as { id?: string } | undefined) ?? {};
-  if (!user.id) throw new BadRequestException('Missing authentication');
+  const user = (req['user'] as { id?: string; tenantId?: string } | undefined) ?? {};
+  const tenantId = (req['tenantId'] as string | undefined) ?? (ctx['tenantId'] as string | undefined);
+  if (!user.id) throw new UnauthorizedException('Missing authentication');
+  if (!tenantId) throw new UnauthorizedException('Missing tenant context');
+  const ctxTenant = ctx['tenantId'] as string | undefined;
+  if (ctxTenant && ctxTenant !== tenantId) {
+    throw new ForbiddenException('Tenant context mismatch');
+  }
+  // Org/tenant ownership: an HR principal may only act inside its own tenant.
+  // Fail closed when the principal carries no tenant or a different one.
+  if (!user.tenantId || user.tenantId !== tenantId) {
+    throw new ForbiddenException('Organization does not belong to tenant');
+  }
+  return { userId: user.id, tenantId };
 }
 
 function toGql(d: HrDashboardResult): HrDashboardGql {
@@ -195,6 +209,7 @@ function toGql(d: HrDashboardResult): HrDashboardGql {
 
 @Injectable()
 @Resolver('B2bHr')
+@UseGuards(JwtAuthGuard, TenantGuard)
 export class B2bHrResolver {
   constructor(
     private readonly seats: B2bHrSeatService,

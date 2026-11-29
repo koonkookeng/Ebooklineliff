@@ -5,7 +5,7 @@
 // - Zero new deps (uses existing UI components)
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { TenantListTable } from '@/components/super-admin/tenants/TenantListTable';
 import { TenantMetricsWidget } from '@/components/super-admin/tenants/TenantMetricsWidget';
 import { TenantProvisioningDrawer } from '@/components/super-admin/tenants/TenantProvisioningDrawer';
@@ -59,6 +59,32 @@ export default function SuperAdminTenantsPage() {
   const [provisioningLoading, setProvisioningLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [detailTenantId, setDetailTenantId] = useState<string | null>(null);
+  const [detailTenant, setDetailTenant] = useState<TenantCompany | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+
+  // All deferred UI work is registered so unmount clears it; async work
+  // checks the mounted flag before any setState.
+  const isMountedRef = useRef(true);
+  const timersRef = useRef<number[]>([]);
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((t) => t !== id);
+      fn();
+    }, ms);
+    timersRef.current.push(id);
+    return id;
+  }, []);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
 
   const fetchTenants = useCallback(async () => {
     setUiState('LOADING');
@@ -79,10 +105,12 @@ export default function SuperAdminTenantsPage() {
       if (!res.ok) throw new Error(`Failed to fetch tenants: ${res.status}`);
 
       const data: TenantsResponse = await res.json();
+      if (!isMountedRef.current) return;
       setTenants(data.items);
       setTotal(data.meta.total);
       setUiState('IDLE');
     } catch (err) {
+      if (!isMountedRef.current) return;
       setError(err instanceof Error ? err.message : 'Failed to load tenants');
       setUiState('ERROR');
     }
@@ -98,9 +126,11 @@ export default function SuperAdminTenantsPage() {
       });
       if (res.ok) {
         const data: TenantsResponse = await res.json();
+        if (!isMountedRef.current) return;
         const items = data.items;
         setMetrics({
-          totalTenants: items.length,
+          // Server total counts every tenant, not just this page of 1000.
+          totalTenants: data.meta.total,
           activeTenants: items.filter((t) => t.status === 'ACTIVE').length,
           trialTenants: items.filter((t) => t.status === 'TRIAL_ACTIVE').length,
           suspendedTenants: items.filter((t) =>
@@ -122,18 +152,52 @@ export default function SuperAdminTenantsPage() {
     fetchMetrics();
   }, [fetchTenants, fetchMetrics]);
 
-  const handleStatusChange = async (tenantId: string, status: string) => {
+  // Detail is shown in a modal: no broken /super-admin/tenants/:id route.
+  useEffect(() => {
+    if (!detailTenantId) {
+      setDetailTenant(null);
+      return;
+    }
+    let active = true;
+    setDetailLoading(true);
+    fetch(`${BACKEND_URL}/api/v1/super-admin/tenants/${encodeURIComponent(detailTenantId)}`, {
+      headers: { Accept: 'application/json' },
+      credentials: 'include',
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`Failed to load tenant detail: ${res.status}`);
+        return (await res.json()) as TenantCompany;
+      })
+      .then((data) => {
+        if (active && isMountedRef.current) setDetailTenant(data);
+      })
+      .catch((err: unknown) => {
+        if (active && isMountedRef.current) {
+          setError(err instanceof Error ? err.message : 'Failed to load tenant detail');
+        }
+      })
+      .finally(() => {
+        if (active && isMountedRef.current) setDetailLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [detailTenantId]);
+
+  const handleStatusChange = async (tenantId: string, status: string, reason?: string) => {
     try {
       const res = await fetch(`${BACKEND_URL}/api/v1/super-admin/tenants/${tenantId}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ status, reason: 'Status updated via console' }),
+        body: JSON.stringify({ status, reason: reason ?? 'Status updated via console' }),
       });
       if (!res.ok) throw new Error('Failed to update status');
+      if (!isMountedRef.current) return;
       setSuccessMessage(`Status updated to ${status}`);
       fetchTenants();
     } catch (err) {
+      if (!isMountedRef.current) return;
       setError(err instanceof Error ? err.message : 'Failed to update status');
     }
   };
@@ -147,9 +211,11 @@ export default function SuperAdminTenantsPage() {
         body: JSON.stringify({ packageTier }),
       });
       if (!res.ok) throw new Error('Failed to update package');
+      if (!isMountedRef.current) return;
       setSuccessMessage(`Package updated to ${packageTier}`);
       fetchTenants();
     } catch (err) {
+      if (!isMountedRef.current) return;
       setError(err instanceof Error ? err.message : 'Failed to update package');
     }
   };
@@ -162,9 +228,11 @@ export default function SuperAdminTenantsPage() {
         credentials: 'include',
       });
       if (!res.ok) throw new Error('Failed to verify domain');
+      if (!isMountedRef.current) return;
       setSuccessMessage(`Domain verification initiated for ${domain}`);
       fetchTenants();
     } catch (err) {
+      if (!isMountedRef.current) return;
       setError(err instanceof Error ? err.message : 'Failed to verify domain');
     }
   };
@@ -178,8 +246,10 @@ export default function SuperAdminTenantsPage() {
         body: JSON.stringify({ tenantId }),
       });
       if (!res.ok) throw new Error('Failed to purge cache');
+      if (!isMountedRef.current) return;
       setSuccessMessage('Cache purged successfully');
     } catch (err) {
+      if (!isMountedRef.current) return;
       setError(err instanceof Error ? err.message : 'Failed to purge cache');
     }
   };
@@ -197,21 +267,25 @@ export default function SuperAdminTenantsPage() {
         const errorData = await res.json();
         throw new Error(errorData.message || 'Failed to provision tenant');
       }
+      if (!isMountedRef.current) return;
       setSuccessMessage(`Tenant "${data.companyName}" provisioned successfully!`);
       setIsProvisioningDrawerOpen(false);
       setUiState('SUCCESS');
       fetchTenants();
-      window.setTimeout(() => setUiState('IDLE'), 2500);
+      scheduleTimer(() => {
+        if (isMountedRef.current) setUiState('IDLE');
+      }, 2500);
     } catch (err) {
+      if (!isMountedRef.current) return;
       setError(err instanceof Error ? err.message : 'Failed to provision tenant');
     } finally {
-      setProvisioningLoading(false);
+      if (isMountedRef.current) setProvisioningLoading(false);
     }
   };
 
   const handleViewDetail = (tenantId: string) => {
-    // Navigate to detail page or open modal
-    window.location.href = `/super-admin/tenants/${tenantId}`;
+    // Open a modal — no /super-admin/tenants/:id page exists.
+    setDetailTenantId(tenantId);
   };
 
   const clearMessages = () => {
@@ -303,7 +377,53 @@ export default function SuperAdminTenantsPage() {
           onSubmit={handleProvisionTenant}
           loading={provisioningLoading}
         />
+
+        {/* Tenant detail modal (replaces the broken detail-page navigation) */}
+        {detailTenantId && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-label="Tenant detail">
+            <div className="absolute inset-0 bg-black/50" onClick={() => setDetailTenantId(null)} />
+            <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 shadow-xl">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                  {detailTenant?.name ?? 'Tenant detail'}
+                </h2>
+                <button
+                  onClick={() => setDetailTenantId(null)}
+                  aria-label="Close tenant detail"
+                  className="text-slate-500 hover:text-slate-700 text-2xl leading-none"
+                >
+                  ×
+                </button>
+              </div>
+              {detailLoading && <p className="mt-4 text-sm text-slate-500">Loading tenant detail…</p>}
+              {detailTenant && (
+                <dl className="mt-4 grid grid-cols-2 gap-3 text-sm text-slate-700 dark:text-slate-300">
+                  <div><dt className="text-xs text-slate-500">Slug</dt><dd className="font-mono">{detailTenant.slug}</dd></div>
+                  <div><dt className="text-xs text-slate-500">Status</dt><dd>{detailTenant.status}</dd></div>
+                  <div><dt className="text-xs text-slate-500">Package</dt><dd>{detailTenant.packageTier}</dd></div>
+                  <div><dt className="text-xs text-slate-500">Contact</dt><dd className="break-all">{detailTenant.contactEmail}</dd></div>
+                  <div><dt className="text-xs text-slate-500">Users / MAU</dt><dd>{detailTenant.maxUsers.toLocaleString()} / {detailTenant.maxMonthlyLiffMAU.toLocaleString()}</dd></div>
+                  <div><dt className="text-xs text-slate-500">Domains</dt><dd>{detailTenant.domains.length}</dd></div>
+                  <div className="col-span-2">
+                    <dt className="text-xs text-slate-500">Subscription</dt>
+                    <dd>{detailTenant.activeSubscription
+                      ? `${detailTenant.activeSubscription.packageTier} · ฿${detailTenant.activeSubscription.monthlyFee}`
+                      : 'No active subscription'}</dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="text-xs text-slate-500">Created</dt><dd>{formatDetailDate(detailTenant.createdAt)}</dd>
+                  </div>
+                </dl>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
+}
+
+function formatDetailDate(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
 }

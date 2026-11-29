@@ -12,12 +12,12 @@ function toLedger(db: Db): VodJobLedger {
   const jobs = db['transcodeJob'];
   return {
     async upsertJob(data) {
-      const existing = (await jobs.findUnique({ where: { liveSessionId: data.liveSessionId } }).catch(() => null)) as unknown as {
-        id: string; progressPct: number;
-      } | null;
-      if (existing) return existing;
-      const row = (await jobs.create({
-        data: { liveSessionId: data.liveSessionId, lessonId: data.lessonId, progressPct: 0 },
+      // One round-trip, unique(liveSessionId) enforced by the DB: concurrent
+      // STREAM_END/RECORDING_COMPLETE redeliveries cannot create twin jobs.
+      const row = (await jobs.upsert({
+        where: { liveSessionId: data.liveSessionId },
+        update: { lessonId: data.lessonId },
+        create: { liveSessionId: data.liveSessionId, lessonId: data.lessonId, progressPct: 0 },
       })) as unknown as { id: string; progressPct: number };
       return row;
     },
@@ -25,15 +25,14 @@ function toLedger(db: Db): VodJobLedger {
       await jobs.update({ where: { liveSessionId }, data: { progressPct } }).catch(() => null);
     },
     async completeJob(liveSessionId, data) {
-      await jobs
-        .update({
-          where: { liveSessionId },
-          data: { progressPct: 100, hlsManifestPath: data.hlsManifestPath, durationSec: data.durationSec, completedAt: new Date(), errorMessage: null },
-        })
-        .catch(() => null);
+      // Surface write failures: the queue must see the rejection and retry/DLQ.
+      await jobs.update({
+        where: { liveSessionId },
+        data: { progressPct: 100, hlsManifestPath: data.hlsManifestPath, durationSec: data.durationSec, completedAt: new Date(), errorMessage: null },
+      });
     },
     async failJob(liveSessionId, errorMessage) {
-      await jobs.update({ where: { liveSessionId }, data: { errorMessage } }).catch(() => null);
+      await jobs.update({ where: { liveSessionId }, data: { errorMessage } });
     },
     async findJobBySession(liveSessionId) {
       const row = (await jobs.findUnique({ where: { liveSessionId } }).catch(() => null)) as unknown as {

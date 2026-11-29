@@ -26,7 +26,8 @@ function PayoutCenterInner() {
   const load = useCallback(async () => {
     try {
       setBalance(await clearingApi(tenant).sellerBalance());
-      setState('IDLE');
+      // Keep SETTLED/ERROR intact on refresh-after-payout — only boot goes IDLE.
+      setState((prev) => (prev === 'FIN_INIT' ? 'IDLE' : prev));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'โหลดยอดไม่สำเร็จ');
       setState('ERROR');

@@ -3,7 +3,7 @@
 // - Mutations createStudySquad / joinStudySquad / leaveStudySquad.
 //   Queries getSquadDetails / getMyStudySquad. Zero new deps.
 import { Args, Field, ID, InputType, Int, Mutation, ObjectType, Query, Resolver, Context } from '@nestjs/graphql';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { CreateSquadUsecase } from './application/create-squad.usecase';
 import { JoinSquadUsecase, LeaveSquadUsecase } from './application/join-squad.usecase';
 import type { SquadRepository } from './domain/squad.repository.interface';
@@ -154,10 +154,15 @@ export class SquadResolver {
   }
 
   @Query('getSquadDetails')
-  async getSquadDetails(@Args('squadId') squadId: string) {
+  async getSquadDetails(@Args('squadId') squadId: string, @Context() ctx: LooseCtx) {
     const repo: SquadRepository = this.repo;
     const room = await repo.findById(squadId);
-    return room ? shapeOf(room) : null;
+    if (!room) return null;
+    // Private squads expose their join code to members only.
+    if (room.isPrivate && !room.members.some((m) => m.userId === actorOf(ctx).userId)) {
+      throw new ForbiddenException('Squad is private');
+    }
+    return shapeOf(room);
   }
 
   @Query('getMyStudySquad')

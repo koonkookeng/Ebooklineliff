@@ -32,14 +32,21 @@ export function combineDiscounts(grossTotal: number, shippingFee: number, lines:
     seller += line.sellerDiscount;
     shipping += line.shippingDiscount;
   }
-  const total = round2(platform + seller + shipping);
   const gross = round2(grossTotal + shippingFee);
+  const rawTotal = platform + seller + shipping;
+  // Scale every leg by the same factor so the legs still sum to the total,
+  // then cap shipping at the actual fee. The payable never goes negative.
+  const factor = rawTotal > 0 ? Math.min(1, gross / rawTotal) : 1;
+  const platformDiscount = round2(platform * factor);
+  const sellerDiscount = round2(seller * factor);
+  const shippingDiscount = round2(Math.min(shipping * factor, shippingFee));
+  const totalDiscountAmount = Math.min(round2(platformDiscount + sellerDiscount + shippingDiscount), gross);
   return {
-    totalDiscountAmount: Math.min(total, gross),
-    platformDiscount: round2(platform),
-    sellerDiscount: round2(seller),
-    shippingDiscount: round2(Math.min(shipping, shippingFee)),
-    netAmount: Math.max(0, round2(gross - total)),
+    totalDiscountAmount,
+    platformDiscount,
+    sellerDiscount,
+    shippingDiscount,
+    netAmount: Math.max(0, round2(gross - totalDiscountAmount)),
     lines,
   };
 }

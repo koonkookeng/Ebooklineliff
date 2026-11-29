@@ -23,7 +23,7 @@ const ADMIN_ROLES = new Set(['SUPER_ADMIN', 'FINANCE_ADMIN', 'CONTENT_MODERATOR'
 const REVIEWABLE = ['PENDING', 'ACTION_REQUIRED'];
 
 type PrismaAny = {
-  creatorKYC: { findMany(a: unknown): Promise<unknown[]>; count(a: unknown): Promise<number>; findUnique(a: unknown): Promise<unknown>; update(a: unknown): Promise<unknown> };
+  creatorKYC: { findMany(a: unknown): Promise<unknown[]>; count(a: unknown): Promise<number>; findUnique(a: unknown): Promise<unknown>; updateMany(a: unknown): Promise<{ count: number }> };
   user: { findUnique(a: unknown): Promise<unknown>; update(a: unknown): Promise<unknown> };
   creatorPayoutAccount: { findFirst(a: unknown): Promise<unknown>; update(a: unknown): Promise<unknown> };
   kYCAuditLog: { create(a: unknown): Promise<unknown> };
@@ -132,7 +132,6 @@ export class KycQueueReviewService {
       id: string; userId: string; status: string; firstNameTh?: string | null; lastNameTh?: string | null; bankAccountName?: string;
     } | null;
     if (!existing) throw new BadRequestException('KYC record not found');
-    if (!REVIEWABLE.includes(existing.status)) throw new ForbiddenException(`KYC in status ${existing.status} cannot be decided`);
 
     const user = (await this.db.user.findUnique({ where: { id: existing.userId } }).catch(() => null)) as {
       id: string; role: string; lineUserId?: string | null;
@@ -143,8 +142,11 @@ export class KycQueueReviewService {
       // Use the transaction handle (not the root client) so KYC + role +
       // payout + audit commit atomically (Gate 7).
       const tx = t as PrismaAny;
-      await tx.creatorKYC.update({
-        where: { id: kycId },
+      // Atomic compare-and-set (TOCTOU-safe): the status guard lives in the
+      // UPDATE predicate, so a concurrent verdict cannot slip between the
+      // read and the write. Abort the whole tx before any side effects.
+      const claimed = await tx.creatorKYC.updateMany({
+        where: { id: kycId, status: { in: REVIEWABLE } },
         data: {
           status,
           ...(status === 'VERIFIED'
@@ -152,6 +154,9 @@ export class KycQueueReviewService {
             : { rejectionReason: rejectionReason ?? null, reviewedByAdminId: actor.id }),
         },
       });
+      if (claimed.count !== 1) {
+        throw new ForbiddenException(`KYC ${kycId} is no longer reviewable`);
+      }
       await tx.user.update({
         where: { id: existing.userId },
         data: {

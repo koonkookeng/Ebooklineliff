@@ -35,6 +35,19 @@ export function graphqlRateLimitKey(ip: string): string {
   return `gql:rl:{${ip}}`;
 }
 
+/**
+ * Trusted client identity. Cloudflare sets CF-Connecting-IP at the edge and
+ * Express (behind trust proxy) resolves req.ip from it. Raw X-Forwarded-For
+ * is client-controlled — a caller can spoof it to reset their budget — so
+ * it is never used as the rate-limit key.
+ */
+export function graphqlClientIp(req?: GqlRequest): string {
+  if (!req) return 'unknown';
+  const cf = req.headers?.['cf-connecting-ip']?.split(',')[0]?.trim();
+  if (cf) return cf;
+  return req.ip?.trim() || 'unknown';
+}
+
 @Injectable()
 export class GraphqlRateLimitGuard implements CanActivate {
   constructor(private readonly redis: GraphqlRateLimitRedisPort) {}
@@ -45,9 +58,7 @@ export class GraphqlRateLimitGuard implements CanActivate {
 
     const gqlCtx = GqlExecutionContext.create(context).getContext<{ req?: GqlRequest }>();
     const req = gqlCtx?.req;
-    const ip =
-      req?.headers?.['x-forwarded-for']?.split(',')[0]?.trim() || req?.ip || 'unknown';
-    const key = graphqlRateLimitKey(ip);
+    const key = graphqlRateLimitKey(graphqlClientIp(req));
     try {
       const count = await this.redis.incr(key);
       if (count === 1) await this.redis.expire(key, 60);

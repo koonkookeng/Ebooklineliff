@@ -85,6 +85,10 @@ export class AdaptiveAttemptService {
 
     await this.tx.run(async (tx) => {
       const repo = this.repo.withTx ? this.repo.withTx(tx) : this.repo;
+      // Re-check inside the transaction: two concurrent submits of the same
+      // question must not both advance theta/profile (Gate 7).
+      const fresh = await repo.getAnsweredIds(args.userId, parsed.data.lessonId);
+      if (fresh.includes(item.id)) throw new BadRequestException('QUESTION_ALREADY_ANSWERED');
       await repo.saveResponse({
         userId: args.userId,
         questionId: item.id,

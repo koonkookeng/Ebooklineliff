@@ -15,6 +15,9 @@ export interface PollCounter {
   set(key: string, value: string, ...args: Array<string | number>): Promise<unknown>;
   zincrby(key: string, increment: number, member: string): Promise<void>;
   xaddPipeline(stream: string, batch: Array<Record<string, string | number>>): Promise<void>;
+  /** Atomic voter-slot claim (Redis SETNX / Lua). Optional for legacy ports. */
+  setnx?(key: string, value: string, ...args: Array<string | number>): Promise<boolean>;
+  del?(key: string): Promise<void>;
 }
 
 @Injectable()
@@ -51,13 +54,41 @@ export class LivePollEngine {
     if (detail.expiresAt && detail.expiresAt.getTime() < Date.now()) throw new Error('Poll expired');
     if (!detail.options.some((o) => o.id === args.optionId)) throw new Error('Unknown option');
 
-    const voterKey = livePollVotersKey(args.pollId);
-    const prev = await this.counters.get(voterKey + ':' + args.userId).catch(() => null);
+    const voterSlot = `${livePollVotersKey(args.pollId)}:${args.userId}`;
+    const counterKey = livePollCounterKey(args.pollId);
+    let prev = await this.counters.get(voterSlot).catch(() => null);
+    // Claim the slot atomically before touching the sorted counter — two
+    // concurrent votes from one user must not both land a +1.
+    let claimed = false;
+    if (prev === null && typeof this.counters.setnx === 'function') {
+      claimed = await this.counters.setnx(voterSlot, args.optionId, 'EX', 86400).catch(() => false);
+      if (!claimed) prev = await this.counters.get(voterSlot).catch(() => null);
+    }
     if (prev !== args.optionId) {
-      await this.counters.set(voterKey + ':' + args.userId, args.optionId, 'EX', 86400).catch(() => undefined);
-      await this.counters.zincrby(livePollCounterKey(args.pollId), 1, args.optionId).catch(() => undefined);
-      if (prev) await this.counters.zincrby(livePollCounterKey(args.pollId), -1, prev).catch(() => undefined);
-      await this.sessions.votePoll({ pollId: args.pollId, optionId: args.optionId, userId: args.userId }).catch(() => undefined);
+      const deltas: Array<{ member: string; delta: number }> = [];
+      if (prev) deltas.push({ member: prev, delta: -1 });
+      deltas.push({ member: args.optionId, delta: 1 });
+      if (!claimed) await this.counters.set(voterSlot, args.optionId, 'EX', 86400).catch(() => undefined);
+      for (const d of deltas) {
+        await this.counters.zincrby(counterKey, d.delta, d.member).catch(() => undefined);
+      }
+      try {
+        // The PG vote is the durable truth — never swallow its failure.
+        await this.sessions.votePoll({ pollId: args.pollId, optionId: args.optionId, userId: args.userId });
+      } catch (err) {
+        // Compensate the Redis side: release the claimed slot and undo deltas.
+        if (prev) {
+          await this.counters.set(voterSlot, prev, 'EX', 86400).catch(() => undefined);
+        } else if (typeof this.counters.del === 'function') {
+          await this.counters.del(voterSlot).catch(() => undefined);
+        } else {
+          await this.counters.set(voterSlot, '', 'EX', 86400).catch(() => undefined);
+        }
+        for (const d of deltas) {
+          await this.counters.zincrby(counterKey, -d.delta, d.member).catch(() => undefined);
+        }
+        throw err;
+      }
       await this.interaction.bumpAnalytics(detail.sessionId, 'totalPollVotes').catch(() => undefined);
     }
     const results = await this.results(args.pollId, args.userId);

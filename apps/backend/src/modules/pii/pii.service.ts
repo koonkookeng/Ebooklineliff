@@ -6,7 +6,7 @@
 // - Audit payloads NEVER carry plaintext (Gate 4/8); Redis failures are fail-open
 //   for reads but fail-closed for quota increments (fail-closed spend).
 // - Zero new deps.
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Optional } from '@nestjs/common';
 import { FieldEncryptionService } from '../../common/crypto/field-encryption.service';
 import {
   PII_AUDIT_STREAM,
@@ -45,6 +45,11 @@ interface RedisPort {
   xaddPipeline(streamKey: string, batch: Array<Record<string, string | number>>): Promise<void>;
 }
 
+/** Structural port for the Phase 006 LINE verifier (no new dependency). */
+interface LiffVerifierPort {
+  verifyIdToken(idToken: string): Promise<{ sub?: string }>;
+}
+
 function dayKey(at = Date.now()): string {
   return new Date(at).toISOString().slice(0, 10);
 }
@@ -67,6 +72,7 @@ export class PiiService {
     private readonly prisma: PrismaPort,
     private readonly redis: RedisPort,
     private readonly crypto: FieldEncryptionService,
+    @Optional() private readonly liffVerifier?: LiffVerifierPort,
   ) {}
 
   /** BDD Scenario 1: plaintext -> envelopes + blind hashes, atomically (never raw on disk). */
@@ -111,6 +117,7 @@ export class PiiService {
     reason: string;
     ipAddress: string;
     userAgent: string;
+    liffAccessToken?: string;
   }): Promise<{ plainText: string; expiresInSec: number }> {
     const parsed = UnmaskRequestSchema.safeParse({
       targetEntityId: input.targetUserId,
@@ -120,6 +127,9 @@ export class PiiService {
     if (!parsed.success) throw new BadRequestException('Invalid unmask request');
 
     const isSelf = input.actorUserId === input.targetUserId;
+    // Owner access is bound to the authenticated session; delegated access
+    // requires a verified second factor before any decryption happens.
+    let otpVerified = isSelf;
     let canUnmask: boolean;
     let quota = PII_UNMASK_MAX_PER_DAY;
     if (isSelf) {
@@ -131,6 +141,21 @@ export class PiiService {
       canUnmask = policy?.canUnmask ?? defaultCanUnmask(input.actorRole);
       quota = policy?.maxUnmasksPerDay ?? PII_UNMASK_MAX_PER_DAY;
       if (!canUnmask) throw new ForbiddenException('ไม่มีสิทธิ์เข้าถึงข้อมูลส่วนบุคคลนี้');
+
+      // Fail closed: a missing/forged LIFF OTP token must never reach decrypt(),
+      // and must not consume the caller's daily quota either.
+      if (!input.liffAccessToken || !this.liffVerifier) {
+        throw new ForbiddenException('OTP/LIFF verification required');
+      }
+      let verifiedSub: string | undefined;
+      try {
+        verifiedSub = (await this.liffVerifier.verifyIdToken(input.liffAccessToken)).sub;
+      } catch {
+        verifiedSub = undefined;
+      }
+      otpVerified = !!verifiedSub;
+      if (!otpVerified) throw new ForbiddenException('OTP/LIFF verification failed');
+
       const count = await this.redis.incrby(piiAuditKey(input.actorUserId, dayKey()), 1);
       if (count === 1) await this.redis.expire(piiAuditKey(input.actorUserId, dayKey()), 86400);
       if (count > quota) throw new ForbiddenException('Daily unmask quota exceeded');
@@ -171,7 +196,7 @@ export class PiiService {
           action: isSelf ? 'SELF_VIEW' : 'UNMASK_VIEW',
           ipAddress: input.ipAddress,
           grantedScope: input.actorRole,
-          hasOtpVerified: 1,
+          hasOtpVerified: otpVerified ? 1 : 0,
         },
       ]);
     } catch {

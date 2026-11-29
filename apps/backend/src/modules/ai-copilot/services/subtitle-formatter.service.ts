@@ -44,8 +44,10 @@ export class SubtitleFormatterService {
     const srt = buildSrt(args.cues);
     const vttKey = `subtitles/${args.lessonId}/${args.language.toLowerCase()}.vtt`;
     const srtKey = `subtitles/${args.lessonId}/${args.language.toLowerCase()}.srt`;
-    await this.r2?.putObject(vttKey, vtt, 'text/vtt').catch(() => undefined);
-    await this.r2?.putObject(srtKey, srt, 'text/srt').catch(() => undefined);
+    // Fail before the DB transaction: a swallowed upload leaves metadata pointing at
+    // keys that were never written (orphan rows the processor cannot safely retry).
+    await this.r2?.putObject(vttKey, vtt, 'text/vtt');
+    await this.r2?.putObject(srtKey, srt, 'text/srt');
     const subtitleId = await this.tx.run(async (tx) => {
       const sub = await this.store.saveSubtitle(tx, {
         lessonId: args.lessonId,

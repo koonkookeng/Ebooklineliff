@@ -55,6 +55,13 @@ export class AuditLogRepository {
     return (this.db.auditLog.findMany({ orderBy: { sequenceNumber: 'asc' }, skip, take }).catch(() => [])) as Promise<Record<string, unknown>[]>;
   }
 
+  /** Next bounded WORM window strictly after the synced cursor (no skip drift). */
+  windowAfterSequence(sequence: number | bigint, take: number): Promise<Record<string, unknown>[]> {
+    return (this.db.auditLog
+      .findMany({ where: { sequenceNumber: { gt: sequence } }, orderBy: { sequenceNumber: 'asc' }, take })
+      .catch(() => [])) as Promise<Record<string, unknown>[]>;
+  }
+
   syncState(): Promise<Record<string, unknown> | null> {
     return (this.db.auditVaultSyncState.findFirst({ orderBy: { syncedAt: 'desc' } }).catch(() => null)) as Promise<Record<string, unknown> | null>;
   }

@@ -209,7 +209,7 @@ async function main(): Promise<void> {
     };
     const tx = {
       escrowAccount: { update: async (a: unknown) => { txLog.push(`escrow:${JSON.stringify((a as { data: unknown }).data)}`); return {}; } },
-      disputeClaim: { create: async () => ({ id: DISPUTE_ID }), update: async () => ({}) },
+      disputeClaim: { create: async () => ({ id: DISPUTE_ID }), update: async () => ({}), updateMany: async () => ({ count: 1 }) },
       disputeEvidence: { createMany: async (a: unknown) => { txLog.push(`ev:${JSON.stringify((a as { data: { data: unknown[] } }).data)}`); return {}; } },
       disputeTimeline: { create: async (a: unknown) => { txLog.push(`tl:${JSON.stringify((a as { data: unknown }).data)}`); return {}; } },
       user: { update: async () => ({}) },
@@ -276,6 +276,10 @@ async function main(): Promise<void> {
       escrowAccount: { update: async (a: unknown) => { txLog.push(`escrow:${JSON.stringify((a as { data: unknown }).data)}`); return {}; } },
       disputeClaim: {
         create: async () => ({ id: DISPUTE_ID }),
+        updateMany: async (a: { data?: unknown }) => {
+          txLog.push(`dispute:${JSON.stringify(a.data)}`);
+          return { count: 1 };
+        },
         update: async (a: unknown) => { txLog.push(`dispute:${JSON.stringify((a as { data: unknown }).data)}`); return { id: DISPUTE_ID }; },
       },
       disputeEvidence: { createMany: async () => ({}) },
@@ -344,6 +348,12 @@ async function main(): Promise<void> {
       escrowAccount: { update: async (a: unknown) => { txLog.push(`escrow:${JSON.stringify((a as { data: unknown }).data)}`); return {}; } },
       disputeClaim: {
         create: async () => ({ id: DISPUTE_ID }),
+        updateMany: async (a: { where?: { status?: { in?: string[] } }; data?: unknown }) => {
+          const allowed = a.where?.status?.in ?? [];
+          const ok = disputeStatus !== null && allowed.includes(disputeStatus);
+          if (ok) txLog.push(`dispute:${JSON.stringify(a.data)}`);
+          return { count: ok ? 1 : 0 };
+        },
         update: async (a: unknown) => { txLog.push(`dispute:${JSON.stringify((a as { data: unknown }).data)}`); return { id: DISPUTE_ID }; },
       },
       disputeEvidence: { createMany: async () => ({}) },

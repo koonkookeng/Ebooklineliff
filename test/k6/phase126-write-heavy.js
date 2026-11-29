@@ -27,8 +27,12 @@ export default function () {
     orderId: 'c1b82a20-4e3a-4a2e-833d-1a92381eef11',
     slipImageUrl: 'https://storage.omnichannel.com/slips/test-slip.jpg',
   });
-  const res = http.post(`${BASE_URL}/payment/verify-slip`, payload, {
-    headers: { 'Content-Type': 'application/json', 'X-Idempotency-Key': idempotencyKey },
+  const res = http.post(`${BASE_URL}/api/v1/payment/verify-slip`, payload, {
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer test-jwt-token-144-xz',
+      'X-Idempotency-Key': idempotencyKey,
+    },
   });
   check(res, {
     'Verify accepted (200/202)': (r) => r.status === 200 || r.status === 202,

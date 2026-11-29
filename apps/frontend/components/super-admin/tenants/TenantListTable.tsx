@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 // Zero-new-deps date label (date-fns is NOT installed): 'MMM dd, yyyy'.
 export function formatTenantDate(iso: string): string {
@@ -31,7 +31,7 @@ interface TenantListTableProps {
   limit: number;
   total: number;
   onPageChange: (page: number) => void;
-  onStatusChange: (tenantId: string, status: string) => void;
+  onStatusChange: (tenantId: string, status: string, reason?: string) => void;
   onPackageChange: (tenantId: string, packageTier: string) => void;
   onDomainVerify: (tenantId: string, domain: string) => void;
   onCachePurge: (tenantId: string) => void;
@@ -62,6 +62,13 @@ const DOMAIN_STATUS_COLORS: Record<string, string> = {
   FAILED_DNS_NOT_FOUND: 'bg-red-100 text-red-800',
   EXPIRED: 'bg-gray-100 text-gray-800',
 };
+
+/** Lifecycle transitions that fail closed without an audit reason. */
+const REASON_REQUIRED_STATUSES = [
+  'SUSPENDED_PAYMENT_OVERDUE',
+  'SUSPENDED_POLICY_VIOLATION',
+  'MAINTENANCE',
+];
 
 const STATUS_OPTIONS = [
   { value: 'ACTIVE', label: 'Active' },
@@ -96,6 +103,28 @@ export const TenantListTable: React.FC<TenantListTableProps> = ({
   const [tierFilter, setTierFilter] = useState<string>('');
   const [searchFilter, setSearchFilter] = useState<string>('');
   const [loadingActions, setLoadingActions] = useState<Record<string, boolean>>({});
+  const [pendingStatusChange, setPendingStatusChange] = useState<{
+    tenantId: string;
+    status: string;
+    reason: string;
+  } | null>(null);
+
+  // Deferred action-end timers are cleared on unmount.
+  const actionTimersRef = useRef<number[]>([]);
+  useEffect(() => {
+    return () => {
+      actionTimersRef.current.forEach((id) => window.clearTimeout(id));
+      actionTimersRef.current = [];
+    };
+  }, []);
+
+  const scheduleActionEnd = (tenantId: string, ms: number) => {
+    const id = window.setTimeout(() => {
+      actionTimersRef.current = actionTimersRef.current.filter((t) => t !== id);
+      setLoadingActions((prev) => ({ ...prev, [tenantId]: false }));
+    }, ms);
+    actionTimersRef.current.push(id);
+  };
 
   const filteredTenants = tenants.filter((t) => {
     if (statusFilter && t.status !== statusFilter) return false;
@@ -206,9 +235,15 @@ export const TenantListTable: React.FC<TenantListTableProps> = ({
                   <select
                     value={tenant.status}
                     onChange={(e) => {
+                      const nextStatus = e.target.value;
                       handleActionStart(tenant.id);
-                      onStatusChange(tenant.id, e.target.value);
-                      setTimeout(() => handleActionEnd(tenant.id), 500);
+                      if (REASON_REQUIRED_STATUSES.includes(nextStatus)) {
+                        // Capture an audit reason before applying the flip.
+                        setPendingStatusChange({ tenantId: tenant.id, status: nextStatus, reason: '' });
+                        return;
+                      }
+                      onStatusChange(tenant.id, nextStatus);
+                      scheduleActionEnd(tenant.id, 500);
                     }}
                     disabled={loadingActions[tenant.id]}
                     className={`text-xs px-2 py-1 rounded border-0 focus:outline-none focus:ring-2 focus:ring-emerald-500 ${STATUS_COLORS[tenant.status] || 'bg-gray-100 text-gray-800'}`}
@@ -224,7 +259,7 @@ export const TenantListTable: React.FC<TenantListTableProps> = ({
                     onChange={(e) => {
                       handleActionStart(tenant.id);
                       onPackageChange(tenant.id, e.target.value);
-                      setTimeout(() => handleActionEnd(tenant.id), 500);
+                      scheduleActionEnd(tenant.id, 500);
                     }}
                     disabled={loadingActions[tenant.id]}
                     className={`text-xs px-2 py-1 rounded border-0 focus:outline-none focus:ring-2 focus:ring-emerald-500 ${TIER_COLORS[tenant.packageTier] || 'bg-gray-100 text-gray-800'}`}
@@ -265,7 +300,7 @@ export const TenantListTable: React.FC<TenantListTableProps> = ({
                       onClick={() => {
                         handleActionStart(tenant.id);
                         onCachePurge(tenant.id);
-                        setTimeout(() => handleActionEnd(tenant.id), 1000);
+                        scheduleActionEnd(tenant.id, 1000);
                       }}
                       disabled={loadingActions[tenant.id]}
                       className="px-3 py-1.5 text-xs bg-slate-600 text-white rounded hover:bg-slate-700 transition-colors disabled:opacity-50"
@@ -310,6 +345,51 @@ export const TenantListTable: React.FC<TenantListTableProps> = ({
           </button>
         </div>
       </div>
+
+      {pendingStatusChange && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-label="Lifecycle change reason">
+          <div className="absolute inset-0 bg-black/50" onClick={() => {
+            handleActionEnd(pendingStatusChange.tenantId);
+            setPendingStatusChange(null);
+          }} />
+          <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 shadow-xl">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Reason required</h3>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+              Changing status to <strong>{pendingStatusChange.status}</strong> requires an audit reason (at least 5 characters).
+            </p>
+            <textarea
+              value={pendingStatusChange.reason}
+              onChange={(e) => setPendingStatusChange({ ...pendingStatusChange, reason: e.target.value })}
+              rows={3}
+              placeholder="Explain why this lifecycle change is being made"
+              className="mt-3 w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-sm"
+            />
+            <div className="mt-4 flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  handleActionEnd(pendingStatusChange.tenantId);
+                  setPendingStatusChange(null);
+                }}
+                className="px-4 py-2 text-sm rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+              >
+                Cancel
+              </button>
+              <button
+                disabled={pendingStatusChange.reason.trim().length < 5}
+                onClick={() => {
+                  const change = pendingStatusChange;
+                  onStatusChange(change.tenantId, change.status, change.reason.trim());
+                  setPendingStatusChange(null);
+                  scheduleActionEnd(change.tenantId, 500);
+                }}
+                className="px-4 py-2 text-sm rounded-lg bg-emerald-600 text-white disabled:opacity-50"
+              >
+                Confirm change
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

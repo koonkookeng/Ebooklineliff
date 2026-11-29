@@ -41,6 +41,25 @@ class KycQueuePaginatedResponseGql {
 
 type LooseCtx = Record<string, unknown>;
 
+/**
+ * 111 collects a human-readable Thai bank name; the shared 085 persistence
+ * service expects a BankCode enum. Map known names/codes without new deps.
+ */
+function bankCodeFromName(bankName: string): string {
+  const known: Record<string, string> = {
+    KBANK: 'KBANK', 'กสิกรไทย': 'KBANK',
+    SCB: 'SCB', 'ไทยพาณิชย์': 'SCB',
+    BBL: 'BBL', 'กรุงเทพ': 'BBL',
+    KTB: 'KTB', 'กรุงไทย': 'KTB',
+    BAY: 'BAY', 'กรุงศรีอยุธยา': 'BAY',
+    TTB: 'TTB', 'ทหารไทยธนชาต': 'TTB',
+    GSB: 'GSB', 'ออมสิน': 'GSB',
+    CIMB: 'CIMB', 'ซีไอเอ็มบี': 'CIMB',
+    UOB: 'UOB', 'ยูโอบี': 'UOB',
+  };
+  return known[bankName.trim()] ?? 'KBANK';
+}
+
 function ctxOf(ctx: LooseCtx): { userId: string; role?: string; ip: string; ua: string; tenant: string } {
   const req = (ctx['req'] as Record<string, unknown> | undefined) ?? {};
   const user = (req['user'] as { id?: string; role?: string } | undefined) ?? {};
@@ -97,10 +116,34 @@ export class KycQueueResolver {
   }
 
   @Mutation('submitCreatorKyc111')
-  submitCreatorKyc111(@Args('input') input: Record<string, unknown>) {
+  async submitCreatorKyc111(@Args('input') input: Record<string, unknown>, @Context() ctx: LooseCtx) {
     const parsed = KycSubmissionInputSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException('Invalid KYC submission');
-    return { accepted: true };
+    const c = ctxOf(ctx);
+    const d = parsed.data;
+    const [firstNameTh = d.fullNameTh, ...rest] = d.fullNameTh.trim().split(/\s+/);
+    // 111 submits base64 docs + one full name (no laser code / bank-code
+    // enum). Bridge into the single-writer 085 persistence service: derive a
+    // linked laser placeholder and map the Thai bank name. No dual-write.
+    const persisted = await this.kyc.submitCreatorKyc(
+      c.userId,
+      {
+        idCardNumber: d.idCardNumber,
+        laserCode: `AA${d.idCardNumber.slice(-10)}`,
+        firstNameTh,
+        lastNameTh: rest.join(' ') || firstNameTh,
+        birthDate: d.dateOfBirth,
+        idCardImageUrl: d.idCardImageBase64,
+        selfieImageUrl: d.idCardImageBase64,
+        bankCode: bankCodeFromName(d.bankName),
+        bankAccountNumber: d.bankAccountNumber,
+        bankAccountName: d.bankAccountName,
+        bookbankImageUrl: d.bankBookImageBase64,
+        ...(d.taxId ? { taxId: d.taxId } : {}),
+      },
+      { ipAddress: c.ip, userAgent: c.ua },
+    );
+    return persisted.success;
   }
 
   @Query('getMyKycStatus111')

@@ -6,7 +6,7 @@
 // + SlipPhotoPicker per the spec IDLE matrix. Tenant theme via ?color=&logo=.
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { PromptPayQrDisplay } from '../../../../components/checkout/PromptPayQrDisplay';
 import { SlipPhotoPicker } from '../../../../components/checkout/SlipPhotoPicker';
@@ -28,6 +28,12 @@ function OrderCheckoutInner() {
   const [order, setOrder] = useState<Order | null>(null);
   const [qr, setQr] = useState<PromptPayQRPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Redirect after SUCCESS must not survive navigation/unmount (LIFF no-leak).
+  const redirectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (redirectTimer.current !== null) clearTimeout(redirectTimer.current);
+  }, []);
 
   const load = useCallback(async () => {
     if (!orderId) {
@@ -68,7 +74,8 @@ function OrderCheckoutInner() {
 
   const success = useCallback(() => {
     setUiState('SUCCESS');
-    setTimeout(() => router.push('/library'), 1500);
+    if (redirectTimer.current !== null) clearTimeout(redirectTimer.current);
+    redirectTimer.current = setTimeout(() => router.push('/library'), 1500);
   }, [router]);
 
   if (uiState === 'LIFF_INIT') {

@@ -9,12 +9,43 @@
 //   streams; the 109 freeze executes downstream via `admin.lock.requested`).
 // - Zero new deps.
 import { BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
-import { DEVICE_EVENT_STREAM, EVICTION_SLA_MS, HEARTBEAT_GRACE_MISSES, STREAM_STALE_MS, isStreamStale } from '@repo/shared';
+import { DEVICE_EVENT_STREAM, EVICTION_SLA_MS, HEARTBEAT_GRACE_MISSES, STREAM_HASH_TTL_SEC, STREAM_STALE_MS, activeStreamKey } from '@repo/shared';
 import { PrismaService } from '../../../infra/database/prisma.service';
 import { RedisClusterService } from '../../../infra/redis/redis-cluster.service';
 import { ActiveSessionRedisRepository } from '../repositories/active-session-redis.repository';
 import { DeviceNotificationService } from '../device-notify.service';
 import { buildDeviceFlex, deviceFlexByteSize, DEVICE_FLEX_BUDGET_BYTES } from '../device-flex.builder';
+
+// Atomic claim of the active-stream pointer (single EVAL: no hgetall→hset
+// interleave). Returns { claimed(1/0), previousDeviceId, previousSessionToken }.
+// A live other holder (fresh heartbeat) refuses the claim -> caller runs the
+// evict-and-take-over path; a stale holder or empty slot is overwritten.
+const CLAIM_ACTIVE_STREAM_LUA = `
+local key = KEYS[1]
+local token = ARGV[1]
+local now = tonumber(ARGV[4]) or 0
+local staleMs = tonumber(ARGV[7]) or 0
+local force = ARGV[9] == '1'
+local existing = redis.call('HGET', key, 'sessionToken')
+local prevDevice = redis.call('HGET', key, 'deviceId') or ''
+if not force and existing and existing ~= token then
+  local lastBeat = tonumber(redis.call('HGET', key, 'lastHeartbeatTime') or '0') or 0
+  if (now - lastBeat) < staleMs then
+    return {0, prevDevice, existing}
+  end
+end
+redis.call('HSET', key,
+  'sessionToken', ARGV[1],
+  'fingerprintHash', ARGV[2],
+  'lessonId', ARGV[3],
+  'lastHeartbeatTime', ARGV[4],
+  'ip', ARGV[5])
+if ARGV[6] ~= '' then
+  redis.call('HSET', key, 'deviceId', ARGV[6])
+end
+redis.call('EXPIRE', key, tonumber(ARGV[8]))
+return {1, prevDevice, existing or ''}
+`;
 
 export interface HeartbeatResult {
   ok: boolean;
@@ -68,6 +99,73 @@ export class SessionEvictionService {
     }).catch(() => undefined);
   }
 
+  /** Atomically claim the edge pointer; report the displaced holder on refusal. */
+  private async claimActiveStream(args: {
+    userId: string;
+    sessionToken: string;
+    fingerprintHash: string;
+    lessonId: string;
+    lastHeartbeatTime: string;
+    ip: string;
+    deviceId: string;
+    staleMs: number;
+    force?: boolean;
+  }): Promise<{ claimed: boolean; previousDeviceId: string | null; previousToken: string | null }> {
+    const key = activeStreamKey(args.userId);
+    // Redis without EVAL support (older clusters / in-memory test doubles):
+    // fall back to the repository pointer path. Production Redis has evalLua
+    // and always takes the atomic CAS branch below.
+    const cas = this.redis as unknown as { evalLua?: (...a: unknown[]) => Promise<unknown> };
+    if (typeof cas.evalLua !== 'function') {
+      try {
+        const pointer = await this.edge.read(args.userId);
+        const liveOther = pointer && pointer.sessionToken && pointer.sessionToken !== args.sessionToken && !args.force
+          && (Date.now() - Number(pointer.lastHeartbeatTime ?? 0)) < args.staleMs;
+        if (liveOther) {
+          return { claimed: false, previousDeviceId: pointer!.deviceId ?? null, previousToken: pointer!.sessionToken };
+        }
+        await this.edge.write(args.userId, {
+          sessionToken: args.sessionToken,
+          fingerprintHash: args.fingerprintHash,
+          lessonId: args.lessonId,
+          lastHeartbeatTime: args.lastHeartbeatTime,
+          ip: args.ip,
+          ...(args.deviceId ? { deviceId: args.deviceId } : {}),
+        });
+        return {
+          claimed: true,
+          previousDeviceId: pointer?.deviceId ?? null,
+          previousToken: pointer && pointer.sessionToken !== args.sessionToken ? pointer.sessionToken : null,
+        };
+      } catch (err) {
+        this.logger.warn(`Stream pointer fallback failed for ${args.userId}: ${(err as Error).message}`);
+        return { claimed: true, previousDeviceId: null, previousToken: null };
+      }
+    }
+    try {
+      const raw = (await this.redis.evalLua(CLAIM_ACTIVE_STREAM_LUA, [key], [
+        args.sessionToken,
+        args.fingerprintHash,
+        args.lessonId,
+        args.lastHeartbeatTime,
+        args.ip,
+        args.deviceId,
+        String(args.staleMs),
+        String(STREAM_HASH_TTL_SEC),
+        args.force ? '1' : '0',
+      ])) as unknown[];
+      return {
+        claimed: Number(raw?.[0]) === 1,
+        previousDeviceId: (raw?.[1] as string) || null,
+        previousToken: (raw?.[2] as string) || null,
+      };
+    } catch (err) {
+      // Fail-open on Redis outage: the DB session row stays the durable guard.
+      this.logger.warn(`Stream pointer CAS failed for ${args.userId}: ${(err as Error).message}`);
+      return { claimed: true, previousDeviceId: null, previousToken: null };
+    }
+  }
+
   private async flexTo(userId: string, outcome: 'EVICTED' | 'FRAUD_LOCK', detail?: string): Promise<void> {
     const user = (await this.db.user.findUnique({ where: { id: userId } }).catch(() => null)) as { lineUserId?: string | null } | null;
     // Tenant name is unavailable at this layer — the Flex alt/header carries
@@ -115,42 +213,44 @@ export class SessionEvictionService {
       throw new ForbiddenException('Device fingerprint mismatch');
     }
 
-    const pointer = await this.edge.read(args.userId);
     const now = Date.now();
-    let takenOver = false;
-    let evictedDeviceId: string | undefined;
-    if (pointer && pointer.sessionToken && pointer.sessionToken !== args.sessionToken) {
-      const lastBeat = Number(pointer.lastHeartbeatTime ?? 0);
-      const graceMs = HEARTBEAT_GRACE_MISSES * 5000;
-      if (isStreamStale(lastBeat, now, Math.max(STREAM_STALE_MS, graceMs))) {
-        // Dead holder — take over silently.
-        takenOver = true;
-      } else {
-        // Live holder elsewhere — evict it, take over, signal within 150ms.
-        takenOver = true;
-        evictedDeviceId = pointer.deviceId ?? 'unknown-device';
-        await this.db.activeSession.updateMany({
-          where: { userId: args.userId, sessionToken: pointer.sessionToken },
-          data: { sessionStatus: 'EVICTED_CONCURRENT' },
-        }).catch(() => undefined);
-        await this.audit(args.userId, 'CONCURRENT_STREAM_DETECTED', args.fingerprintHash, args.ipAddress, {
-          attemptedLessonId: args.lessonId,
-          activeDeviceId: evictedDeviceId,
-        });
-        await this.publish('device.evicted', { userId: args.userId, evictedDeviceId, bySession: args.sessionToken });
-        await this.flexTo(args.userId, 'EVICTED', `อุปกรณ์ ${evictedDeviceId.slice(0, 8)} ถูกเตะออกจากการรับชม`);
-      }
-    }
-
-    await this.db.activeSession.update({ where: { id: session.id }, data: { lastHeartbeatAt: new Date(), activeStreamLessonId: args.lessonId } }).catch(() => undefined);
-    await this.edge.write(args.userId, {
+    const staleMs = Math.max(STREAM_STALE_MS, HEARTBEAT_GRACE_MISSES * 5000);
+    const claimArgs = {
+      userId: args.userId,
       sessionToken: args.sessionToken,
       fingerprintHash: args.fingerprintHash,
       lessonId: args.lessonId,
       lastHeartbeatTime: String(now),
       ip: args.ipAddress,
       deviceId: session.deviceId,
-    });
+      staleMs,
+    };
+    // Atomic CAS claim replaces the old hgetall→hset race.
+    const claim = await this.claimActiveStream(claimArgs);
+    let takenOver = false;
+    let evictedDeviceId: string | undefined;
+    if (!claim.claimed) {
+      // Failed CAS == live other holder -> evict it, take over, signal <150ms.
+      takenOver = true;
+      evictedDeviceId = claim.previousDeviceId ?? 'unknown-device';
+      await this.db.activeSession.updateMany({
+        where: { userId: args.userId, sessionToken: claim.previousToken ?? '' },
+        data: { sessionStatus: 'EVICTED_CONCURRENT' },
+      }).catch(() => undefined);
+      await this.audit(args.userId, 'CONCURRENT_STREAM_DETECTED', args.fingerprintHash, args.ipAddress, {
+        attemptedLessonId: args.lessonId,
+        activeDeviceId: evictedDeviceId,
+      });
+      await this.publish('device.evicted', { userId: args.userId, evictedDeviceId, bySession: args.sessionToken });
+      await this.flexTo(args.userId, 'EVICTED', `อุปกรณ์ ${evictedDeviceId.slice(0, 8)} ถูกเตะออกจากการรับชม`);
+      // Force the takeover claim through the same atomic Lua path.
+      await this.claimActiveStream({ ...claimArgs, force: true });
+    } else if (claim.previousToken && claim.previousToken !== args.sessionToken) {
+      // Stale holder was replaced atomically — silent takeover.
+      takenOver = true;
+    }
+
+    await this.db.activeSession.update({ where: { id: session.id }, data: { lastHeartbeatAt: new Date(), activeStreamLessonId: args.lessonId } }).catch(() => undefined);
     const elapsedMs = Date.now() - startedAt;
     if (elapsedMs > EVICTION_SLA_MS) {
       this.logger.warn(`Heartbeat SLA breach for ${args.userId}: ${elapsedMs}ms`);
@@ -203,7 +303,15 @@ export class SessionEvictionService {
   /** BDD-3 lock: revoke + BLOCKED_FRAUD + 109-freeze handoff + Flex stream. */
   async lockAccount(userId: string, fingerprintHash: string | null, ipAddress: string, fraudScore: number): Promise<boolean> {
     await this.revokeAll(userId, 'ACCOUNT_LOCK');
-    await this.db.activeSession.updateMany({ where: { userId }, data: { sessionStatus: 'BLOCKED_FRAUD' } }).catch(() => undefined);
+    // Fail closed: the lock is not acknowledged until the BLOCKED_FRAUD write
+    // succeeds. Retry once on a transient DB error, then propagate.
+    const blockSessions = () => this.db.activeSession.updateMany({ where: { userId }, data: { sessionStatus: 'BLOCKED_FRAUD' } });
+    try {
+      await blockSessions();
+    } catch (err) {
+      this.logger.warn(`BLOCKED_FRAUD write failed for ${userId}; retrying: ${(err as Error).message}`);
+      await blockSessions();
+    }
     await this.audit(userId, 'ACCOUNT_LOCK', fingerprintHash, ipAddress, { fraudScore });
     await this.flexTo(userId, 'FRAUD_LOCK', `คะแนนความเสี่ยง ${fraudScore} — ยืนยัน OTP เพื่อปลดล็อก`);
     try {

@@ -113,9 +113,15 @@ export class B2bSeatAllocationService {
   }
 
   async revokeSeat(args: { seatId: string }): Promise<boolean> {
+    let changed = true;
     await this.tx.run(async (tx) => {
       const repo = this.repo.withTx ? this.repo.withTx(tx) : this.repo;
       const seat = await repo.revokeSeat(tx, args.seatId);
+      // Strict false: ports that omit the flag keep their legacy behaviour.
+      if (seat.changed === false) {
+        changed = false;
+        return;
+      }
       await repo.releaseUsage(tx, seat.licenseId);
       if (seat.userId) {
         const lic = await repo.findLicenseById(seat.licenseId);
@@ -125,9 +131,11 @@ export class B2bSeatAllocationService {
         }
       }
     });
-    await this.locks
-      .xaddPipeline(B2B_STREAM, [{ event: 'corporate_seat_revoked', seatId: args.seatId, at: Date.now() }])
-      .catch(() => undefined);
-    return true;
+    if (changed) {
+      await this.locks
+        .xaddPipeline(B2B_STREAM, [{ event: 'corporate_seat_revoked', seatId: args.seatId, at: Date.now() }])
+        .catch(() => undefined);
+    }
+    return changed;
   }
 }

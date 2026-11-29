@@ -3,7 +3,7 @@
 // (legacy src/backend/modules/campaign/presentation/webhooks/campaign-event.controller.ts)
 // - POST track (coupon_validated/claimed/redeemed analytics fan-out, §7.1) /
 //   GET active (tenant campaign list for LIFF). JWT-guarded. Zero new deps.
-import { BadRequestException, Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../guards/jwt-auth.guard';
 import { TenantGuard } from '../../../../common/guards/tenant.guard';
 import { PrismaCouponRepository } from '../../infrastructure/persistence/prisma-coupon.repository';
@@ -26,29 +26,45 @@ export class CampaignEventController {
     private readonly claim: ClaimCouponUseCase,
   ) {}
 
-  private actorOf(req: LooseReq): string {
+  /** TenantGuard resolves and validates x-tenant-id onto req.tenantId. */
+  private actorOf(req: LooseReq): { userId: string; tenantId: string } {
     const user = (req['user'] as { id?: string } | undefined) ?? {};
     if (!user.id) throw new BadRequestException('Missing authentication');
-    return user.id;
+    const rawTenant = req['tenantId'];
+    if (typeof rawTenant !== 'string' || !rawTenant) throw new BadRequestException('Missing tenant context');
+    return { userId: user.id, tenantId: rawTenant };
+  }
+
+  /** A coupon bound to a tenant must never be used from another tenant. */
+  private async assertCouponTenant(code: string, tenantId: string): Promise<void> {
+    const row = (await this.store.findByCode(code.toUpperCase().trim()).catch(() => null)) as { tenantId?: string | null } | null;
+    if (row?.tenantId && row.tenantId !== tenantId) throw new ForbiddenException('คูปองไม่ได้อยู่ในร้านค้านี้');
   }
 
   @Post('validate')
   @UseGuards(JwtAuthGuard, TenantGuard)
-  validateCoupon(@Req() req: LooseReq, @Body() body: unknown) {
-    return this.validate.execute(body, this.actorOf(req));
+  async validateCoupon(@Req() req: LooseReq, @Body() body: unknown) {
+    const { userId, tenantId } = this.actorOf(req);
+    const b = (body ?? {}) as Record<string, unknown>;
+    if (typeof b['couponCode'] === 'string') await this.assertCouponTenant(b['couponCode'], tenantId);
+    return this.validate.execute({ ...b, tenantId }, userId);
   }
 
   @Post('claim')
   @UseGuards(JwtAuthGuard, TenantGuard)
-  claimCoupon(@Req() req: LooseReq, @Body() body: unknown) {
-    return this.claim.execute(body, this.actorOf(req));
+  async claimCoupon(@Req() req: LooseReq, @Body() body: unknown) {
+    const { userId, tenantId } = this.actorOf(req);
+    const b = (body ?? {}) as Record<string, unknown>;
+    if (typeof b['couponCode'] === 'string') await this.assertCouponTenant(b['couponCode'], tenantId);
+    return this.claim.execute({ ...b, tenantId }, userId);
   }
 
   @Get('active')
   @UseGuards(JwtAuthGuard, TenantGuard)
   active(@Req() req: LooseReq) {
-    const headers = (req['headers'] ?? {}) as Record<string, string | undefined>;
-    const tenant = headers['x-tenant-slug'] ?? headers['x-tenant-identifier'];
+    // Proxy sends x-tenant-id; TenantGuard validated it into req.tenantId.
+    const rawTenant = req['tenantId'];
+    const tenant = typeof rawTenant === 'string' && rawTenant ? rawTenant : undefined;
     return this.store.activeCampaigns(tenant);
   }
 
@@ -62,19 +78,21 @@ export class CampaignEventController {
 
   @Get('lookup')
   @UseGuards(JwtAuthGuard, TenantGuard)
-  lookup(@Query('code') code: string | undefined) {
+  async lookup(@Req() req: LooseReq, @Query('code') code: string | undefined) {
     if (!code) throw new BadRequestException('Missing code');
+    const { tenantId } = this.actorOf(req);
+    await this.assertCouponTenant(code, tenantId);
     return this.store.findByCode(code.toUpperCase().trim());
   }
 
   @Post('stack')
   @UseGuards(JwtAuthGuard, TenantGuard)
-  stackCoupons(@Req() req: LooseReq, @Body() body: unknown) {
-    const user = (req['user'] as { id?: string } | undefined) ?? {};
-    if (!user.id) throw new BadRequestException('Missing authentication');
+  async stackCoupons(@Req() req: LooseReq, @Body() body: unknown) {
+    const { userId, tenantId } = this.actorOf(req);
     const b = (body ?? {}) as { codes?: string[]; cartItems?: Array<Record<string, unknown>>; shippingFee?: number };
     if (!b.codes || !b.cartItems) throw new BadRequestException('Missing codes/cartItems');
-    return this.stack.applyStack(user.id, {
+    for (const code of b.codes) await this.assertCouponTenant(code, tenantId);
+    return this.stack.applyStack(userId, {
       codes: b.codes,
       cartItems: b.cartItems as Parameters<CouponStackService['applyStack']>[1]['cartItems'],
       ...(typeof b.shippingFee === 'number' ? { shippingFee: b.shippingFee } : {}),

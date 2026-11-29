@@ -69,11 +69,14 @@ export class LiveAccessController {
   }
 
   @Sse('rooms/:roomId/kick-stream')
-  kickStream(@Param('roomId') roomId: string, @Query('userId') userId: string): Observable<{ data: unknown }> {
-    // NOTE: EventSource cannot send Authorization headers — identity rides
-    // the (roomId,userId) pair and the stream only emits that viewer's own
-    // kick events (no catalog/entitlement data).
+  @UseGuards(JwtAuthGuard, TenantGuard)
+  kickStream(@Req() req: LooseReq, @Param('roomId') roomId: string, @Query('userId') userId: string): Observable<{ data: unknown }> {
+    // The query userId is only a subscription filter — it must match the
+    // authenticated principal, otherwise a viewer could tail another user's
+    // kick events. JwtAuthGuard also accepts the secure session cookie (SSE).
+    const { userId: actorId } = actorOf(req);
     if (!roomId || !userId) throw new BadRequestException('Missing roomId/userId');
+    if (userId !== actorId) throw new ForbiddenException('Kick stream belongs to another user');
     return new Observable((subscriber) => {
       const release = this.kicks.subscribe(roomId, userId, {
         write: (chunk: string) => subscriber.next({ data: chunk }),

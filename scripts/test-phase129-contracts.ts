@@ -354,6 +354,7 @@ async function main(): Promise<void> {
   const svc = new DsrEngineService(db, {
     async revokeSessions() { const n = sessions; sessions = 0; return n; },
     async revokeEntitlements() { const n = entitlements; entitlements = 0; return n; },
+    async revokeUserTokens() { return 1; },
   });
   const created = await svc.submit('u1', { requestType: 'RIGHT_TO_ERASURE', reason: 'leave' });
   assert.equal(created.status, 'PENDING');

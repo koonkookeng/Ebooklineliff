@@ -224,8 +224,19 @@ export async function middleware(req: NextRequest) {
     return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure);
   }
 
-  const secret = process.env.JWT_SECRET ?? 'secret-key-144-xz-dev-only-change-me';
-  const claims = await verifyHs256(token, secret);
+  const isProd = process.env.NODE_ENV === 'production';
+  const secret = process.env.JWT_SECRET;
+  // Never verify sessions with a publicly-known literal in production:
+  // without a configured secret every request fails closed (401 / login).
+  if (!secret && isProd) {
+    if (pathname.startsWith('/api/')) {
+      return applyCsp(NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 }), nonce, isDev, allowInsecure);
+    }
+    const loginUrl = new URL('/login', req.url);
+    loginUrl.searchParams.set('error', 'session_expired');
+    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure);
+  }
+  const claims = await verifyHs256(token, secret ?? 'secret-key-144-xz-dev-only-change-me');
   if (!claims?.sub) {
     if (pathname.startsWith('/api/')) {
       return applyCsp(NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 }), nonce, isDev, allowInsecure);

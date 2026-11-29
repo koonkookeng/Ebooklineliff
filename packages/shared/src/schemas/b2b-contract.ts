@@ -61,7 +61,10 @@ export function licenseStatusAfter(totalSeats: number, usedSeats: number): 'ACTI
 }
 
 /** Human license code: CORP-<base36 time>-<rand4> (Flex-friendly). */
-export function corporateLicenseCode(at = Date.now(), rand = Math.floor(Math.random() * 36 ** 4)): string {
+export function corporateLicenseCode(
+  at = Date.now(),
+  rand = globalThis.crypto.getRandomValues(new Uint32Array(1))[0]! % (36 ** 4),
+): string {
   return `CORP-${at.toString(36).toUpperCase()}-${rand.toString(36).toUpperCase().padStart(4, '0')}`;
 }
 

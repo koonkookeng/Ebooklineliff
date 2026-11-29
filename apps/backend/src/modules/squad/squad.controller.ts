@@ -1,7 +1,7 @@
 // SSOT Phase 096 — Squad REST (creator/member JWT)
 // Canonical: apps/backend/src/modules/squad/squad.controller.ts
 // - POST create / POST join / POST leave / GET mine. Zero new deps.
-import { BadRequestException, Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../guards/jwt-auth.guard';
 import { TenantGuard } from '../../common/guards/tenant.guard';
 import { CreateSquadUsecase } from './application/create-squad.usecase';
@@ -54,11 +54,14 @@ export class SquadController {
   }
 
   @Get('detail')
-  async detail(@Query('squadId') squadId: string | undefined) {
+  async detail(@Req() req: LooseReq, @Query('squadId') squadId: string | undefined) {
     if (!squadId) throw new BadRequestException('Missing squadId');
     const repo: SquadRepository = this.repo;
     const room = await repo.findById(squadId);
     if (!room) throw new BadRequestException('Squad not found');
+    if (room.isPrivate && !room.members.some((m) => m.userId === actorOf(req).userId)) {
+      throw new ForbiddenException('Squad is private');
+    }
     return room;
   }
 }

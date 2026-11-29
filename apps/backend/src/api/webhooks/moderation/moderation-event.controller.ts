@@ -20,7 +20,7 @@ function verifyModerationSignature(rawBody: string, signature: string | undefine
   }
 }
 
-@Controller('api/webhooks/moderation')
+@Controller('webhooks/moderation')
 export class ModerationEventController {
   constructor(private readonly queue: ModerationQueueProcessor) {}
 

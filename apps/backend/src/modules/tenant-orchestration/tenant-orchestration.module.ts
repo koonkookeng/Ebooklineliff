@@ -9,6 +9,7 @@ import { DomainVerificationService } from './services/domain-verification.servic
 import { TenantQuotaEnforcerService } from './services/tenant-quota-enforcer.service';
 import { TenantOrchestrationController } from './controllers/tenant-orchestration.controller';
 import { TenantOrchestrationResolver } from './resolvers/tenant-orchestration.resolver';
+import { AdminRbacGuard } from '../admin/user-management/guards/admin-rbac.guard';
 
 @Module({
   controllers: [TenantOrchestrationController],
@@ -17,6 +18,7 @@ import { TenantOrchestrationResolver } from './resolvers/tenant-orchestration.re
     DomainVerificationService,
     TenantQuotaEnforcerService,
     TenantOrchestrationResolver,
+    AdminRbacGuard,
   ],
   exports: [
     TenantProvisioningService,

@@ -5,12 +5,16 @@
 //   injection is the most privileged lane). Thin delegation to the
 //   injector + 122 breaker status (no logic duplication).
 // - Zero new deps.
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Optional, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../guards/jwt-auth.guard';
 import { TenantGuard } from '../../common/guards/tenant.guard';
 import { ChaosInjectionPayloadSchema, type ChaosFaultType } from '@repo/shared';
 import { ChaosInjectorService } from './chaos-injector.service';
 import { CircuitBreakerService } from '../resilience/services/circuit-breaker.service';
+import { PrismaService } from '../../infra/database/prisma.service';
+import { RedisClusterService } from '../../infra/redis/redis-cluster.service';
+import { EasySlipClient } from '../../infrastructure/external/clients/easyslip/easyslip.client';
+import { SlipOutboxWorkerService, type OutboxPrismaPort } from '../payment/resilience/slip-outbox-worker.service';
 
 type LooseReq = Record<string, unknown>;
 
@@ -25,7 +29,20 @@ export class ChaosController {
   constructor(
     private readonly chaos: ChaosInjectorService,
     private readonly breaker: CircuitBreakerService,
+    private readonly prisma: PrismaService,
+    private readonly redis: RedisClusterService,
+    @Optional() private readonly worker?: SlipOutboxWorkerService,
   ) {}
+
+  /** Inject the deployed worker when present; otherwise build the same lane
+   *  from global infra ports so an admin drill really touches the queue. */
+  private outbox(): SlipOutboxWorkerService {
+    if (this.worker) return this.worker;
+    const easy = new EasySlipClient();
+    return new SlipOutboxWorkerService(this.prisma as unknown as OutboxPrismaPort, this.redis, {
+      verify: (url) => easy.verify({ slipUrl: url }),
+    });
+  }
 
   @Post('inject')
   @UseGuards(JwtAuthGuard, TenantGuard)
@@ -62,11 +79,19 @@ export class ChaosController {
 
   @Post('drain-outbox')
   @UseGuards(JwtAuthGuard, TenantGuard)
-  drainOutbox(@Req() req: LooseReq) {
+  async drainOutbox(@Req() req: LooseReq, @Query('orderId') orderId?: string) {
     superAdminOf(req);
-    // The worker is cadence-owned (cron/starter lane); this endpoint only
-    // reports drill readiness — draining stays out of the request path.
-    return { queued: true as const, note: 'outbox drain runs on the worker cadence' };
+    const worker = this.outbox();
+    // Requeue a terminal failure when the drill names one, then run the real
+    // drain synchronously — this endpoint now touches the queue, not a stub.
+    const retried = orderId ? await worker.retryFailed(orderId) : false;
+    const drained = await worker.drain(25);
+    return {
+      queued: true as const,
+      retried,
+      drained: drained.length,
+      note: 'drain executed by the chaos control plane via the outbox worker',
+    };
   }
 }
 

@@ -2,7 +2,7 @@
 // Canonical: apps/backend/src/modules/gamification/presentation/graphql/squad-points.resolver.ts
 // - Mutations claimGamificationPoints / createSquadChallenge. Zero new deps.
 import { Args, Field, ID, InputType, Int, Mutation, ObjectType, Resolver, Context } from '@nestjs/graphql';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PointEngineService } from '../../services/point-engine.service';
 import type { SquadRepository } from '../../../squad/domain/squad.repository.interface';
 import { PrismaSquadRepository } from '../../../squad/infrastructure/persistence/prisma-squad.repository';
@@ -73,8 +73,16 @@ export class SquadPointsResolver {
 
   @Mutation('claimGamificationPoints')
   async claimGamificationPoints(@Args('input') input: ClaimPointInputGql, @Context() ctx: LooseCtx) {
+    const userId = actorOf(ctx);
+    if (input.squadId) {
+      const repo: SquadRepository = this.squads;
+      const room = await repo.findById(input.squadId);
+      if (!room || !room.members.some((m) => m.userId === userId)) {
+        throw new ForbiddenException('Not a squad member');
+      }
+    }
     const r = await this.points.claim({
-      userId: actorOf(ctx),
+      userId,
       squadId: input.squadId,
       input: {
         activityType: input.activityType,

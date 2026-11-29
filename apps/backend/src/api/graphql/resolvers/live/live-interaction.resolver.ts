@@ -4,7 +4,7 @@
 //   approveHandRaise/createLivePoll/voteLivePoll + Queries livePollResults/
 //   liveHandRaiseQueue. Push rides SSE (no WS subscriptions). Zero new deps.
 import { Args, Field, Float, ID, Int, Mutation, ObjectType, Query, Resolver, Context } from '@nestjs/graphql';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Optional } from '@nestjs/common';
 import { LiveStreamService } from '../../../../modules/live/services/live-stream.service';
 import { LiveChatEngine } from '../../../../modules/live/services/live-chat.engine';
 import { LivePollEngine } from '../../../../modules/live/services/live-poll.engine';
@@ -106,7 +106,25 @@ export class LiveInteractionResolver {
     private readonly chat: LiveChatEngine,
     private readonly polls: LivePollEngine,
     private readonly raises: HandRaiseQueue,
+    @Optional() private readonly sessions?: { findSessionById(id: string): Promise<{ instructorId: string } | null> },
   ) {}
+
+  /** Instructor (or staff) moderation only — never trust a bare mutation arg. */
+  private async assertInstructor(sessionId: string, ctx: LooseCtx): Promise<void> {
+    const actor = actorOf(ctx);
+    const repo = this.sessions ?? (this.streams as unknown as {
+      sessions?: { findSessionById(id: string): Promise<{ instructorId: string } | null> };
+    }).sessions;
+    const session = repo?.findSessionById
+      ? await repo.findSessionById(sessionId).catch(() => null)
+      : null;
+    const req = (ctx['req'] as Record<string, unknown> | undefined) ?? {};
+    const role = (req['user'] as { role?: string } | undefined)?.role;
+    const staff = Boolean(role && ['SUPER_ADMIN', 'INSTRUCTOR', 'CONTENT_MODERATOR', 'SUPPORT_STAFF', 'FINANCE_ADMIN'].includes(role));
+    if (!session || (session.instructorId !== actor && !staff)) {
+      throw new ForbiddenException('Instructor only');
+    }
+  }
 
   @Mutation('createLiveSession')
   createLiveSession(@Args('productId') productId: string, @Args('title') title: string, @Context() ctx: LooseCtx) {
@@ -157,9 +175,10 @@ export class LiveInteractionResolver {
   }
 
   @Mutation('approveHandRaise')
-  approveHandRaise(@Args('requestId') requestId: string, @Context() ctx: LooseCtx) {
-    actorOf(ctx);
-    return this.raises.resolve(requestId, 'APPROVED').then(() => true);
+  async approveHandRaise(@Args('requestId') requestId: string, @Context() ctx: LooseCtx) {
+    const row = await this.raises.resolve(requestId, 'APPROVED');
+    await this.assertInstructor(row.sessionId, ctx);
+    return true;
   }
 
   @Mutation('createLivePoll')

@@ -4,9 +4,11 @@
 // - FieldEncryptionService is module-scoped (PDPA key material stays out of globals).
 // - Zero new deps.
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { PrismaService } from '../../infra/database/prisma.service';
 import { RedisClusterService } from '../../infra/redis/redis-cluster.service';
 import { FieldEncryptionService } from '../../common/crypto/field-encryption.service';
+import { LineVerifierService } from '../auth/services/line-verifier.service';
 import { PiiMaskingInterceptor } from '../../common/interceptors/pii-masking.interceptor';
 import { PiiService } from './pii.service';
 import { PiiController } from './pii.controller';
@@ -26,13 +28,25 @@ import { PiiResolver } from './pii.resolver';
       inject: [FieldEncryptionService],
     },
     {
+      provide: APP_INTERCEPTOR,
+      useFactory: (crypto: FieldEncryptionService): PiiMaskingInterceptor =>
+        new PiiMaskingInterceptor(crypto),
+      inject: [FieldEncryptionService],
+    },
+    {
+      provide: LineVerifierService,
+      useFactory: (redis: RedisClusterService): LineVerifierService => new LineVerifierService(redis),
+      inject: [RedisClusterService],
+    },
+    {
       provide: PiiService,
       useFactory: (
         prisma: PrismaService,
         redis: RedisClusterService,
         crypto: FieldEncryptionService,
-      ): PiiService => new PiiService(prisma as never, redis as never, crypto),
-      inject: [PrismaService, RedisClusterService, FieldEncryptionService],
+        verifier: LineVerifierService,
+      ): PiiService => new PiiService(prisma as never, redis as never, crypto, verifier),
+      inject: [PrismaService, RedisClusterService, FieldEncryptionService, LineVerifierService],
     },
     PiiResolver,
   ],

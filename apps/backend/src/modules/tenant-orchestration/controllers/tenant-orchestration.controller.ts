@@ -8,6 +8,7 @@
 // - Zero new deps.
 import { Controller, Get, Post, Put, Body, Param, Query, UseGuards, HttpCode, HttpStatus, BadRequestException, NotFoundException } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
+import { AdminRbacGuard, RequireAdminRoles } from '../../admin/user-management/guards/admin-rbac.guard';
 import { TenantProvisioningService } from '../services/tenant-provisioning.service';
 import { DomainVerificationService } from '../services/domain-verification.service';
 import { TenantQuotaEnforcerService } from '../services/tenant-quota-enforcer.service';
@@ -37,7 +38,8 @@ function serializeTenantRow<T extends {
 }
 
 @Controller('super-admin/tenants')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, AdminRbacGuard)
+@RequireAdminRoles('SUPER_ADMIN')
 export class TenantOrchestrationController {
   constructor(
     private readonly provisioning: TenantProvisioningService,

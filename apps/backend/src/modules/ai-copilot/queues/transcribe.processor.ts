@@ -8,7 +8,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { COPILOT_STREAM } from '@repo/shared';
 import { DeterministicSttAdapter } from '../adapters/openai-whisper.adapter';
 import { SubtitleFormatterService } from '../services/subtitle-formatter.service';
-import { InMemoryTranscribeQueue } from './transcribe.queue';
+import { InMemoryTranscribeQueue, type TranscribeJob } from './transcribe.queue';
 
 export interface TranscribeJobStore {
   markProcessing(jobId: string): Promise<void>;
@@ -21,8 +21,14 @@ export interface TranscribeBus {
   xadd(stream: string, fields: Record<string, string | number>): Promise<unknown>;
 }
 
+// Bounded retry budget: a transient failure is re-enqueued once before the job
+// is terminally failed (the UI retry can then re-enqueue a fresh job).
+const MAX_TRANSCRIBE_ATTEMPTS = 2;
+
 @Injectable()
 export class TranscribeProcessor {
+  private readonly attempts = new Map<string, number>();
+
   constructor(
     private readonly queue: InMemoryTranscribeQueue,
     private readonly stt: DeterministicSttAdapter,
@@ -53,12 +59,25 @@ export class TranscribeProcessor {
         });
         await this.jobs.markProgress(job.jobId, 100);
         await this.jobs.markCompleted(job.jobId);
+        this.attempts.delete(job.jobId);
         await this.bus
           ?.xadd(COPILOT_STREAM, { event: 'transcribe_completed', jobId: job.jobId, cues: cues.length, at: Date.now() })
           .catch(() => undefined);
         processed++;
       } catch (e) {
-        await this.jobs.markFailed(job.jobId, (e as Error).message).catch(() => undefined);
+        const withAttempts = job as TranscribeJob & { attempts?: number };
+        const attempts = (withAttempts.attempts ?? this.attempts.get(job.jobId) ?? 0) + 1;
+        if (attempts < MAX_TRANSCRIBE_ATTEMPTS) {
+          // Transient failure: give the job one more shot through the queue port.
+          // The attempt count survives re-enqueue (local map or job field).
+          this.attempts.set(job.jobId, attempts);
+          if (withAttempts.attempts !== undefined) withAttempts.attempts = attempts;
+          await this.queue.enqueue(job).catch(() => undefined);
+        } else {
+          // Budget exhausted — fail terminally; the UI retry re-enqueues a fresh job.
+          this.attempts.delete(job.jobId);
+          await this.jobs.markFailed(job.jobId, (e as Error).message).catch(() => undefined);
+        }
       }
     }
     return { processed };

@@ -48,23 +48,56 @@ const toNum = (v: unknown, fallback = 0): number => {
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 function hmacSecret(): string {
-  return process.env.RECEIPT_HMAC_SECRET ?? 'receipt-dev-hmac';
+  const secret = process.env.RECEIPT_HMAC_SECRET;
+  if (!secret) {
+    // A public fallback in production lets anyone mint a valid download
+    // ticket for somebody else's receipt. Fail closed at boot instead.
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('RECEIPT_HMAC_SECRET must be configured in production');
+    }
+    return 'receipt-dev-hmac';
+  }
+  return secret;
 }
 
-/** Time-bound HMAC ticket for receipt PDF download (§8.1, 24h). Exported for the service layer. */
-export function signDownloadTicket(logId: string, nowMs = Date.now()): { exp: number; sig: string } {
+function ticketMac(logId: string, exp: number, userId: string): string {
+  return createHmac('sha256', hmacSecret()).update(`${logId}.${exp}.${userId}`).digest('hex');
+}
+
+function ticketMacEquals(actual: string, expected: string): boolean {
+  const a = Buffer.from(actual, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/**
+ * Time-bound HMAC ticket for receipt PDF download (§8.1, 24h). The `sig`
+ * carries a base MAC over logId+exp (so the legacy 3-arg resolve path keeps
+ * working) plus a second MAC binding the ticket to the requesting user id —
+ * a leaked URL cannot be redeemed by another account. An empty userId keeps
+ * event-path/legacy tokens unbound; REST downloads always supply the actor.
+ */
+export function signDownloadTicket(logId: string, userId = '', nowMs = Date.now()): { exp: number; sig: string } {
   const exp = Math.floor(nowMs / 1000) + RECEIPT_URL_TTL_SEC;
-  const sig = createHmac('sha256', hmacSecret()).update(`${logId}.${exp}`).digest('hex');
+  const base = ticketMac(logId, exp, '');
+  const sig = userId ? `${base}.${ticketMac(logId, exp, userId)}` : base;
   return { exp, sig };
 }
 
-/** Constant-time ticket verification (fail-closed on shape/expiry/signature). */
-export function verifyDownloadTicket(logId: string, exp: number, sig: string, nowMs = Date.now()): boolean {
+/**
+ * Constant-time verification (fail-closed on shape/expiry/MAC/claim).
+ * With no `userId` argument this is the legacy bearer check used by
+ * LineMessagingService.resolveDownload; the REST controller passes the actor
+ * id so a user-bound ticket is only redeemable by that account.
+ */
+export function verifyDownloadTicket(logId: string, exp: number, sig: string, userId?: string, nowMs = Date.now()): boolean {
   if (!logId || !Number.isInteger(exp) || !sig || exp * 1000 <= nowMs) return false;
-  const expected = createHmac('sha256', hmacSecret()).update(`${logId}.${exp}`).digest('hex');
-  const a = Buffer.from(sig, 'utf8');
-  const b = Buffer.from(expected, 'utf8');
-  return a.length === b.length && timingSafeEqual(a, b);
+  const parts = sig.split('.');
+  if (parts.length < 1 || parts.length > 2 || parts.some((p) => !p)) return false;
+  const [base, userMac] = parts as [string, string | undefined];
+  if (!ticketMacEquals(base, ticketMac(logId, exp, ''))) return false;
+  if (userId === undefined || !userMac) return true; // legacy/unbound token
+  return ticketMacEquals(userMac, ticketMac(logId, exp, userId));
 }
 
 /** Public R2 object URL (zero-egress CDN); null when R2 is unconfigured. */
@@ -73,11 +106,12 @@ export function r2PublicUrlFor(key: string): string | null {
   return domain ? `${domain}/${key}` : null;
 }
 
-/** Absolute signed download URL served by the receipt controller. */
-export function downloadUrlFor(logId: string): string {
+/** Absolute signed download URL served by the receipt controller (user-bound when known). */
+export function downloadUrlFor(logId: string, userId = ''): string {
   const base = (process.env.LIFF_BASE_URL ?? 'https://liff.example.com').replace(/\/$/, '');
-  const { exp, sig } = signDownloadTicket(logId);
-  return `${base}/api/receipts/download?logId=${encodeURIComponent(logId)}&exp=${exp}&sig=${sig}`;
+  const { exp, sig } = signDownloadTicket(logId, userId);
+  const uid = userId ? `&uid=${encodeURIComponent(userId)}` : '';
+  return `${base}/api/receipts/download?logId=${encodeURIComponent(logId)}&exp=${exp}&sig=${sig}${uid}`;
 }
 
 async function postJson(url: string, headers: Record<string, string>, body: unknown, timeoutMs: number): Promise<{ ok: boolean; status: number; json: unknown; text: string }> {
@@ -114,6 +148,7 @@ function r2Config(): { endpoint: string; bucket: string; accessKey: string; secr
 export interface ReceiptOrderSnapshot {
   logId: string;
   orderId: string;
+  appUserId: string;
   orderNumber: string;
   tenantId: string;
   netAmount: number;
@@ -148,6 +183,9 @@ export class ReceiptQueueProcessor implements OnModuleInit, OnModuleDestroy {
 
   /** Live binding: verified-payment events drive receipts (payment core untouched). */
   async onModuleInit(): Promise<void> {
+    // Boot fail-fast: no public HMAC fallback in production. Throws before the
+    // subscription is established so a misconfigured pod never serves tickets.
+    hmacSecret();
     try {
       this.unsub = await this.redis.subscribe('stream:notify:flex-receipt', (message) => {
         void this.onFlexEvent(message).catch((e) => this.logger.error(`receipt event failed: ${(e as Error).message}`));
@@ -235,7 +273,7 @@ export class ReceiptQueueProcessor implements OnModuleInit, OnModuleDestroy {
     // Signed download URL when the vault holds the PDF; otherwise the receipt
     // web view (still an official record) so the Flex buttons never dead-end.
     const base = (process.env.LIFF_BASE_URL ?? 'https://liff.example.com').replace(/\/$/, '');
-    const downloadUrl = r2path !== null ? downloadUrlFor(logId) : `${base}/receipt/${snap.orderId}`;
+    const downloadUrl = r2path !== null ? downloadUrlFor(logId, snap.appUserId) : `${base}/receipt/${snap.orderId}`;
     const candidate = this.flexPayload(snap, downloadUrl);
     // SSOT sync gate: never push a drifted payload (fail permanent, keep PDF).
     if (!LineReceiptPayloadSchema.safeParse(candidate).success) {
@@ -366,6 +404,7 @@ export class ReceiptQueueProcessor implements OnModuleInit, OnModuleDestroy {
     return {
       logId,
       orderId: String(order['id']),
+      appUserId: String(order['userId'] ?? ''),
       orderNumber: String(order['orderNumber'] ?? ''),
       tenantId,
       netAmount: toNum(order['netAmount'], 0),

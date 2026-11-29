@@ -227,13 +227,26 @@ export class ModerationEngineService {
     this.assertAdmin(actorRole);
     const page = Math.max(1, args.page ?? 1);
     const limit = Math.min(100, Math.max(1, args.limit ?? 20));
-    const where: Record<string, unknown> = args.status ? { status: args.status } : { status: { in: ['QUARANTINED', 'FLAGGED_NSFW', 'FLAGGED_COPYRIGHT', 'FLAGGED_PROFANITY', 'APPEAL_PENDING'] } };
-    const [rows, totalCount, quarantinedCount, appealPendingCount] = await Promise.all([
-      this.db.contentModerationLog.findMany({ where, orderBy: { scannedAt: 'desc' }, skip: (page - 1) * limit, take: limit }),
-      this.db.contentModerationLog.count({ where }),
-      this.db.contentModerationLog.count({ where: { status: 'QUARANTINED' } }),
-      this.db.contentModerationLog.count({ where: { status: 'APPEAL_PENDING' } }),
-    ]);
-    return { items: rows as Record<string, unknown>[], totalCount, quarantinedCount, appealPendingCount };
+    // Ledger is append-only: collapse to the latest scan per product BEFORE
+    // status filtering/pagination so superseded approved/quarantined rows do
+    // not linger in the admin queue.
+    const logRows = (await this.db.contentModerationLog.findMany({
+      orderBy: { scannedAt: 'desc' },
+    })) as Array<Record<string, unknown>>;
+    const latestByProduct = new Map<string, Record<string, unknown>>();
+    for (const row of logRows) {
+      const productId = String(row['productId'] ?? '');
+      if (!latestByProduct.has(productId)) latestByProduct.set(productId, row);
+    }
+    const latest = [...latestByProduct.values()];
+    const openStatuses = new Set(['QUARANTINED', 'FLAGGED_NSFW', 'FLAGGED_COPYRIGHT', 'FLAGGED_PROFANITY', 'APPEAL_PENDING']);
+    const visible = args.status
+      ? latest.filter((row) => row['status'] === args.status)
+      : latest.filter((row) => openStatuses.has(String(row['status'])));
+    const totalCount = visible.length;
+    const quarantinedCount = latest.filter((row) => row['status'] === 'QUARANTINED').length;
+    const appealPendingCount = latest.filter((row) => row['status'] === 'APPEAL_PENDING').length;
+    const items = visible.slice((page - 1) * limit, page * limit);
+    return { items, totalCount, quarantinedCount, appealPendingCount };
   }
 }

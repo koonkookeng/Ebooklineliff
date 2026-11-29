@@ -41,6 +41,12 @@ export class GraphQLSecurityGuard implements CanActivate {
   private readonly MAX_QUERY_DEPTH = GQL_MAX_DEPTH;
 
   canActivate(context: ExecutionContext): boolean {
+    // Registered globally via APP_GUARD: skip non-GraphQL transports so the
+    // HTTP request path is unaffected (and stub contexts without getType pass).
+    if (
+      typeof context.getType === 'function' &&
+      (context.getType() as unknown as string) !== 'graphql'
+    ) return true;
     const ctx = GqlExecutionContext.create(context);
     const args = ctx.getArgs() as { query?: unknown };
     const { query } = args;

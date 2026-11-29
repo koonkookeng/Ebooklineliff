@@ -29,8 +29,12 @@ export class LeaderboardController {
     const tfParsed = LeaderboardTimeframeEnum.safeParse(timeframe ?? 'WEEKLY');
     if (!scopeParsed.success || !tfParsed.success) throw new BadRequestException('Invalid leaderboard slice');
     const userId = actorOf(req);
+    // TenantGuard sets req.tenantId — forward it so the board never falls
+    // back to the shared global key.
+    const tenantId = ((req['tenantId'] as string | undefined) ?? '').trim() || undefined;
     const rows = await this.board.topRankings({
       scope: scopeParsed.data,
+      tenantId,
       timeframe: tfParsed.data,
       limit: Math.min(50, Math.max(1, Number(limitRaw) || 50)),
     });

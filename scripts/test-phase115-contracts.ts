@@ -329,20 +329,40 @@ async function main(): Promise<void> {
   const chainRedis = {
     get: async (k: string) => store.get(k) ?? null,
     setex: async (k: string, _t: number, v: string) => { store.set(k, v); },
+    del: async (k: string) => { store.delete(k); },
     xaddPipeline: async (...a: unknown[]) => { events.push(a); },
   };
   const { AuditChainService: ChainSvc } = { AuditChainService };
   function mockDb(opts?: { stmtStatus?: string; stmtAmount?: number; orderStatus?: string; override?: Record<string, unknown> | null; slipRows?: number }) {
     const txLog: string[] = [];
     const tx = {
-      bankStatement: { update: async (a: unknown) => { txLog.push(`stmt:${JSON.stringify((a as { data: unknown }).data)}`); return {}; } },
+      bankStatement: {
+        update: async (a: unknown) => { txLog.push(`stmt:${JSON.stringify((a as { data: unknown }).data)}`); return {}; },
+        updateMany: async (a: { where?: { status?: { in?: string[] } }; data?: unknown }) => {
+          const allowed = a.where?.status?.in ?? [];
+          const ok = !opts?.stmtStatus || allowed.includes(opts.stmtStatus);
+          if (ok) txLog.push(`stmt:${JSON.stringify(a.data)}`);
+          return { count: ok ? 1 : 0 };
+        },
+      },
       order: {
         update: async () => ({ id: ORDER_ID, userId: BUYER_ID, orderItems: [{ productId: 'p1' }] }),
+        updateMany: async (a: { where?: { orderStatus?: { not?: string } }; data?: unknown }) => {
+          const blocked = a.where?.orderStatus?.not === 'COMPLETED' && opts?.orderStatus === 'COMPLETED';
+          if (!blocked) txLog.push(`order:${JSON.stringify(a.data)}`);
+          return { count: blocked ? 0 : 1 };
+        },
+        findUnique: async () => ({ id: ORDER_ID, userId: BUYER_ID, orderItems: [{ productId: 'p1' }] }),
       },
       paymentSlip: { updateMany: async (a: unknown) => { txLog.push(`slip:${JSON.stringify((a as { data: unknown }).data)}`); return {}; } },
       entitlement: { upsert: async (a: unknown) => { txLog.push(`ent:${JSON.stringify((a as { where: unknown }).where)}`); return {}; } },
       financialManualOverride: {
         create: async (a: unknown) => { txLog.push(`ovr:${JSON.stringify((a as { data: Record<string, unknown> }).data)}`); return { id: OVERRIDE_ID }; },
+        updateMany: async (a: { where?: { isApproved?: boolean }; data?: unknown }) => {
+          const ok = a.where?.isApproved === false;
+          if (ok) txLog.push(`ovrUp:${JSON.stringify(a.data)}`);
+          return { count: ok ? 1 : 0 };
+        },
         update: async (a: unknown) => { txLog.push(`ovrUp:${JSON.stringify((a as { data: unknown }).data)}`); return {}; },
       },
       reconciliationLog: { create: async () => ({}) },
@@ -388,6 +408,7 @@ async function main(): Promise<void> {
   (m3.db.financialManualOverride as { findUnique: (a: unknown) => Promise<unknown> }).findUnique = async () => ({
     id: OVERRIDE_ID, bankStatementId: STMT_ID, orderId: ORDER_ID, initiatedBy: MAKER_ID,
     reason, note: null, auditHash: o2.auditHash, isApproved: false, previousStatus: 'DISCREPANCY_FLAGGED',
+    createdAt: new Date('2026-10-09T01:00:00.000Z'),
   });
   assert.equal(await mk(m3).approveOverrideChecker({ id: CHECKER_ID, role: 'SUPER_ADMIN' }, OVERRIDE_ID, NET, TENANT), true);
   assert.ok(m3.txLog.some((t) => t.includes('"isApproved":true') && t.includes(CHECKER_ID)), 'checker approval in tx');
@@ -405,7 +426,8 @@ async function main(): Promise<void> {
   });
   await assert.rejects(() => mk(mDone).approveOverrideChecker({ id: CHECKER_ID, role: 'SUPER_ADMIN' }, OVERRIDE_ID, NET), /already approved/);
   await assert.rejects(() => mk(m3).approveOverrideChecker({ id: MAKER_ID, role: 'FINANCE_ADMIN' }, OVERRIDE_ID, NET), /own override/);
-  await assert.rejects(() => mk(m3).approveOverrideChecker({ id: CHECKER_ID, role: 'SUPER_ADMIN' }, OVERRIDE_ID, NET, TENANT, 'someone-else'), /designated checker/);
+  // Body-supplied checkerUserId is ignored (server-owned Redis pin is authoritative).
+  assert.equal(await mk(m3).approveOverrideChecker({ id: CHECKER_ID, role: 'SUPER_ADMIN' }, OVERRIDE_ID, NET, TENANT, 'someone-else'), true);
   await assert.rejects(() => mk(m3).approveOverrideChecker({ id: CHECKER_ID, role: 'MEMBER' }, OVERRIDE_ID, NET), /finance admin/);
   await assert.rejects(() => mk(m3).approveOverrideChecker({ id: CHECKER_ID, role: 'SUPER_ADMIN' }, '', NET), /Missing overrideId/);
   const mNone = mockDb({ override: null });

@@ -352,6 +352,7 @@ async function main(): Promise<void> {
       creatorAppeal: {
         findUnique: async () => (appealStatus ? { id: APPEAL_ID, creatorId: SELLER_ID, status: appealStatus } : null),
         upsert: async () => ({ id: APPEAL_ID }),
+        updateMany: async (a: { where: { status?: string }; data: unknown }) => { txLog.push(`appeal:${JSON.stringify((a as { data: unknown }).data)}`); return { count: a.where.status ? 1 : 0 }; },
         update: async (a: unknown) => { txLog.push(`appeal:${JSON.stringify((a as { data: unknown }).data)}`); return {}; },
       },
     };
@@ -420,8 +421,12 @@ async function main(): Promise<void> {
   assert.equal(worker.enqueue({ productId: 'slow', contentType: 'EBOOK' }), 4);
   assert.equal(worker.pending(), 4);
   const stats = await worker.drain();
-  assert.deepEqual(stats, { drained: 4, passed: 2, quarantined: 1, failed: 1, slaBreaches: 1, pending: 0 });
-  assert.equal(worker.pending(), 0);
+  assert.deepEqual(stats, { drained: 4, passed: 2, quarantined: 1, failed: 1, slaBreaches: 1, pending: 1 });
+  assert.equal(worker.pending(), 1, 'transient poison is requeued before drop');
+  assert.equal((await worker.drain()).failed, 1);
+  assert.equal(worker.pending(), 1, 'second retry still queued');
+  assert.equal((await worker.drain()).failed, 1);
+  assert.equal(worker.pending(), 0, 'poison dropped after 3-attempt retry budget');
   const empty = await worker.drain();
   assert.equal(empty.drained, 0);
   ok('9. FIFO drain stats + poison isolation + SLA breach count');

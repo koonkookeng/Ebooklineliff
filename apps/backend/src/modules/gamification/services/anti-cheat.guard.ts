@@ -7,6 +7,15 @@ import { Injectable, Optional } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { CLAIM_NONCE_TTL_SEC, CLAIM_VELOCITY_LIMIT, MIN_DWELL_SEC } from '@repo/shared';
 
+// Never ship a public HMAC fallback in production; tests keep the dev literal.
+const claimNonceSecret: string = (() => {
+  const fromEnv = process.env['CLAIM_NONCE_SECRET'];
+  if (process.env['NODE_ENV'] === 'production' && !fromEnv) {
+    throw new Error('CLAIM_NONCE_SECRET is required in production');
+  }
+  return fromEnv || 'dev-claim-secret';
+})();
+
 export function signClaimNonce(args: {
   userId: string;
   activityType: string;
@@ -53,7 +62,7 @@ export function velocityCapped(recentClaims: number): boolean {
 
 @Injectable()
 export class AntiCheatGuard {
-  constructor(@Optional() private readonly secret: string = process.env['CLAIM_NONCE_SECRET'] || 'dev-claim-secret') {}
+  constructor(@Optional() private readonly secret: string = claimNonceSecret) {}
 
   verify(userId: string, activityType: string, referenceId: string, nonce: string): boolean {
     return verifyClaimNonce({ nonce, userId, activityType, referenceId, secret: this.secret });

@@ -6,6 +6,7 @@
 import { Controller, Get, Post, Param, Query, Body, Req, Res, UseGuards, BadRequestException, UnauthorizedException, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { LineMessagingService } from '../notification/line-messaging.service';
+import { verifyDownloadTicket } from '../notification/processors/receipt-queue.processor';
 import { JwtAuthGuard } from '../../guards/jwt-auth.guard';
 
 // Minimal reply typing: works on Fastify without importing 'fastify' types.
@@ -27,7 +28,7 @@ const RequestSchema = z.object({
   force: z.boolean().optional(),
 });
 
-@Controller('api/receipts')
+@Controller('receipts')
 @UseGuards(JwtAuthGuard)
 export class PaymentSlipController {
   constructor(private readonly receipts: LineMessagingService) {}
@@ -49,9 +50,23 @@ export class PaymentSlipController {
 
   /** HMAC-gated PDF download → 302 zero-egress R2 object. */
   @Get('download')
-  async download(@Query('logId') logId: string, @Query('exp') exp: string, @Query('sig') sig: string, @Res() res: RedirectReply) {
+  async download(
+    @Query('logId') logId: string,
+    @Query('exp') exp: string,
+    @Query('sig') sig: string,
+    @Query('uid') uid: string,
+    @Req() req: AuthedReq,
+    @Res() res: RedirectReply,
+  ) {
     const expNum = Number.parseInt(exp ?? '', 10);
     if (!logId || !Number.isInteger(expNum) || !sig) throw new BadRequestException('Invalid download ticket');
+    // The actor claim is part of the signed ticket (see signDownloadTicket).
+    // A ticket minted for another account must not be redeemable here, even
+    // if its base HMAC is valid. `uid` is informational; the signature is the
+    // authority — an attacker cannot re-sign it for their own id.
+    const userId = actor(req);
+    if (uid && uid !== userId) throw new NotFoundException('Receipt not found');
+    if (!verifyDownloadTicket(logId, expNum, sig, userId)) throw new NotFoundException('Receipt not found');
     const url = await this.receipts.resolveDownload(logId, expNum, sig).catch(() => null);
     if (!url) throw new NotFoundException('Receipt not found');
     void res.redirect(302, url);

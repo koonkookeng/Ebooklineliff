@@ -4,7 +4,7 @@
 // SUCCESS (toast) / ERROR (diagnostics + retry). Zero new deps.
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { User360InspectorView } from '@/components/inspector/User360InspectorView';
 import { fetchInspectorProfile, fetchAnomaly, type InspectorProfile } from '@/lib/inspector';
@@ -20,16 +20,33 @@ export default function UserInspectorPage() {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  const flashTimer = useRef<number | null>(null);
+  const alive = useRef(true);
+
+  // Liveness guard + timer cleanup on unmount (no setState after teardown).
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      if (flashTimer.current !== null) {
+        window.clearTimeout(flashTimer.current);
+        flashTimer.current = null;
+      }
+    };
+  }, []);
+
   const load = useCallback(async () => {
     if (!userId) return;
     setState((s) => (s === 'INSPECTOR_INIT' ? s : 'LOADING'));
     try {
       const [p, a] = await Promise.all([fetchInspectorProfile(userId), fetchAnomaly(userId).catch(() => null)]);
+      if (!alive.current) return;
       setProfile(p);
       setAnomaly(a);
       setError(null);
       setState('IDLE');
     } catch (e) {
+      if (!alive.current) return;
       setError(e instanceof Error ? e.message : 'โหลด 360 profile ไม่สำเร็จ');
       setState('ERROR');
     }
@@ -42,7 +59,12 @@ export default function UserInspectorPage() {
   const flash = (msg: string) => {
     setToast(msg);
     setState('SUCCESS');
-    window.setTimeout(() => setState('IDLE'), 2200);
+    if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => {
+      if (!alive.current) return;
+      setState('IDLE');
+      flashTimer.current = null;
+    }, 2200);
   };
 
   const fail = (msg: string) => {

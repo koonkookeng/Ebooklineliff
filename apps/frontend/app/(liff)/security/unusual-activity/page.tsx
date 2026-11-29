@@ -7,7 +7,7 @@
 // - Zero new deps.
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { LoginHistoryModal, UnusualActivitySheet, type LoginHistoryEntry } from '@/components/security/login-history-modal';
 
@@ -18,6 +18,9 @@ interface VerdictView {
   riskScore: number;
   riskLevel: string;
   anomalyType: string;
+  ipAddress: string;
+  city: string | null;
+  countryCode: string | null;
 }
 
 async function postAnomaly<T>(tenant: string, operation: string, params: Record<string, unknown>): Promise<T> {
@@ -39,13 +42,17 @@ function SecurityInner() {
   const [showHistory, setShowHistory] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const loadGen = useRef(0);
 
   const load = useCallback(async () => {
+    const gen = ++loadGen.current;
     try {
       const rows = await postAnomaly<LoginHistoryEntry[]>(tenant, 'history', { limit: 20 });
+      if (gen !== loadGen.current) return;
       setHistory(rows);
       setState('IDLE');
     } catch (e) {
+      if (gen !== loadGen.current) return;
       setError(e instanceof Error ? e.message : 'โหลดประวัติไม่สำเร็จ');
       setState('ERROR');
     }
@@ -53,6 +60,10 @@ function SecurityInner() {
 
   useEffect(() => {
     void load();
+    // Invalidate any in-flight load when the tenant/effect changes or on unmount.
+    return () => {
+      loadGen.current += 1;
+    };
   }, [load]);
 
   async function checkCurrent() {
@@ -83,7 +94,6 @@ function SecurityInner() {
 
   if (state === 'LIFF_INIT') return <p>กำลังโหลดศูนย์ความปลอดภัย…</p>;
 
-  const latest = history[0];
   const showSheet = verdict !== null && verdict.actionRequired !== 'ALLOW';
 
   return (
@@ -114,13 +124,13 @@ function SecurityInner() {
         </p>
       )}
       {showHistory && <LoginHistoryModal entries={history} onClose={() => setShowHistory(false)} />}
-      {showSheet && latest && (
+      {showSheet && verdict && (
         <UnusualActivitySheet
           activity={{
-            location: `${latest.city ?? '—'}, ${latest.countryCode ?? '—'}`,
-            ipAddress: latest.ipAddress,
+            location: `${verdict.city ?? '—'}, ${verdict.countryCode ?? '—'}`,
+            ipAddress: verdict.ipAddress,
             device: navigator.userAgent,
-            riskLevel: (verdict?.riskLevel === 'CRITICAL' ? 'CRITICAL' : 'HIGH') as 'HIGH' | 'CRITICAL',
+            riskLevel: (verdict.riskLevel === 'CRITICAL' ? 'CRITICAL' : 'HIGH') as 'HIGH' | 'CRITICAL',
           }}
           busy={state === 'LOADING'}
           onBlockSession={blockSelf}

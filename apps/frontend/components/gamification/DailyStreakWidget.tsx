@@ -6,7 +6,7 @@
 // - Zero-dep (React only).
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { CheckinResult } from '../../lib/gamification/gamification-client';
 
 export function DailyStreakWidget(props: {
@@ -21,6 +21,14 @@ export function DailyStreakWidget(props: {
   const [loading, setLoading] = useState(false);
   const [checkedIn, setCheckedIn] = useState(hasCheckedInToday);
   const [burst, setBurst] = useState(false);
+  const burstTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (burstTimer.current !== null) clearTimeout(burstTimer.current);
+    },
+    [],
+  );
 
   async function handleCheckin() {
     if (checkedIn || loading) return;
@@ -30,7 +38,11 @@ export function DailyStreakWidget(props: {
       if (data.success) {
         setCheckedIn(true);
         setBurst(true);
-        setTimeout(() => setBurst(false), 1200);
+        if (burstTimer.current !== null) clearTimeout(burstTimer.current);
+        burstTimer.current = setTimeout(() => {
+          setBurst(false);
+          burstTimer.current = null;
+        }, 1200);
         onCheckinSuccess(data);
       }
     } catch {

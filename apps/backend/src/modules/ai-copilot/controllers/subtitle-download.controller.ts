@@ -32,7 +32,14 @@ export class SubtitleDownloadController {
   constructor(
     private readonly grants: EntitlementGrantService,
     private readonly prisma: PrismaService,
-    @Optional() private readonly secret: string = process.env['SUBTITLE_TICKET_SECRET'] || 'dev-subtitle-secret',
+    @Optional()
+    private readonly secret: string = (() => {
+      const env = process.env['SUBTITLE_TICKET_SECRET'];
+      if (process.env['NODE_ENV'] === 'production' && !env) {
+        throw new Error('SUBTITLE_TICKET_SECRET is required in production');
+      }
+      return env || 'dev-subtitle-secret';
+    })(),
   ) {}
 
   @Get('ticket')

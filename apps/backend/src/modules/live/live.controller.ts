@@ -3,7 +3,7 @@
 // - RISK_CALL: single-file seam (spec tree lists no controllers/ — the HTTP
 //   surface BDD-1/2/3 needs lives here instead of scattering). SSE chat
 //   stream, Zod-gated mutations, JWT + tenant guards. Zero new deps.
-import { BadRequestException, Body, Controller, Get, Param, Post, Query, Req, Res, Sse, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Optional, Param, Post, Query, Req, Res, Sse, UseGuards } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { randomUUID } from 'node:crypto';
 import { JwtAuthGuard } from '../../guards/jwt-auth.guard';
@@ -17,6 +17,7 @@ import { HandleWebrtcSignalingUseCase } from './application/use-cases/handle-web
 import { ConvertLiveToVodUseCase } from './application/use-cases/convert-live-to-vod.usecase';
 import { LiveChatGateway } from './infrastructure/websocket/live-chat.gateway';
 import { PrismaLiveRepository } from './infrastructure/persistence/live-session.repository';
+import { PrismaLiveInteractionRepository } from './repositories/live-interaction.repository';
 import { LiveStreamService } from './services/live-stream.service';
 import { LiveChatEngine } from './services/live-chat.engine';
 import { LivePollEngine } from './services/live-poll.engine';
@@ -45,6 +46,7 @@ export class LiveController {
     private readonly raises: HandRaiseQueue,
     private readonly socket: LiveSocketGateway,
     private readonly socketGuard: LiveSocketGuard,
+    @Optional() private readonly interactions?: PrismaLiveInteractionRepository,
   ) {}
 
   @Post('sessions')
@@ -68,7 +70,17 @@ export class LiveController {
   @Post('join')
   @UseGuards(JwtAuthGuard, TenantGuard)
   join(@Req() req: LooseReq, @Body() body: unknown) {
-    const parsed = JoinLiveStreamSchema.safeParse(body ?? {});
+    // Contracts require lineUserId + tenantId, but the LIFF client only sends
+    // sessionId. Fill them from the authenticated/tenant context — never from
+    // the wire (a client-supplied identity would defeat the join gate).
+    const user = (req['user'] as { id?: string; lineUserId?: string | null } | undefined) ?? {};
+    const b = (body ?? {}) as Record<string, unknown>;
+    const parsed = JoinLiveStreamSchema.safeParse({
+      ...b,
+      sessionId: b.sessionId,
+      lineUserId: user.lineUserId ?? actorOf(req),
+      tenantId: req['tenantId'],
+    });
     if (!parsed.success) throw new BadRequestException('Invalid join request');
     return this.access.join({ sessionId: parsed.data.sessionId, userId: actorOf(req) });
   }
@@ -112,6 +124,7 @@ export class LiveController {
   }
 
   @Sse('sessions/:id/chat/stream')
+  @UseGuards(JwtAuthGuard, TenantGuard)
   chatStream(@Param('id') id: string): Observable<{ data: unknown }> {
     return new Observable((subscriber) => {
       const release = this.chat.subscribe(id, {
@@ -250,12 +263,21 @@ export class LiveController {
 
   @Post('raises/:raiseId/resolve')
   @UseGuards(JwtAuthGuard, TenantGuard)
-  async resolveRaise(@Param('raiseId') raiseId: string, @Body() body: unknown) {
+  async resolveRaise(@Req() req: LooseReq, @Param('raiseId') raiseId: string, @Body() body: unknown) {
+    const actor = actorOf(req);
     const status = ((body ?? {}) as { status?: string }).status ?? '';
     if (!['APPROVED', 'REJECTED', 'COMPLETED', 'CANCELLED'].includes(status)) {
       throw new BadRequestException('Invalid raise status');
     }
     const row = await this.raises.resolve(raiseId, status as 'APPROVED' | 'REJECTED' | 'COMPLETED' | 'CANCELLED');
+    const session = await this.repo.findSessionById(row.sessionId).catch(() => null);
+    const role = (req['user'] as { role?: string } | undefined)?.role;
+    const staff = Boolean(role && ['SUPER_ADMIN', 'INSTRUCTOR', 'CONTENT_MODERATOR', 'SUPPORT_STAFF', 'FINANCE_ADMIN'].includes(role));
+    if (!session || (session.instructorId !== actor && !staff)) {
+      // Roll the moderation write back so a non-instructor leaves no state.
+      await this.interactions?.setRaiseStatus(raiseId, 'PENDING').catch(() => undefined);
+      throw new ForbiddenException('Instructor only');
+    }
     await this.socket.broadcast(row.sessionId, 'handRaiseUpdate', row);
     return row;
   }

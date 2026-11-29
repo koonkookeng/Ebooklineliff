@@ -89,14 +89,16 @@ export class TenantQuotaEnforcerService {
     currentMonth.setDate(1);
     currentMonth.setHours(0, 0, 0, 0);
 
-    const metric = await this.prisma.tenantUsageMetric.findFirst({
+    // MAU is a monthly measure: sum every daily row in the current calendar
+    // month, not the most recent single day's value.
+    const usage = await this.prisma.tenantUsageMetric.aggregate({
       where: {
         tenantId,
         recordedDate: { gte: currentMonth },
       },
-      orderBy: { recordedDate: 'desc' },
+      _sum: { liffSessionsCount: true },
     });
-    const current = metric?.liffSessionsCount ?? 0;
+    const current = usage._sum.liffSessionsCount ?? 0;
     const max = tenant.maxMonthlyLiffMAU;
     const percentage = max > 0 ? (current / max) * 100 : 0;
 

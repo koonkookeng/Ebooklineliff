@@ -4,7 +4,7 @@
 //   reject with mandatory reason (≥5 chars). Zero new deps.
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { fetchKycDocuments } from '@/lib/admin-users';
 
 interface KycInspectionDrawerProps {
@@ -26,15 +26,33 @@ export const KycInspectionDrawer: React.FC<KycInspectionDrawerProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const activeRef = useRef(true);
+
+  useEffect(() => {
+    activeRef.current = true;
+    return () => {
+      activeRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!userId) return;
+    let active = true;
     setLoading(true);
     setError(null);
     fetchKycDocuments(userId)
-      .then((d) => setDocs(d.urls))
-      .catch((e) => setError(e instanceof Error ? e.message : 'โหลดเอกสารไม่สำเร็จ'))
-      .finally(() => setLoading(false));
+      .then((d) => {
+        if (active && activeRef.current) setDocs(d.urls);
+      })
+      .catch((e) => {
+        if (active && activeRef.current) setError(e instanceof Error ? e.message : 'โหลดเอกสารไม่สำเร็จ');
+      })
+      .finally(() => {
+        if (active && activeRef.current) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [userId]);
 
   useEffect(() => {

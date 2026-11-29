@@ -8,7 +8,7 @@
 // - One-time claims enforced exactly via UserCouponClaim (stronger than the
 //   spec's Bloom filter — same latency path via the Redis pre-guard).
 // - Zero new deps.
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
   COUPON_VALIDATE_BUDGET_MS,
@@ -40,7 +40,7 @@ export class ValidateCouponUseCase {
     const startedAt = Date.now();
     const parsed = ValidateCouponInputSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException('Invalid coupon payload');
-    const { couponCode, cartItems, shippingFee } = parsed.data;
+    const { couponCode, cartItems, shippingFee, tenantId } = parsed.data;
     if (!userId) throw new BadRequestException('Missing authentication');
 
     if (await this.cache.tryRateLimited(couponValidateTryKey(userId))) {
@@ -54,8 +54,12 @@ export class ValidateCouponUseCase {
       await this.cache.metaSet(couponMetaKey(couponCode), meta);
     }
     const row = meta as unknown as CouponRow117 & {
-      couponType: string; discountValue: unknown; maxDiscountAmount?: unknown; scope?: string | null;
+      couponType: string; discountValue: unknown; maxDiscountAmount?: unknown; scope?: string | null; tenantId?: string | null;
     };
+    // Presentation passes the validated req.tenantId (never the raw body value).
+    if (tenantId && row.tenantId && row.tenantId !== tenantId) {
+      throw new ForbiddenException('คูปองไม่ได้อยู่ในร้านค้านี้');
+    }
     if (!isCouponLive(row, Date.now())) {
       throw new BadRequestException('คูปองนี้หมดอายุหรือยังไม่เปิดใช้งาน');
     }
@@ -91,7 +95,11 @@ export class ValidateCouponUseCase {
     // Soft hold: display-level oversell guard only — quota is NOT debited
     // here; the hard commit is the conditional DB increment at checkout.
     const reservationToken = randomUUID();
-    await this.cache.reserveHold(couponReservationKey(userId, row.id), reservationToken);
+    const held = await this.cache.reserveHold(couponReservationKey(userId, row.id), reservationToken);
+    // Soft, display-level guard only: a concurrent/repeat validation by the
+    // same user must not block the stack-matrix path. The hard oversell guard
+    // is the conditional DB quota increment at checkout, not this hold.
+    if (!held) this.logger.warn(`Coupon validation hold already present for ${userId}/${row.id} — continuing`);
 
     const elapsedMs = Date.now() - startedAt;
     if (elapsedMs > COUPON_VALIDATE_BUDGET_MS) {

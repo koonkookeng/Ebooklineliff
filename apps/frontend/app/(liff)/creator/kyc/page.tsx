@@ -24,7 +24,7 @@ function CreatorKycInner() {
   if (status === 'SUCCESS' && result) {
     return (
       <div>
-        <p role="status">ส่ง e-KYC สำเร็จ — คะแนนชื่อ {result.nameMatchScore} (tier {result.tier})</p>
+        <p role="status">ส่ง e-KYC สำเร็จ — กำลังตรวจสอบเอกสาร</p>
         <p>สถานะ: รอแอดมินอนุมัติภายใน 24 ชม.</p>
       </div>
     );

@@ -110,6 +110,7 @@ import { WatermarkGeneratorService } from './services/watermark-generator.servic
             set: (key: string, value: string, ...args: Array<string | number>) => edge.set(key, value, ...args),
           },
           { presignedGetUrl: (objectKey: string, ttl: number) => vault.presignedGetUrl(objectKey, ttl) },
+          process.env.APP_SECRET ?? '',
         ),
       inject: [PrismaService, RedisClusterService, R2StorageService, PixelMatrixGeneratorService],
     },
@@ -126,6 +127,7 @@ import { WatermarkGeneratorService } from './services/watermark-generator.servic
           {
             getFileAsString: async (objectKey: string) => vault.getObjectText(objectKey).catch(() => null),
           },
+          process.env.APP_SECRET ?? '',
         ),
       inject: [PrismaService, RedisClusterService, R2StorageService],
     },

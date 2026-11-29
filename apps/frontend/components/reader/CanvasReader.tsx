@@ -71,7 +71,7 @@ export default function CanvasReader({ productId, userIdHash }: { productId: str
   });
 
   const loadSlidingWindow = useCallback(
-    async (currentPage: number) => {
+    async (currentPage: number, isActive: () => boolean = () => true) => {
       setUi('LOADING');
       setError(null);
       setWatermark(null);
@@ -89,13 +89,22 @@ export default function CanvasReader({ productId, userIdHash }: { productId: str
           next.set(p, data.vectorSvgContent as string);
           // Phase 040: entitled payloads carry the dynamic forensic watermark
           // (v1 route); legacy edge payloads omit it and keep the data-attr div.
-          if (p === currentPage && data.forensicWatermark?.watermarkText && data.forensicWatermark?.userIdHash) {
+          if (
+            p === currentPage &&
+            isActive() &&
+            pageRef.current === currentPage &&
+            data.forensicWatermark?.watermarkText &&
+            data.forensicWatermark?.userIdHash
+          ) {
             setWatermark({
               watermarkText: data.forensicWatermark.watermarkText,
               userIdHash: data.forensicWatermark.userIdHash,
             });
           }
         }
+        // Staleness guard: superseded/older fetches must not overwrite the
+        // cache or UI of the page the reader is currently showing.
+        if (!isActive() || pageRef.current !== currentPage) return;
         // GC N-2: revoke blob URL + clear canvas (RAM < 30MB)
         for (const [p, url] of blobUrls.current) {
           if (!next.has(p)) {
@@ -108,6 +117,7 @@ export default function CanvasReader({ productId, userIdHash }: { productId: str
         cache.current = next;
         setUi('SUCCESS');
       } catch (e) {
+        if (!isActive() || pageRef.current !== currentPage) return;
         setError(e instanceof Error ? e.message : 'load failed');
         setUi('ERROR');
       }
@@ -116,7 +126,11 @@ export default function CanvasReader({ productId, userIdHash }: { productId: str
   );
 
   useEffect(() => {
-    void loadSlidingWindow(page);
+    let active = true;
+    void loadSlidingWindow(page, () => active);
+    return () => {
+      active = false;
+    };
   }, [page, loadSlidingWindow]);
 
   return (

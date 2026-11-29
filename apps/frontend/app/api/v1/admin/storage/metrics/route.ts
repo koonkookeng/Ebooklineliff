@@ -2,6 +2,14 @@
 // Canonical: apps/frontend/app/api/v1/admin/storage/metrics/route.ts
 import { NextResponse } from 'next/server';
 
+// Edge middleware verifies the session/JWT and forwards its tenant claim as
+// x-tenant-id. A client-controlled ?tenant= must never override that value.
+function tenantOf(req: Request): string {
+  const trusted = req.headers.get('x-tenant-id');
+  if (trusted?.trim()) return trusted.trim();
+  return new URL(req.url).searchParams.get('tenant') ?? 'default';
+}
+
 function getHeaders(req: Request, tenant: string): Record<string, string> {
   const h: Record<string, string> = { Accept: 'application/json', 'x-tenant-id': tenant };
   const auth = req.headers.get('authorization');
@@ -13,8 +21,7 @@ function getHeaders(req: Request, tenant: string): Record<string, string> {
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
-  const url = new URL(req.url);
-  const tenant = url.searchParams.get('tenant') ?? 'default';
+  const tenant = tenantOf(req);
   try {
     const res = await fetch(
       `${backend}/api/v1/admin/storage/metrics?tenantId=${encodeURIComponent(tenant)}`,

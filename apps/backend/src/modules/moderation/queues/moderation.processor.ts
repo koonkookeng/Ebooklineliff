@@ -10,12 +10,17 @@ import { Injectable, Logger } from '@nestjs/common';
 import { MODERATION_SCAN_SLA_MS, type ModerationContentType } from '@repo/shared';
 import { ModerationEngineService, type ScanInputs } from '../services/moderation-engine.service';
 
+// Bounded retry: a poison job is requeued at most this many times before it is
+// dropped, so one bad product never wedges the FIFO forever.
+const MAX_DRAIN_ATTEMPTS = 3;
+
 export interface ModerationJob {
   productId: string;
   contentType: ModerationContentType;
   inputs?: ScanInputs;
   tenantName?: string;
   enqueuedAt: number;
+  attempts?: number;
 }
 
 export interface ModerationDrainStats {
@@ -56,6 +61,13 @@ export class ModerationQueueProcessor {
       } catch (err) {
         stats.failed++;
         this.logger.warn(`Moderation job failed for ${job.productId}: ${(err as Error).message}`);
+        const attempts = job.attempts ?? 0;
+        if (attempts + 1 < MAX_DRAIN_ATTEMPTS) {
+          // Requeue at the tail so later jobs still drain (poison isolation).
+          this.fifo.push({ ...job, attempts: attempts + 1 });
+        } else {
+          this.logger.error(`Moderation job dropped after ${attempts + 1} attempts for ${job.productId} (poison isolation)`);
+        }
       }
     }
     stats.pending = this.fifo.length;

@@ -34,7 +34,7 @@ function ClearinghouseInner() {
       const [s, l] = await Promise.all([clearingApi(tenant).summary(), clearingApi(tenant).ledger(20, 0)]);
       setSummary(s);
       setLedger(l);
-      setState((prev) => (prev === 'FIN_INIT' || prev === 'RECONCILING' ? 'IDLE' : prev));
+      setState((prev) => (prev === 'FIN_INIT' ? 'IDLE' : prev));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'โหลดข้อมูลไม่สำเร็จ');
       setState('ERROR');
@@ -57,7 +57,6 @@ function ClearinghouseInner() {
       } else {
         setState('SETTLED');
         await load();
-        setState('IDLE');
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'reconcile ล้มเหลว');

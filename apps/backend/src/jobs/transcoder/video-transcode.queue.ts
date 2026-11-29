@@ -30,6 +30,8 @@ export function transcodeBackoffMs(attempt: number): number {
 export class VideoTranscodeQueue {
   private readonly fifo: VideoTranscodeJob[] = [];
   private readonly dlq: VideoDeadLetter[] = [];
+  // jobId is the idempotency key (live-to-VOD enqueues vodJobKey(sessionId)).
+  private readonly enqueued = new Set<string>();
   private draining = false;
 
   constructor(private readonly maxRetries: number = VIDEO_MAX_RETRIES) {}
@@ -43,6 +45,8 @@ export class VideoTranscodeQueue {
   }
 
   enqueue(job: Omit<VideoTranscodeJob, 'attempts'>): void {
+    if (this.enqueued.has(job.jobId)) return;
+    this.enqueued.add(job.jobId);
     this.fifo.push({ ...job, attempts: 0 });
     void this.drain();
   }

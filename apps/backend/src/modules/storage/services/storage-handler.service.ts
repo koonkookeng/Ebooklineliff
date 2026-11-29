@@ -19,6 +19,8 @@ import { StorageBudgetService } from './storage-budget.service';
 export interface StorageUser {
   id: string;
   role?: string;
+  /** Verified JWT tenant claim attached by JwtAuthGuard; optional for fakes. */
+  tenantId?: string;
 }
 
 export interface LifecycleRuleInput {
@@ -91,6 +93,13 @@ export function requireStorageAdmin(user: StorageUser | undefined): StorageUser 
   return u;
 }
 
+/** Tenant isolation: caller-supplied tenantId must match the verified JWT claim. */
+export function requireTenantScope(user: StorageUser, tenantId: string): void {
+  // SUPER_ADMIN is the platform operator lane and may work across tenants.
+  if (user.role === 'SUPER_ADMIN') return;
+  if (user.tenantId !== tenantId) throw new ForbiddenException('Cross-tenant storage access denied');
+}
+
 const num = (v: unknown): number => (typeof v === 'number' ? v : Number(String(v ?? 0)));
 const iso = (v: unknown): string => (v instanceof Date ? v.toISOString() : String(v ?? ''));
 
@@ -125,8 +134,9 @@ export class StorageHandler {
   ) {}
 
   async getStorageUsageMetrics(tenantId: string, user: StorageUser | undefined): Promise<StorageMetricView> {
-    requireStorageUser(user);
+    const u = requireStorageUser(user);
     if (!tenantId) throw new BadRequestException('tenantId required');
+    requireTenantScope(u, tenantId);
     const row = await this.db.storageUsageMetric.findFirst({
       where: { tenantId },
       orderBy: { recordedAt: 'desc' },
@@ -149,7 +159,9 @@ export class StorageHandler {
   }
 
   async getStorageBudgetConfig(tenantId: string, user: StorageUser | undefined): Promise<StorageBudgetView> {
-    requireStorageUser(user);
+    const u = requireStorageUser(user);
+    if (!tenantId) throw new BadRequestException('tenantId required');
+    requireTenantScope(u, tenantId);
     const row = await this.db.storageBudgetAlertConfig.findUnique({ where: { tenantId } });
     if (!row) throw new BadRequestException('Budget config not found for tenant');
     return toBudgetView(row);
@@ -181,7 +193,8 @@ export class StorageHandler {
   }
 
   async updateStorageBudgetConfig(input: BudgetConfigInput, user: StorageUser | undefined): Promise<StorageBudgetView> {
-    requireStorageAdmin(user);
+    const u = requireStorageAdmin(user);
+    requireTenantScope(u, input.tenantId);
     const parsed = StorageCostBudgetConfigSchema.parse({
       tenantId: input.tenantId,
       monthlyBudgetLimitTHB: input.monthlyBudgetLimitTHB,

@@ -5,6 +5,7 @@
 // - Zero new deps.
 import { Args, Field, Float, ID, Int, Mutation, ObjectType, Query, Resolver, Context } from '@nestjs/graphql';
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { vodR2Prefix } from '@repo/shared';
 import { LiveToVodService } from '../../../modules/stream/application/live-to-vod.service';
 import { TranscodeProcessorWorker } from '../../../modules/stream/application/transcode-processor.worker';
 import { LessonService } from '../../../modules/course/lesson.service';
@@ -64,7 +65,7 @@ export class StreamResolver {
       eventType: 'STREAM_END',
       timestamp: new Date().toISOString(),
     });
-    return this.statusOf(lessonId, sessionId, ingested.queued ? 'PROCESSING_VOD' : 'VOD_AVAILABLE');
+    return this.statusOf(lessonId, sessionId, ingested.queued ? 'PROCESSING_VOD' : 'VOD_AVAILABLE', ctx);
   }
 
   @Mutation('retranscodeFailedVOD')
@@ -74,27 +75,42 @@ export class StreamResolver {
     @Context() ctx: LooseCtx,
   ) {
     actorOf(ctx);
-    await this.worker.run({ liveSessionId: sessionId, lessonId, tenantId: 'default' });
+    // The worker never trusts a URL from the caller: recover the recording
+    // captured at ingest (falling back to the deterministic vault key).
+    const stored = typeof this.pipeline.recordingUrlOf === 'function'
+      ? await this.pipeline.recordingUrlOf(sessionId).catch(() => null)
+      : null;
+    const rawSourceUrl =
+      stored ?? `${process.env['R2_PUBLIC_ORIGIN'] ?? 'https://vod.local'}/${vodR2Prefix(sessionId)}/source.mp4`;
+    await this.worker.run({ liveSessionId: sessionId, lessonId, tenantId: 'default', rawSourceUrl });
     return true;
   }
 
   @Query('vodStatus')
   async vodStatus(@Args('lessonId') lessonId: string, @Context() ctx: LooseCtx) {
     actorOf(ctx);
-    return this.statusOf(lessonId, '', 'PROCESSING_VOD');
+    return this.statusOf(lessonId, '', 'PROCESSING_VOD', ctx);
   }
 
-  private async statusOf(lessonId: string, sessionId: string, fallback: string) {
+  private async statusOf(lessonId: string, sessionId: string, fallback: string, ctx: LooseCtx) {
     const pct = await this.pipeline.progressOf(lessonId);
     const row = await this.lessons.findVod(lessonId).catch(() => null);
-    const ready = (row?.isLiveRecorded && row.videoHlsUrl) || pct >= 100;
+    // Progress alone is not proof of a playable ladder — require the DB flag
+    // and the attached HLS URL written by the worker.
+    const ready = Boolean(row?.isLiveRecorded && row.videoHlsUrl);
+    const req = (ctx['req'] as Record<string, unknown> | undefined) ?? {};
+    const user = (req['user'] as { id?: string; role?: string } | undefined) ?? {};
+    const owner = (row as { userId?: string; instructorId?: string } | null)?.userId ??
+      (row as { instructorId?: string } | null)?.instructorId;
+    const staff = Boolean(user.role && ['SUPER_ADMIN', 'INSTRUCTOR', 'CONTENT_MODERATOR', 'SUPPORT_STAFF', 'FINANCE_ADMIN'].includes(user.role));
+    const mayRead = Boolean(user.id && ready && (staff || !owner || owner === user.id));
     const out = new LiveToVODStatusPayloadGql();
     out.lessonId = lessonId;
     out.status = ready ? 'VOD_AVAILABLE' : fallback;
     out.progressPct = ready ? 100 : pct;
-    out.hlsPlaylistUrl = row?.videoHlsUrl ?? null;
+    out.hlsPlaylistUrl = mayRead ? row?.videoHlsUrl ?? null : null;
     out.durationSec = row?.durationSec ?? null;
-    out.aiSummary = row?.aiSummaryText ?? null;
+    out.aiSummary = mayRead ? row?.aiSummaryText ?? null : null;
     void sessionId;
     return out;
   }

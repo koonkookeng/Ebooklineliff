@@ -31,7 +31,11 @@ export interface AnalyticsWriterDbPort {
   videoWatchAnalytics: {
     findUnique(a: unknown): Promise<{ maxWatchedSec: number; watchedSec: number } | null>;
     upsert(a: unknown): Promise<unknown>;
+    update?(a: unknown): Promise<unknown>;
   };
+  /** Prisma raw/tx ports (absent on lightweight test doubles). */
+  $executeRaw?(strings: TemplateStringsArray, ...values: unknown[]): Promise<number>;
+  $transaction?<T>(fn: (tx: AnalyticsWriterDbPort) => Promise<T>): Promise<T>;
   contentHeatmapAggregate: {
     upsert(a: unknown): Promise<unknown>;
   };
@@ -108,42 +112,83 @@ export class AnalyticsAggregationService {
     currentTimestampSec: number;
     durationSec: number;
   }): Promise<void> {
-    const prev = await this.db.videoWatchAnalytics
-      .findUnique({ where: { userId_lessonId: { userId: e.userId, lessonId: e.lessonId } } })
-      .catch(() => null);
+    const where = { userId_lessonId: { userId: e.userId, lessonId: e.lessonId } };
+    const ts = Math.floor(e.currentTimestampSec);
+    const watchedDelta = Math.floor(e.watchedSec);
+
     // Server-authoritative product key (client only knows the course/lesson scope).
     const productId = await this.db.courseLesson
       ?.findUnique({ where: { id: e.lessonId }, include: { section: { include: { course: true } } } })
       .then((l) => l?.section.course.productId ?? e.productId)
       .catch(() => e.productId) ?? e.productId;
-    const prevMax = prev?.maxWatchedSec ?? 0;
-    const maxWatchedSec = Math.max(prevMax, Math.floor(e.currentTimestampSec));
+
+    // Atomic max: PostgreSQL evaluates GREATEST inside the upsert, so two
+    // concurrent drainers can never write a stale (lower) absolute max.
+    const maxWatchedSec = await this.atomicWatchUpsert(e, where, ts, watchedDelta);
+
     // Seek-back past the furthest point ⇒ viewer abandoned the resumed segment.
-    const dropoff = Math.floor(e.currentTimestampSec) < prevMax ? 1 : 0;
-    await this.db.videoWatchAnalytics.upsert({
-      where: { userId_lessonId: { userId: e.userId, lessonId: e.lessonId } },
-      update: {
-        watchedSec: { increment: Math.floor(e.watchedSec) },
-        maxWatchedSec,
-        lastPositionSec: Math.floor(e.currentTimestampSec),
-        completionRate: completionRate(maxWatchedSec, e.durationSec),
-      },
-      create: {
-        userId: e.userId,
-        lessonId: e.lessonId,
-        watchedSec: Math.floor(e.watchedSec),
-        maxWatchedSec,
-        lastPositionSec: Math.floor(e.currentTimestampSec),
-        completionRate: completionRate(maxWatchedSec, e.durationSec),
-      },
-    });
+    // Derived from the atomic result (no pre-read TOCTOU).
+    const dropoff = maxWatchedSec > ts ? 1 : 0;
     await heatmapUpsert(
       this.db,
       productId,
       'ELEARNING_COURSE',
       heatmapSegmentIndex(e.currentTimestampSec),
-      Math.floor(e.watchedSec),
+      watchedDelta,
       dropoff,
     ).catch(() => undefined);
+  }
+
+  /** Atomic upsert returning the post-write maxWatchedSec. */
+  private async atomicWatchUpsert(
+    e: { userId: string; lessonId: string; durationSec: number },
+    where: { userId_lessonId: { userId: string; lessonId: string } },
+    ts: number,
+    watchedDelta: number,
+  ): Promise<number> {
+    if (this.db.$transaction && this.db.$executeRaw) {
+      return this.db.$transaction!(async (tx) => {
+        if (!tx.$executeRaw) throw new Error('raw SQL unavailable on transaction client');
+        await tx.$executeRaw`
+          INSERT INTO "VideoWatchAnalytics"
+            ("id", "userId", "lessonId", "watchedSec", "maxWatchedSec", "lastPositionSec", "completionRate", "createdAt", "updatedAt")
+          VALUES
+            (gen_random_uuid()::text, ${e.userId}, ${e.lessonId}, ${watchedDelta}, GREATEST(0, ${ts}), ${ts}, 0.0, NOW(), NOW())
+          ON CONFLICT ("userId", "lessonId") DO UPDATE SET
+            "watchedSec" = "VideoWatchAnalytics"."watchedSec" + ${watchedDelta},
+            "maxWatchedSec" = GREATEST("VideoWatchAnalytics"."maxWatchedSec", GREATEST(0, ${ts})),
+            "lastPositionSec" = ${ts},
+            "updatedAt" = NOW()
+        `;
+        const row = await tx.videoWatchAnalytics.findUnique({ where });
+        const finalMax = row?.maxWatchedSec ?? 0;
+        if (tx.videoWatchAnalytics.update) {
+          await tx.videoWatchAnalytics.update({ where, data: { completionRate: completionRate(finalMax, e.durationSec) } });
+        }
+        return finalMax;
+      });
+    }
+    // Fallback for ports without raw support (test doubles): same GREATEST
+    // semantics, but without DB-level atomicity.
+    const prev = await this.db.videoWatchAnalytics.findUnique({ where }).catch(() => null);
+    const finalMax = Math.max(prev?.maxWatchedSec ?? 0, Math.max(0, ts));
+    await this.db.videoWatchAnalytics.upsert({
+      where,
+      update: {
+        watchedSec: { increment: watchedDelta },
+        maxWatchedSec: finalMax,
+        lastPositionSec: ts,
+        completionRate: completionRate(finalMax, e.durationSec),
+      },
+      create: {
+        userId: e.userId,
+        lessonId: e.lessonId,
+        watchedSec: watchedDelta,
+        maxWatchedSec: finalMax,
+        lastPositionSec: ts,
+        completionRate: completionRate(finalMax, e.durationSec),
+      },
+    });
+    return finalMax;
   }
 }

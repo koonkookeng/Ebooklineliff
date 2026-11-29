@@ -20,7 +20,7 @@ function verifyKycSignature(rawBody: string, signature: string | undefined): voi
   }
 }
 
-@Controller('api/webhooks/kyc')
+@Controller('webhooks/kyc')
 export class KycOcrCallbackController {
   constructor(
     private readonly risk: KycRiskService,

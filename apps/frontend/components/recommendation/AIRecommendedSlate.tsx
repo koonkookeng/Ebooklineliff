@@ -71,7 +71,14 @@ export function AIRecommendedSlate({ tenant = 'default', limit = 6 }: { tenant?:
   if (items.length === 0) return null;
 
   return (
-    <section className="w-full my-6 px-4" style={{ ['--rec-primary' as string]: 'var(--primary-color, #6366f1)' }}>
+    <section
+      className="w-full my-6 px-4"
+      style={{
+        ['--rec-primary' as string]: 'var(--primary-color, #6366f1)',
+        ['--rec-accent' as string]: 'var(--accent-color, #f59e0b)',
+        ['--rec-card-bg' as string]: 'var(--card-bg, #0f172a)',
+      }}
+    >
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">

@@ -11,6 +11,7 @@
 import { Resolver, Query, Mutation, Args, Int, Float, ID, ObjectType, Field, InputType, registerEnumType } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
+import { AdminRbacGuard, RequireAdminRoles } from '../../admin/user-management/guards/admin-rbac.guard';
 import { TenantProvisioningService } from '../services/tenant-provisioning.service';
 import { DomainVerificationService } from '../services/domain-verification.service';
 import { TenantQuotaEnforcerService } from '../services/tenant-quota-enforcer.service';
@@ -62,6 +63,9 @@ class CreateTenantInput {
   @Field(() => PackageTierGql) packageTier!: PackageTierGql;
   @Field() primaryContactEmail!: string;
   @Field(() => [String], { nullable: true }) customDomains?: string[];
+  @Field({ nullable: true }) contactPhone?: string;
+  @Field({ nullable: true }) logoUrl?: string;
+  @Field({ nullable: true }) primaryColor?: string;
 }
 
 @InputType()
@@ -220,7 +224,8 @@ function toSubscriptionPayload(s: SubscriptionRow): TenantSubscriptionPayload {
 }
 
 @Resolver()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, AdminRbacGuard)
+@RequireAdminRoles('SUPER_ADMIN')
 export class TenantOrchestrationResolver {
   constructor(
     private readonly provisioning: TenantProvisioningService,
@@ -315,8 +320,9 @@ export class TenantOrchestrationResolver {
     @Args('tenantId', { type: () => ID }) tenantId: string,
     @Args('domain') domain: string,
   ): Promise<DomainVerificationPayload> {
-    const result = await this.domainVerifier.getDomainStatus(tenantId, domain);
-    if (!result) throw new Error('Domain not found');
+    // Verify live DNS (not just read the cached row) so the query is a real
+    // verification intent and the row/cache reflect the current CNAME state.
+    const result = await this.domainVerifier.verifyCustomDomainDNS(tenantId, domain);
     return {
       id: result.id,
       domain: result.domain,
@@ -334,6 +340,9 @@ export class TenantOrchestrationResolver {
       packageTier: input.packageTier as unknown as Parameters<TenantProvisioningService['provisionTenantCompany']>[0]['packageTier'],
       primaryContactEmail: input.primaryContactEmail,
       customDomains: input.customDomains,
+      contactPhone: input.contactPhone,
+      logoUrl: input.logoUrl,
+      primaryColor: input.primaryColor,
     });
     return this.getTenantDetail(tenant.id);
   }

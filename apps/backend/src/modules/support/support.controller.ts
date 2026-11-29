@@ -23,7 +23,7 @@ import { CreateTicketUseCase } from './application/use-cases/create-ticket.use-c
 import { EscalateToAgentUseCase } from './application/use-cases/escalate-to-agent.use-case';
 import { ResolveTicketUseCase } from './application/use-cases/resolve-ticket.use-case';
 import { SupportChatGateway } from './infrastructure/websocket/support-chat.gateway';
-import { PrismaSupportRepository } from './repositories/support.repository';
+import { PrismaSupportRepository, type TicketRow } from './repositories/support.repository';
 import { RAGSearchService } from '../ai-bot/application/rag-search.service';
 import { SentimentAnalyzerService } from '../ai-bot/application/sentiment-analyzer.service';
 import { R2StorageService } from '../../infra/cloudflare/r2-storage.service';
@@ -45,8 +45,12 @@ function actorOf(req: LooseReq): { userId: string; role: string; tenantId: strin
   return { userId: user.id, role: user.role ?? 'MEMBER', tenantId: user.tenantId ?? 'default' };
 }
 
+function isAgent(role: string): boolean {
+  return role === 'ADMIN' || role === 'SUPPORT_STAFF' || role === 'SUPER_ADMIN';
+}
+
 function assertAgent(role: string): void {
-  if (role !== 'ADMIN' && role !== 'SUPPORT_STAFF' && role !== 'SUPER_ADMIN') {
+  if (!isAgent(role)) {
     throw new ForbiddenException('Agent role required');
   }
 }
@@ -63,6 +67,17 @@ export class SupportController {
     private readonly sentiment: SentimentAnalyzerService,
     private readonly r2: R2StorageService,
   ) {}
+
+  /** Ownership gate: only the ticket owner or agent/support staff may access by ID. */
+  private async assertTicketAccess(req: LooseReq, id: string): Promise<TicketRow> {
+    const { userId, role } = actorOf(req);
+    const ticket = await this.repo.findTicketById(id);
+    if (!ticket) throw new NotFoundException('Ticket not found');
+    if (ticket.userId !== userId && !isAgent(role)) {
+      throw new ForbiddenException('Ticket access denied');
+    }
+    return ticket;
+  }
 
   // ===== Tickets =====
   @Post('tickets')
@@ -89,30 +104,36 @@ export class SupportController {
 
   @Get('tickets/:id')
   @UseGuards(JwtAuthGuard, TenantGuard)
-  getTicket(@Param('id') id: string) {
-    return this.repo.findTicketById(id);
+  async getTicket(@Req() req: LooseReq, @Param('id') id: string) {
+    return this.assertTicketAccess(req, id);
   }
 
   // ===== Messages =====
   @Post('tickets/:id/messages')
   @UseGuards(JwtAuthGuard, TenantGuard)
-  addMessage(@Req() req: LooseReq, @Param('id') id: string, @Body() body: unknown) {
+  async addMessage(@Req() req: LooseReq, @Param('id') id: string, @Body() body: unknown) {
+    await this.assertTicketAccess(req, id);
     const { userId } = actorOf(req);
     const b = (body ?? {}) as { text?: string };
     if (!b.text) throw new BadRequestException('Missing message');
-    return this.repo.addMessage({ ticketId: id, senderType: 'USER', senderId: userId, messageText: redactPII(b.text) });
+    const text = redactPII(b.text);
+    const msg = await this.repo.addMessage({ ticketId: id, senderType: 'USER', senderId: userId, messageText: text });
+    await this.gateway.broadcast(id, 'user_message', { ticketId: id, senderId: userId, message: text });
+    return msg;
   }
 
   @Get('tickets/:id/messages')
   @UseGuards(JwtAuthGuard, TenantGuard)
-  messages(@Param('id') id: string, @Query('limit') limit?: string) {
+  async messages(@Req() req: LooseReq, @Param('id') id: string, @Query('limit') limit?: string) {
+    await this.assertTicketAccess(req, id);
     return this.repo.listMessages(id, limit ? Number(limit) : 50);
   }
 
   // SSE message stream for a ticket
   @Sse('tickets/:id/stream')
   @UseGuards(JwtAuthGuard, TenantGuard)
-  messageStream(@Param('id') id: string): Observable<{ data: unknown }> {
+  async messageStream(@Req() req: LooseReq, @Param('id') id: string): Promise<Observable<{ data: unknown }>> {
+    await this.assertTicketAccess(req, id);
     return new Observable((subscriber) => {
       const release = this.gateway.subscribe(id, {
         write: (chunk: string) => subscriber.next({ data: chunk }),
@@ -135,7 +156,7 @@ export class SupportController {
       const cats = await this.repo.findAllCategories().catch(() => []);
       const fallbackId = cats[0]?.id;
       if (fallbackId) {
-        await this.escalate
+        const ticket = await this.escalate
           .execute({
             userId,
             tenantId,
@@ -146,6 +167,20 @@ export class SupportController {
             sentiment: sent,
           })
           .catch(() => undefined);
+        if (ticket) {
+          await this.gateway.alertAgents(tenantId, {
+            id: ticket.ticketId,
+            ticketNo: ticket.ticketNo,
+            subject: `Auto Escalation: ${clean.substring(0, 50)}...`,
+            priority: ticket.priority,
+          });
+          await this.gateway.broadcast(ticket.ticketId, 'bot_escalated', {
+            ticketId: ticket.ticketId,
+            ticketNo: ticket.ticketNo,
+            priority: ticket.priority,
+            message: 'กำลังเชื่อมต่อกับเจ้าหน้าที่...',
+          });
+        }
       }
     }
     return result;
@@ -156,12 +191,10 @@ export class SupportController {
   @UseGuards(JwtAuthGuard, TenantGuard)
   async escalateTicket(@Req() req: LooseReq, @Param('id') id: string, @Body() body: unknown) {
     const { userId, tenantId } = actorOf(req);
+    const ticket = await this.assertTicketAccess(req, id);
     const b = (body ?? {}) as { reason?: string };
-    const ticket = await this.repo.findTicketById(id);
-    if (!ticket) throw new NotFoundException('Ticket not found');
-    await this.repo.updateTicketStatus(id, 'IN_PROGRESS');
-    await this.repo.addMessage({
-      ticketId: id,
+    // Status + escalation message commit atomically — no partial state.
+    await this.repo.updateStatusAndAddMessage(id, 'IN_PROGRESS', {
       senderType: 'USER',
       senderId: userId,
       messageText: redactPII(b.reason ?? 'Requested human agent'),
@@ -181,21 +214,27 @@ export class SupportController {
 
   @Post('tickets/:id/resolve')
   @UseGuards(JwtAuthGuard, TenantGuard)
-  resolveTicket(@Req() req: LooseReq, @Param('id') id: string, @Body() body: unknown) {
+  async resolveTicket(@Req() req: LooseReq, @Param('id') id: string, @Body() body: unknown) {
     const { userId, role } = actorOf(req);
     assertAgent(role);
     const b = (body ?? {}) as { note?: string };
-    return this.resolve.execute({ ticketId: id, agentId: userId, resolutionNote: redactPII(b.note ?? 'Resolved by agent') });
+    const note = redactPII(b.note ?? 'Resolved by agent');
+    const result = await this.resolve.execute({ ticketId: id, agentId: userId, resolutionNote: note });
+    // Agent reply reaches the ticket's SSE subscribers too.
+    await this.gateway.broadcast(id, 'agent_message', { ticketId: id, agentId: userId, message: note });
+    return result;
   }
 
   // ===== Attachments (Task 5: R2 zero-egress vault, direct-upload presigned PUT) =====
   @Post('tickets/:id/messages/:messageId/attachments')
   @UseGuards(JwtAuthGuard, TenantGuard)
   async attachFile(
+    @Req() req: LooseReq,
     @Param('id') id: string,
     @Param('messageId') messageId: string,
     @Body() body: unknown,
   ) {
+    await this.assertTicketAccess(req, id);
     const b = (body ?? {}) as { fileType?: string; fileSize?: number };
     const allowed = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
     if (!b.fileType || !allowed.includes(b.fileType)) throw new BadRequestException('Unsupported file type');

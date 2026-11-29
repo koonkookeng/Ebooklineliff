@@ -207,8 +207,11 @@ async function main(): Promise<void> {
   assert.ok(blocked.includes('security:block:3.3.3.3'), 'attacker throttled 24h');
   await assert.rejects(guard.canActivate(httpCtx({ headers: {}, params: {}, url: '/chunk' })), ForbiddenException);
   const downGuard = new DrmEntitlementGuard({ async getEntitlementFlag() { throw new Error('down'); } });
-  assert.equal(await downGuard.canActivate(httpCtx({ user: { id: 'u1' }, headers: {}, params: { productId: 'p1' } })), true);
-  ok('5. DRM entitlement gate (grant / 403+audit+throttle / fail-open)');
+  await assert.rejects(
+    downGuard.canActivate(httpCtx({ user: { id: 'u1' }, headers: {}, params: { productId: 'p1' } })),
+    ForbiddenException,
+  );
+  ok('5. DRM entitlement gate (grant / 403+audit+throttle / fail-closed on edge outage)');
 }
 // ---------- 6. WAF tripwires (A03) ----------
 {

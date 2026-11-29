@@ -6,7 +6,7 @@
 // - Zero new deps.
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { CohortMatrix, KpiCards, RevenueBreakdown } from '@/components/analytics/ExecutiveBiDashboard';
 import { executiveBiApi, type BiRange, type BiUiState, type CohortRowView, type ExecutiveKpiView, type RevenueBreakdownView } from '@/lib/analytics/executive-bi-client';
@@ -38,19 +38,32 @@ function AnalyticsInner() {
   const [cohort, setCohort] = useState<CohortRowView[]>([]);
   const [breakdown, setBreakdown] = useState<RevenueBreakdownView>(EMPTY_BREAKDOWN);
   const [error, setError] = useState<string | null>(null);
+  // Stale-response guard: only the newest in-flight request may commit state.
+  const requestIdRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const load = useCallback(async (nextRange?: BiRange) => {
     const r = nextRange ?? range;
+    const requestId = ++requestIdRef.current;
     setState((s) => (s === 'DASHBOARD_INIT' ? s : 'LOADING'));
     setError(null);
     try {
       const api = executiveBiApi(tenant);
       const [summary, matrix, split] = await Promise.all([api.summary(r), api.cohort(6), api.breakdown(r)]);
+      if (!mountedRef.current || requestId !== requestIdRef.current) return;
       setKpi(summary);
       setCohort(matrix);
       setBreakdown(split);
       setState('SUCCESS');
     } catch (e) {
+      if (!mountedRef.current || requestId !== requestIdRef.current) return;
       setError(e instanceof Error ? e.message : 'โหลด BI ไม่สำเร็จ');
       setState('ERROR');
     }
@@ -61,8 +74,7 @@ function AnalyticsInner() {
   }, [load]);
 
   function switchRange(next: BiRange) {
-    setRange(next);
-    void load(next);
+    setRange(next); // the [load] effect owns the refetch for the new range
   }
 
   if (state === 'DASHBOARD_INIT') return <p>กำลังโหลด Executive BI…</p>;

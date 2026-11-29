@@ -24,11 +24,15 @@ export function usePiiUnmask(targetUserId: string, fieldType: string): {
   const [timeLeft, setTimeLeft] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
+    mountedRef.current = true;
     setUiState('IDLE');
     return () => {
+      mountedRef.current = false;
       if (timerRef.current) clearInterval(timerRef.current);
+      timerRef.current = null;
     };
   }, []);
 
@@ -46,6 +50,8 @@ export function usePiiUnmask(targetUserId: string, fieldType: string): {
       try {
         const result = await requestUnmask({ targetUserId, fieldType, reason });
         if (!result) throw new Error('unmask denied');
+        // Avoid setState/timer creation after the consumer has unmounted.
+        if (!mountedRef.current) return false;
         setPlainText(result.plainText);
         setTimeLeft(result.expiresInSec || 30);
         setUiState('SUCCESS');
@@ -63,6 +69,7 @@ export function usePiiUnmask(targetUserId: string, fieldType: string): {
         }, 1000);
         return true;
       } catch {
+        if (!mountedRef.current) return false;
         setNotice('ไม่มีสิทธิ์เข้าถึงข้อมูลส่วนบุคคลนี้');
         setUiState('ERROR');
         return false;

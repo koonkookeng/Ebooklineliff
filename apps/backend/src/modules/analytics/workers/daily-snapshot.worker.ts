@@ -60,8 +60,8 @@ export class DailySnapshotWorker {
         select: { netAmount: true },
         take: READ_TAKE,
       }).catch(() => []),
-      this.db.user.findMany({ where: { createdAt: { gte: start, lt: end } }, select: { id: true }, take: READ_TAKE }).catch(() => []),
-      this.db.user.count({}).catch(() => 0),
+      this.db.user.findMany({ where: { tenantId, createdAt: { gte: start, lt: end } }, select: { id: true }, take: READ_TAKE }).catch(() => []),
+      this.db.user.count({ where: { role: 'MEMBER', tenantId } }).catch(() => 0),
       this.db.marketingCampaign.findMany({ where: { tenantId }, select: { totalAdSpend: true } }).catch(() => []),
       this.db.ebookReadingProgress.findMany({ where: { updatedAt: { gte: start, lt: end } }, select: { userId: true }, take: READ_TAKE }).catch(() => []),
       this.db.courseLearningProgress.findMany({ where: { updatedAt: { gte: start, lt: end } }, select: { userId: true }, take: READ_TAKE }).catch(() => []),
@@ -72,7 +72,7 @@ export class DailySnapshotWorker {
     const activeIds = new Set<string>();
     for (const r of [...(reads as Array<{ userId: string }>), ...(watches as Array<{ userId: string }>)]) activeIds.add(r.userId);
     const oldMembers = (await this.db.user.findMany({
-      where: { role: 'MEMBER', createdAt: { lt: cutoff } }, select: { id: true }, take: READ_TAKE,
+      where: { role: 'MEMBER', tenantId, createdAt: { lt: cutoff } }, select: { id: true }, take: READ_TAKE,
     }).catch(() => [])) as Array<{ id: string }>;
     let churned = 0;
     for (const m of oldMembers) {

@@ -8,7 +8,7 @@
 //   precedent). JwtAuthGuard + AdminRbacGuard via @UseGuards.
 // - Zero new deps.
 import { Resolver, Query, Mutation, Args, Int, Float, ID, ObjectType, Field, InputType, registerEnumType } from '@nestjs/graphql';
-import { UseGuards, SetMetadata, createParamDecorator, ExecutionContext } from '@nestjs/common';
+import { UseGuards, SetMetadata, createParamDecorator, ExecutionContext, BadRequestException } from '@nestjs/common';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { JwtAuthGuard } from '../../../../guards/jwt-auth.guard';
 import { AdminRbacGuard, ADMIN_ROLES_KEY } from '../guards/admin-rbac.guard';
@@ -62,8 +62,16 @@ export const RequireGqlAdminRoles = (...roles: string[]) => SetMetadata(ADMIN_RO
 
 export const GqlAdmin = createParamDecorator((_: unknown, ctx: ExecutionContext) => {
   const gql = GqlExecutionContext.create(ctx);
-  const req = gql.getContext()?.req as { user?: { id?: string; sub?: string }; ip?: string } | undefined;
-  return { adminId: req?.user?.id ?? req?.user?.sub ?? '', ip: req?.ip ?? 'unknown' };
+  const req = gql.getContext()?.req as {
+    user?: { id?: string; sub?: string; role?: string; tenantId?: string };
+    ip?: string;
+  } | undefined;
+  return {
+    adminId: req?.user?.id ?? req?.user?.sub ?? '',
+    ip: req?.ip ?? 'unknown',
+    role: req?.user?.role,
+    tenantId: req?.user?.tenantId,
+  };
 });
 
 @InputType()
@@ -169,10 +177,17 @@ export class AdminUserResolver {
   ) {}
 
   @Query(() => AdminUserTableResponse)
-  async adminGetUsersAndMerchants(@Args('filter', { nullable: true }) filter?: AdminUserFilterInput) {
+  async adminGetUsersAndMerchants(
+    @GqlAdmin() admin: { adminId: string; ip: string; role?: string; tenantId?: string },
+    @Args('filter', { nullable: true }) filter?: AdminUserFilterInput,
+  ) {
+    // TenantAdmin roles never get to choose their scope via GraphQL input.
+    const isGlobal = admin.role === 'SUPER_ADMIN' || admin.role === 'FINANCE_ADMIN';
+    const tenantId = isGlobal ? filter?.tenantId : admin.tenantId;
+    if (!isGlobal && !tenantId) throw new BadRequestException('Missing tenant scope');
     const result = await this.queries.listUsersAndMerchants({
       searchKeyword: filter?.searchKeyword,
-      tenantId: filter?.tenantId,
+      tenantId,
       role: filter?.roles as string[] | undefined,
       kycStatus: filter?.kycStatuses as string[] | undefined,
       minWalletBalance: filter?.minWalletBalance,

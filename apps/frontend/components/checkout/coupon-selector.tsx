@@ -22,6 +22,7 @@ export function CouponSelector(props: {
   const { eligible, busy, error, applied, cartItems = [], shippingFee = 0, onValidate, onClaim, onApplyDiscount } = props;
   const [code, setCode] = useState('');
   const [claimed, setClaimed] = useState<Set<string>>(new Set());
+  const [claimError, setClaimError] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -31,7 +32,13 @@ export function CouponSelector(props: {
   }
 
   async function collect(couponCode: string) {
-    await onClaim(couponCode).catch(() => undefined);
+    setClaimError(null);
+    try {
+      await onClaim(couponCode);
+    } catch (e) {
+      setClaimError(e instanceof Error ? e.message : 'เก็บโค้ดไม่สำเร็จ');
+      return;
+    }
     setClaimed((s) => new Set(s).add(couponCode));
   }
 
@@ -51,7 +58,7 @@ export function CouponSelector(props: {
           {busy ? 'กำลังตรวจ…' : 'ใช้โค้ด'}
         </button>
       </form>
-      {error && <p role="alert">{error}</p>}
+      {(error ?? claimError) && <p role="alert">{error ?? claimError}</p>}
       {applied && (
         <p role="status" data-testid="coupon-applied">
           ประหยัด {applied.totalDiscountAmount.toLocaleString()} บาท · ยอดสุทธิ {applied.netAmount.toLocaleString()} บาท

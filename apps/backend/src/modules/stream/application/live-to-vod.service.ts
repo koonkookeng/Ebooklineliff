@@ -56,6 +56,11 @@ export class LiveToVodService {
       return { received: true, queued: false, jobId: job.id };
     }
     const key = vodJobKey(event.sessionId);
+    // Persist the source URL against the session so a later retranscode can
+    // recover it without trusting a client-supplied URL.
+    if (event.recordingUrl) {
+      await this.events.set(key, event.recordingUrl, 'EX', 86400).catch(() => undefined);
+    }
     const payload = { liveSessionId: event.sessionId, lessonId: event.lessonId, tenantId: event.tenantId, rawSourceUrl: event.recordingUrl };
     this.queue.enqueue({
       jobId: key,
@@ -78,5 +83,11 @@ export class LiveToVodService {
   async progressOf(lessonId: string): Promise<number> {
     const raw = await this.events.get(vodProgressKey(lessonId)).catch(() => null);
     return raw === null ? 0 : Number(raw) || 0;
+  }
+
+  /** Stored recording URL for a session (captured at ingest, never client input). */
+  async recordingUrlOf(sessionId: string): Promise<string | undefined> {
+    const raw = await this.events.get(vodJobKey(sessionId)).catch(() => null);
+    return raw ?? undefined;
   }
 }

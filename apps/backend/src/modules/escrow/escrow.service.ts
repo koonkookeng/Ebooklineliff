@@ -29,6 +29,7 @@ type PrismaAny = {
     findMany(a: unknown): Promise<unknown[]>;
     create(a: unknown): Promise<unknown>;
     update(a: unknown): Promise<unknown>;
+    updateMany(a: unknown): Promise<{ count: number }>;
   };
 };
 
@@ -64,17 +65,37 @@ export class EscrowService {
       return { id: existing.id, orderId, status: existing.status, holdingUntil: new Date(existing.holdingUntil).toISOString(), existed: true };
     }
     const fee = Math.max(0, args.platformFee ?? 0);
-    const row = (await this.db.escrowAccount.create({
-      data: {
-        orderId,
-        sellerId: args.sellerId,
-        grossAmount: args.grossAmount,
-        platformFee: fee,
-        netSellerPay: Math.max(0, args.grossAmount - fee),
-        holdingUntil: escrowHoldingUntil(Date.now()),
-        status: 'HELD',
-      },
-    })) as { id: string; holdingUntil: Date };
+    let row: { id: string; holdingUntil: Date };
+    try {
+      row = (await this.db.escrowAccount.create({
+        data: {
+          orderId,
+          sellerId: args.sellerId,
+          grossAmount: args.grossAmount,
+          platformFee: fee,
+          netSellerPay: Math.max(0, args.grossAmount - fee),
+          holdingUntil: escrowHoldingUntil(Date.now()),
+          status: 'HELD',
+        },
+      })) as { id: string; holdingUntil: Date };
+    } catch (err) {
+      // orderId is @unique — a concurrent checkout lane may have won.
+      if ((err as { code?: unknown })?.code === 'P2002') {
+        const winner = (await this.db.escrowAccount.findFirst({ where: { orderId } }).catch(() => null)) as {
+          id: string; status: string; holdingUntil: Date;
+        } | null;
+        if (winner) {
+          return {
+            id: winner.id,
+            orderId,
+            status: winner.status,
+            holdingUntil: new Date(winner.holdingUntil).toISOString(),
+            existed: true,
+          };
+        }
+      }
+      throw err;
+    }
     await this.publish('escrow.held', { escrowId: row.id, orderId, sellerId: args.sellerId, grossAmount: args.grossAmount });
     return { id: row.id, orderId, status: 'HELD', holdingUntil: new Date(row.holdingUntil).toISOString(), existed: false };
   }
@@ -90,10 +111,23 @@ export class EscrowService {
     let failed = 0;
     for (const row of due) {
       try {
-        await this.db.escrowAccount.update({
-          where: { id: row.id },
-          data: { status: 'RELEASED_TO_SELLER', releasedAt: new Date(nowMs) },
-        });
+        const where = { id: row.id, status: 'HELD', holdingUntil: { lte: new Date(nowMs) } };
+        const data = { status: 'RELEASED_TO_SELLER', releasedAt: new Date(nowMs) };
+        const acct = this.db.escrowAccount as unknown as {
+          updateMany?: (a: unknown) => Promise<{ count: number }>;
+          update: (a: unknown) => Promise<unknown>;
+        };
+        // A dispute freeze (DISPUTED_HOLD) must not be overridden by the sweep.
+        if (typeof acct.updateMany === 'function') {
+          const claimed = await acct.updateMany({ where, data });
+          if (claimed.count !== 1) continue;
+        } else {
+          // Older/test doubles without updateMany: re-check status before the
+          // write to preserve the freeze guard as far as the port allows.
+          const current = await this.db.escrowAccount.findFirst({ where: { id: row.id } }).catch(() => null) as { status?: string } | null;
+          if (current && current.status !== 'HELD') continue;
+          await acct.update({ where: { id: row.id }, data });
+        }
         released++;
         await this.publish('escrow.released', { escrowId: row.id, orderId: row.orderId, sellerId: row.sellerId });
       } catch {

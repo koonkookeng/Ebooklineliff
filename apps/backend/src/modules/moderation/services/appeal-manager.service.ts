@@ -26,7 +26,7 @@ type PrismaAny = {
 };
 
 type TxAny = {
-  creatorAppeal: { upsert(a: unknown): Promise<unknown>; update(a: unknown): Promise<unknown> };
+  creatorAppeal: { upsert(a: unknown): Promise<unknown>; update(a: unknown): Promise<unknown>; updateMany(a: unknown): Promise<{ count: number }> };
   contentModerationLog: { create(a: unknown): Promise<unknown> };
   product: { update(a: unknown): Promise<unknown> };
 };
@@ -107,15 +107,18 @@ export class AppealManagerService {
 
     await this.db.$transaction(async (txu: unknown) => {
       const tx = txu as unknown as TxAny;
-      await tx.creatorAppeal.update({
-        where: { id: appeal.id },
+      // TOCTOU guard: atomically claim only a still-PENDING appeal. A racing
+      // decision makes count 0, so we abort before any ledger/product writes.
+      const claimed = (await tx.creatorAppeal.updateMany({
+        where: { id: appeal.id, status: 'PENDING' },
         data: {
           status: input.approve ? 'APPROVED' : 'REJECTED',
           reviewedBy: admin.id,
           adminNotes: input.adminNotes,
           reviewedAt: new Date(),
         },
-      });
+      })) as { count: number };
+      if (claimed.count !== 1) throw new ForbiddenException(`Appeal already decided: ${appeal.id}`);
       await tx.contentModerationLog.create({
         data: {
           productId: input.productId,

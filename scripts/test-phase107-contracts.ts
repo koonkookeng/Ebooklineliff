@@ -145,7 +145,7 @@ function fakeHandler(data: unknown): never {
 
 async function sectionInterceptor(): Promise<void> {
   const crypto = new FieldEncryptionService(SECRET, SALT, PEPPER);
-  const interceptor = new PiiMaskingInterceptor(crypto);
+  const interceptor = new PiiMaskingInterceptor(crypto, { verifyIdToken: async () => ({ sub: UUID_B }) } as never);
   const order = {
     id: 'order-1', userId: 'customer-999', phone: '0812345678',
     bankAccount: '1234567890', idCardNumber: '1101700200123', total: 1500,
@@ -251,7 +251,7 @@ async function sectionService(): Promise<void> {
   // upsert is atomic ($transaction) and stores envelopes + blind hashes only.
   {
     const spy = { upserts: [] as unknown[], audits: [] as unknown[], policy: null as never };
-    const svc = new PiiService(fakePrisma(null, spy), fakeRedis() as never, crypto);
+    const svc = new PiiService(fakePrisma(null, spy), fakeRedis() as never, crypto, { verifyIdToken: async () => ({ sub: UUID_B }) } as never);
     await svc.upsertUserPii(UUID_B, { phone: '0812345678', bankAccount: '1234567890', idCard: '1101700200123' });
     const arg = spy.upserts[0] as { create: Record<string, unknown> };
     assert.ok(arg.create['encryptedPhone'] && arg.create['phoneHash'], 'envelopes + blind hashes');
@@ -264,19 +264,19 @@ async function sectionService(): Promise<void> {
   // Blind-index lookup without decryption.
   {
     const spy = { upserts: [] as unknown[], audits: [] as unknown[], policy: null as never };
-    const svc = new PiiService(fakePrisma({ userId: UUID_B }, spy), fakeRedis() as never, crypto);
+    const svc = new PiiService(fakePrisma({ userId: UUID_B }, spy), fakeRedis() as never, crypto, { verifyIdToken: async () => ({ sub: UUID_B }) } as never);
     assert.equal(await svc.findUserIdByPhone('0812345678'), UUID_B);
-    const svcMiss = new PiiService(fakePrisma(null, spy), fakeRedis() as never, crypto);
+    const svcMiss = new PiiService(fakePrisma(null, spy), fakeRedis() as never, crypto, { verifyIdToken: async () => ({ sub: UUID_B }) } as never);
     assert.equal(await svcMiss.findUserIdByPhone('0899999999'), null);
   }
   // SUPPORT_STAFF happy path: plaintext + 30s TTL + metadata-only audit + stream event.
   {
     const spy = { upserts: [] as unknown[], audits: [] as unknown[], policy: null as never };
     const redis = fakeRedis();
-    const svc = new PiiService(fakePrisma(vaultRow(crypto), spy), redis as never, crypto);
+    const svc = new PiiService(fakePrisma(vaultRow(crypto), spy), redis as never, crypto, { verifyIdToken: async () => ({ sub: UUID_B }) } as never);
     const r = await svc.requestUnmask({
       actorUserId: UUID, actorRole: 'SUPPORT_STAFF', tenantId: 'acme', targetUserId: UUID_B,
-      fieldType: 'PHONE_NUMBER', reason: 'Support verification', ipAddress: '203.0.113.195', userAgent: 'liff',
+      fieldType: 'PHONE_NUMBER', reason: 'Support verification', liffAccessToken: 'valid-liff-token', ipAddress: '203.0.113.195', userAgent: 'liff',
     });
     assert.equal(r.plainText, '0812345678');
     assert.equal(r.expiresInSec, 30);
@@ -294,10 +294,10 @@ async function sectionService(): Promise<void> {
   {
     const spy = { upserts: [] as unknown[], audits: [] as unknown[], policy: null as never };
     const redis = fakeRedis();
-    const svc = new PiiService(fakePrisma(vaultRow(crypto), spy), redis as never, crypto);
+    const svc = new PiiService(fakePrisma(vaultRow(crypto), spy), redis as never, crypto, { verifyIdToken: async () => ({ sub: UUID_B }) } as never);
     const r = await svc.requestUnmask({
       actorUserId: UUID_B, actorRole: 'MEMBER', tenantId: 'acme', targetUserId: UUID_B,
-      fieldType: 'BANK_ACCOUNT', reason: 'Check my payout account', ipAddress: '1.1.1.1', userAgent: 'liff',
+      fieldType: 'BANK_ACCOUNT', reason: 'Check my payout account', liffAccessToken: 'valid-liff-token', ipAddress: '1.1.1.1', userAgent: 'liff',
     });
     assert.equal(r.plainText, '1234567890');
     assert.equal(redis.counts.size, 0);
@@ -305,45 +305,45 @@ async function sectionService(): Promise<void> {
   // FULFILLMENT_OPERATOR denied by default matrix; short reason rejected; quota enforced.
   {
     const spy = { upserts: [] as unknown[], audits: [] as unknown[], policy: null as never };
-    const svc = new PiiService(fakePrisma(vaultRow(crypto), spy), fakeRedis() as never, crypto);
+    const svc = new PiiService(fakePrisma(vaultRow(crypto), spy), fakeRedis() as never, crypto, { verifyIdToken: async () => ({ sub: UUID_B }) } as never);
     await assert.rejects(
       svc.requestUnmask({
         actorUserId: UUID, actorRole: 'FULFILLMENT_OPERATOR', tenantId: 'acme', targetUserId: UUID_B,
-        fieldType: 'PHONE_NUMBER', reason: 'Support verification', ipAddress: 'x', userAgent: 'x',
+        fieldType: 'PHONE_NUMBER', reason: 'Support verification', liffAccessToken: 'valid-liff-token', ipAddress: 'x', userAgent: 'x',
       }),
       /ไม่มีสิทธิ์/,
     );
     await assert.rejects(
       svc.requestUnmask({
         actorUserId: UUID, actorRole: 'SUPPORT_STAFF', tenantId: 'acme', targetUserId: UUID_B,
-        fieldType: 'PHONE_NUMBER', reason: 'abc', ipAddress: 'x', userAgent: 'x',
+        fieldType: 'PHONE_NUMBER', reason: 'abc', liffAccessToken: 'valid-liff-token', ipAddress: 'x', userAgent: 'x',
       }),
       /Invalid unmask request/,
     );
-    const capped = new PiiService(fakePrisma(vaultRow(crypto), spy), fakeRedis({ count: 50 }) as never, crypto);
+    const capped = new PiiService(fakePrisma(vaultRow(crypto), spy), fakeRedis({ count: 50 }) as never, crypto, { verifyIdToken: async () => ({ sub: UUID_B }) } as never);
     await assert.rejects(
       capped.requestUnmask({
         actorUserId: UUID, actorRole: 'SUPPORT_STAFF', tenantId: 'acme', targetUserId: UUID_B,
-        fieldType: 'PHONE_NUMBER', reason: 'Support verification', ipAddress: 'x', userAgent: 'x',
+        fieldType: 'PHONE_NUMBER', reason: 'Support verification', liffAccessToken: 'valid-liff-token', ipAddress: 'x', userAgent: 'x',
       }),
       /quota/,
     );
     // Explicit policy row overrides the default matrix.
     const openSpy = { upserts: [] as unknown[], audits: [] as unknown[], policy: { canUnmask: true, maxUnmasksPerDay: 5 } as never };
-    const open = new PiiService(fakePrisma(vaultRow(crypto), openSpy), fakeRedis() as never, crypto);
+    const open = new PiiService(fakePrisma(vaultRow(crypto), openSpy), fakeRedis() as never, crypto, { verifyIdToken: async () => ({ sub: UUID_B }) } as never);
     const r = await open.requestUnmask({
       actorUserId: UUID, actorRole: 'FULFILLMENT_OPERATOR', tenantId: 'acme', targetUserId: UUID_B,
-      fieldType: 'PHONE_NUMBER', reason: 'Support verification', ipAddress: 'x', userAgent: 'x',
+      fieldType: 'PHONE_NUMBER', reason: 'Support verification', liffAccessToken: 'valid-liff-token', ipAddress: 'x', userAgent: 'x',
     });
     assert.equal(r.plainText, '0812345678');
   }
   // Redis outage: DB audit still lands, plaintext still returned (stream fail-open).
   {
     const spy = { upserts: [] as unknown[], audits: [] as unknown[], policy: null as never };
-    const svc = new PiiService(fakePrisma(vaultRow(crypto), spy), fakeRedis({ failStream: true }) as never, crypto);
+    const svc = new PiiService(fakePrisma(vaultRow(crypto), spy), fakeRedis({ failStream: true }) as never, crypto, { verifyIdToken: async () => ({ sub: UUID_B }) } as never);
     const r = await svc.requestUnmask({
       actorUserId: UUID, actorRole: 'SUPPORT_STAFF', tenantId: 'acme', targetUserId: UUID_B,
-      fieldType: 'PHONE_NUMBER', reason: 'Support verification', ipAddress: 'x', userAgent: 'x',
+      fieldType: 'PHONE_NUMBER', reason: 'Support verification', liffAccessToken: 'valid-liff-token', ipAddress: 'x', userAgent: 'x',
     });
     assert.equal(r.plainText, '0812345678');
     assert.equal(spy.audits.length, 1);
@@ -351,27 +351,27 @@ async function sectionService(): Promise<void> {
   // Missing vault / missing field / non-vault field type.
   {
     const spy = { upserts: [] as unknown[], audits: [] as unknown[], policy: null as never };
-    const svc = new PiiService(fakePrisma(null, spy), fakeRedis() as never, crypto);
+    const svc = new PiiService(fakePrisma(null, spy), fakeRedis() as never, crypto, { verifyIdToken: async () => ({ sub: UUID_B }) } as never);
     await assert.rejects(
       svc.requestUnmask({
         actorUserId: UUID, actorRole: 'SUPPORT_STAFF', tenantId: 'acme', targetUserId: UUID_B,
-        fieldType: 'PHONE_NUMBER', reason: 'Support verification', ipAddress: 'x', userAgent: 'x',
+        fieldType: 'PHONE_NUMBER', reason: 'Support verification', liffAccessToken: 'valid-liff-token', ipAddress: 'x', userAgent: 'x',
       }),
       /vault not found/,
     );
-    const thin = new PiiService(fakePrisma({ userId: UUID_B }, spy), fakeRedis() as never, crypto);
+    const thin = new PiiService(fakePrisma({ userId: UUID_B }, spy), fakeRedis() as never, crypto, { verifyIdToken: async () => ({ sub: UUID_B }) } as never);
     await assert.rejects(
       thin.requestUnmask({
         actorUserId: UUID, actorRole: 'SUPPORT_STAFF', tenantId: 'acme', targetUserId: UUID_B,
-        fieldType: 'PHONE_NUMBER', reason: 'Support verification', ipAddress: 'x', userAgent: 'x',
+        fieldType: 'PHONE_NUMBER', reason: 'Support verification', liffAccessToken: 'valid-liff-token', ipAddress: 'x', userAgent: 'x',
       }),
       /not stored/,
     );
-    const svc2 = new PiiService(fakePrisma(vaultRow(crypto), spy), fakeRedis() as never, crypto);
+    const svc2 = new PiiService(fakePrisma(vaultRow(crypto), spy), fakeRedis() as never, crypto, { verifyIdToken: async () => ({ sub: UUID_B }) } as never);
     await assert.rejects(
       svc2.requestUnmask({
         actorUserId: UUID, actorRole: 'SUPPORT_STAFF', tenantId: 'acme', targetUserId: UUID_B,
-        fieldType: 'EMAIL_ADDRESS', reason: 'Support verification', ipAddress: 'x', userAgent: 'x',
+        fieldType: 'EMAIL_ADDRESS', reason: 'Support verification', liffAccessToken: 'valid-liff-token', ipAddress: 'x', userAgent: 'x',
       }),
       /not stored in the PII vault/,
     );

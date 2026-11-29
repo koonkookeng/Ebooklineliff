@@ -33,30 +33,47 @@ export class ConvertLiveToVodUseCase {
 
     const storagePathR2 = this.vod.masterKey(session.id);
     const hlsMasterUrl = this.vod.masterUrl(session.id);
-    // Idempotent retry: STREAM_ENDED webhooks redeliver — return the
-    // existing VOD row instead of faulting on the @unique sessionId.
-    const existing = await this.repo.findVodBySession(session.id).catch(() => null);
-    if (existing) {
-      if (args.lessonId) await this.repo.attachVodToLesson(args.lessonId, existing.hlsMasterUrl);
-      return { vodId: existing.id, hlsMasterUrl: existing.hlsMasterUrl, storagePathR2: existing.storagePathR2 };
-    }
-    await this.vod.archiveManifest(
-      session.id,
-      `#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:4\n#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-ENDLIST\n`,
-    );
-    const row = await this.repo.createVodRecord({
+    const manifest = `#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:4\n#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-ENDLIST\n`;
+    const data = {
       sessionId: session.id,
       storagePathR2,
       hlsMasterUrl,
       durationSec: args.durationSec ?? 0,
       fileSizeBytes: BigInt(args.fileSizeBytes ?? 0),
-    });
+    };
+    // Prefer an atomic DB upsert keyed on the unique sessionId. Repositories
+    // that only expose create() fall back to create + unique-conflict read.
+    const atomicRepo = this.repo as LiveRepository & {
+      upsertVodRecord?: (d: typeof data) => Promise<{ id: string; hlsMasterUrl: string; storagePathR2: string }>;
+    };
+    let row: { id: string; hlsMasterUrl: string; storagePathR2: string };
+    if (typeof atomicRepo.upsertVodRecord === 'function') {
+      await this.vod.archiveManifest(session.id, manifest);
+      row = await atomicRepo.upsertVodRecord(data);
+    } else {
+      const existing = await this.repo.findVodBySession(session.id).catch(() => null);
+      if (existing) {
+        if (args.lessonId) await this.repo.attachVodToLesson(args.lessonId, existing.hlsMasterUrl);
+        return { vodId: existing.id, hlsMasterUrl: existing.hlsMasterUrl, storagePathR2: existing.storagePathR2 };
+      }
+      await this.vod.archiveManifest(session.id, manifest);
+      try {
+        const created = await this.repo.createVodRecord(data);
+        row = { ...created, hlsMasterUrl, storagePathR2 };
+      } catch (err) {
+        // Concurrent webhook redelivery won the unique(sessionId) race —
+        // the row in the DB is the source of truth, not our local copy.
+        const winner = await this.repo.findVodBySession(session.id);
+        if (!winner) throw err;
+        row = winner;
+      }
+    }
     if (args.lessonId) {
-      await this.repo.attachVodToLesson(args.lessonId, hlsMasterUrl);
+      await this.repo.attachVodToLesson(args.lessonId, row.hlsMasterUrl);
     }
     await this.bus
       .xadd(LIVE_STREAM, { event: 'live.vod.ready', sessionId: session.id, at: Date.now() })
       .catch(() => undefined);
-    return { vodId: row.id, hlsMasterUrl, storagePathR2 };
+    return { vodId: row.id, hlsMasterUrl: row.hlsMasterUrl, storagePathR2: row.storagePathR2 };
   }
 }

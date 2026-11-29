@@ -10,6 +10,7 @@ import {
   Body,
   Controller,
   Get,
+  InternalServerErrorException,
   Param,
   Post,
   Put,
@@ -91,7 +92,14 @@ export class PdpaController {
   async exportMine(@Req() req: AuthedReq) {
     const actor = actorOf(req);
     const bundle = await this.dsr.exportPackage(actor.id);
-    const secret = process.env.PDPA_EXPORT_SECRET ?? 'pdpa-export-dev-secret';
+    // Fail closed: a missing signing secret must never degrade to a public
+    // literal in production (that would let anyone forge download tickets).
+    const configuredSecret = process.env.PDPA_EXPORT_SECRET;
+    if (process.env.NODE_ENV === 'production' && !configuredSecret?.trim()) {
+      throw new InternalServerErrorException('PDPA_EXPORT_SECRET is not configured');
+    }
+    // Dev-only fallback; production is guaranteed to have a configured secret.
+    const secret = configuredSecret ?? 'pdpa-export-dev-secret';
     const ticket = createHmac('sha256', secret)
       .update(`${actor.id}:${Date.now()}`, 'utf8')
       .digest('hex');

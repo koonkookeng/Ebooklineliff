@@ -12,16 +12,18 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { indexedDBEngine } from '@/lib/pwa/indexeddb-engine';
+import { ForensicWatermark } from './watermark/ForensicWatermark';
 
 interface ReaderProps {
   productId: string;
   currentPage: number;
+  userIdHash: string;
 }
 
 const OFFLINE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#888">ขออภัย สัญญาณเครือข่ายขัดข้อง กรุณาลองใหม่อีกครั้ง</text></svg>';
 
-export const ResilientCanvasReader: React.FC<ReaderProps> = ({ productId, currentPage }) => {
+export const ResilientCanvasReader: React.FC<ReaderProps> = ({ productId, currentPage, userIdHash }) => {
   const [svgContent, setSvgContent] = useState<string | null>(null);
   const [isDegradedMode, setIsDegradedMode] = useState<boolean>(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -105,6 +107,9 @@ export const ResilientCanvasReader: React.FC<ReaderProps> = ({ productId, curren
         </div>
       )}
       <canvas ref={canvasRef} width={800} height={1200} className="w-full max-w-md shadow-lg rounded-md" />
+      {isDegradedMode && (
+        <ForensicWatermark watermarkText={`${userIdHash}-${Date.now()}`} userIdHash={userIdHash} />
+      )}
     </div>
   );
 };

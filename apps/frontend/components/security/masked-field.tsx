@@ -37,11 +37,15 @@ export const MaskedDataField: React.FC<MaskedFieldProps> = ({
   const [timeLeft, setTimeLeft] = useState<number>(0);
   const [notice, setNotice] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
+    mountedRef.current = true;
     setUiState('IDLE');
     return () => {
+      mountedRef.current = false;
       if (timerRef.current) clearInterval(timerRef.current);
+      timerRef.current = null;
     };
   }, []);
 
@@ -55,6 +59,9 @@ export const MaskedDataField: React.FC<MaskedFieldProps> = ({
         reason: 'Support verification',
       });
       if (!result) throw new Error('unmask denied');
+      // The await may outlive this component; never touch state or start a
+      // timer after unmount.
+      if (!mountedRef.current) return;
       setUnmaskedValue(result.plainText);
       setTimeLeft(result.expiresInSec || 30);
       setUiState('SUCCESS');
@@ -71,6 +78,7 @@ export const MaskedDataField: React.FC<MaskedFieldProps> = ({
         });
       }, 1000);
     } catch {
+      if (!mountedRef.current) return;
       setNotice('ไม่มีสิทธิ์เข้าถึงข้อมูลส่วนบุคคลนี้');
       setUiState('ERROR');
     }

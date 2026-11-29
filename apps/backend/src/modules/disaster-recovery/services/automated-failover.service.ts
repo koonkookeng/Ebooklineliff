@@ -7,7 +7,9 @@
 //   point is a port (fetch/DNS/Redis/LINE seams injectable; zero new deps).
 // - RISK_CALL: real promotion/DNS calls live in the shell script (§6.2); this
 //   service orchestrates + ledgers the run and measures RTO against
-//   DR_RTO_BUDGET_MS. Cores untouched (no checkout/payment/reader writes).
+//   DR_RTO_BUDGET_MS. A failure after promote records a PARTIAL_FAILOVER
+//   ledger row and rethrows so the orchestrator can retry the remaining steps.
+//   Cores untouched (no checkout/payment/reader writes).
 import { Injectable } from '@nestjs/common';
 import { DR_RTO_BUDGET_MS } from '@repo/shared';
 
@@ -62,12 +64,24 @@ export class AutomatedFailoverService {
     if (primaryUp) {
       return { executed: false, abortedReason: 'primary-responding', stepsCompleted, rtoMs: Date.now() - started, withinRto: true };
     }
-    const newPrimaryHost = await this.ports.promoteStandby();
-    stepsCompleted.push('promote');
-    await this.ports.rerouteEndpoint(newPrimaryHost);
-    stepsCompleted.push('reroute');
-    await this.ports.flushEdgeCache();
-    stepsCompleted.push('flush');
+    let newPrimaryHost = '';
+    try {
+      newPrimaryHost = await this.ports.promoteStandby();
+      stepsCompleted.push('promote');
+      await this.ports.rerouteEndpoint(newPrimaryHost);
+      stepsCompleted.push('reroute');
+      await this.ports.flushEdgeCache();
+      stepsCompleted.push('flush');
+    } catch (err) {
+      // Promotion is not reversible here: record how far we got so the
+      // orchestrator can retry the remaining steps instead of leaving a
+      // promoted standby with zero ledger trace.
+      await this.ports.ledgerFailover?.({
+        backupType: 'PARTIAL_FAILOVER',
+        detail: `partial after [${stepsCompleted.join(',')}] promoted=${newPrimaryHost || 'unknown'}: ${String(err)}`,
+      }).catch(() => undefined);
+      throw err;
+    }
     const rtoMs = Date.now() - started;
     await this.ports.broadcast(buildFailoverMessage(newPrimaryHost, rtoMs)).catch(() => undefined);
     stepsCompleted.push('broadcast');

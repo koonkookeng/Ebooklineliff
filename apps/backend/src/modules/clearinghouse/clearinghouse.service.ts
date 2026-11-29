@@ -112,15 +112,22 @@ export class ClearinghouseService {
     ];
     assertSettlementBalanced(batch);
 
-    await this.db.$transaction(async (txu: unknown) => {
-      const tx = txu as unknown as TxAny;
-      for (const row of batch) {
-        await tx.financialClearinghouseLedger.create({
-          data: { tenantId, orderId, accountType: row.accountType, entryType: row.entryType, amount: row.amount, currency: 'THB', description: row.description, referenceCode: row.referenceCode },
-        });
-      }
-      await tx.user.update({ where: { id: sellerId }, data: { walletBalance: { increment: split.creatorAmount } } });
-    });
+    try {
+      await this.db.$transaction(async (txu: unknown) => {
+        const tx = txu as unknown as TxAny;
+        for (const row of batch) {
+          await tx.financialClearinghouseLedger.create({
+            data: { tenantId, orderId, accountType: row.accountType, entryType: row.entryType, amount: row.amount, currency: 'THB', description: row.description, referenceCode: row.referenceCode },
+          });
+        }
+        await tx.user.update({ where: { id: sellerId }, data: { walletBalance: { increment: split.creatorAmount } } });
+      });
+    } catch (err) {
+      // Concurrent settle can pass the pre-read: the unique referenceCode
+      // (P2002) makes the loser an idempotent no-op instead of a 500.
+      if ((err as { code?: unknown } | null)?.code !== 'P2002') throw err;
+      return { orderId, sellerId: '', grossAmount: 0, platformFeeAmount: 0, creatorAmount: 0, affiliateAmount: 0, rows: 0, existed: true, elapsedMs: Date.now() - startedAt };
+    }
 
     const elapsedMs = Date.now() - startedAt;
     await this.publish('clearinghouse.settled', { orderId, sellerId, tenantId, grossAmount: split.grossAmount, elapsedMs });

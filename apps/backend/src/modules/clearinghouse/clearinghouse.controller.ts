@@ -25,7 +25,7 @@ function actorOf(req: LooseReq): { id: string; role: string | undefined } {
 
 function tenantOf(req: LooseReq): string {
   const headers = (req['headers'] ?? {}) as Record<string, string | undefined>;
-  return headers['x-tenant-slug'] ?? headers['x-tenant-identifier'] ?? 'default';
+  return (req['tenantId'] as string) ?? headers['x-tenant-id'] ?? 'default';
 }
 
 function adminOf(req: LooseReq): { id: string; role: string } {

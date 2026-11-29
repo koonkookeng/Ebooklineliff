@@ -21,7 +21,7 @@ import {
 import { Observable, of, throwError } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
 import { IDEMPOTENCY_HEADER } from '@repo/shared';
-import { RedisIdempotencyStore } from '../stores/redis-idempotency.store';
+import { IdempotencyDecryptionError, RedisIdempotencyStore } from '../stores/redis-idempotency.store';
 
 type LooseReq = Record<string, unknown>;
 type LooseRes = {
@@ -41,17 +41,39 @@ export class IdempotencyInterceptor implements NestInterceptor {
       return next.handle();
     }
     const key = rawKey.trim();
+    // The header alone is caller-controlled: fold the authenticated JWT
+    // principal + tenant into both the body hash and the record/lock key so a
+    // reused key cannot replay another user's cached response.
+    const user = (req['user'] ?? {}) as Record<string, unknown>;
+    const userId =
+      typeof user['id'] === 'string'
+        ? user['id']
+        : typeof user['sub'] === 'string'
+          ? user['sub']
+          : undefined;
+    const tenantId =
+      typeof user['tenantId'] === 'string'
+        ? user['tenantId']
+        : typeof headers['x-tenant-id'] === 'string'
+          ? headers['x-tenant-id']
+          : undefined;
+    const scope = [userId ? `u:${userId}` : '', tenantId ? `t:${tenantId}` : ''].filter(Boolean).join('|');
+    const scopedKey = RedisIdempotencyStore.scopedKey(key, scope);
     let bodyHash: string;
     try {
-      bodyHash = RedisIdempotencyStore.bodyHash(req['body']);
+      bodyHash = RedisIdempotencyStore.bodyHash(req['body'], scope);
     } catch {
       return next.handle();
     }
 
     let cached = null;
     try {
-      cached = await this.store.getRecord(key);
-    } catch {
+      cached = await this.store.getRecord(scopedKey);
+    } catch (err) {
+      if (err instanceof IdempotencyDecryptionError) {
+        // Fail closed: never re-execute or replay an unverifiable record.
+        throw new ConflictException('Cached idempotency response could not be verified. Please retry.');
+      }
       cached = null;
     }
     if (cached) {
@@ -69,7 +91,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
     let owned = false;
     try {
-      owned = await this.store.acquireLock(key);
+      owned = await this.store.acquireLock(scopedKey);
     } catch {
       owned = false;
     }
@@ -84,17 +106,17 @@ export class IdempotencyInterceptor implements NestInterceptor {
         const statusCode = typeof res.statusCode === 'number' ? res.statusCode : 200;
         void this.store
           .putRecord({
-            key,
+            key: scopedKey,
             requestHash: bodyHash,
             statusCode,
             responseBody: responseBody as unknown,
             createdAt: now.toISOString(),
             expiresAt: new Date(now.getTime() + 86400 * 1000).toISOString(),
           })
-          .then(() => this.store.releaseLock(key));
+          .then(() => this.store.releaseLock(scopedKey));
       }),
       catchError((err: unknown) => {
-        void this.store.releaseLock(key);
+        void this.store.releaseLock(scopedKey);
         return throwError(() => err);
       }),
     );

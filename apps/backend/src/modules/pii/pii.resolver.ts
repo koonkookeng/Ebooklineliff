@@ -3,7 +3,7 @@
 // - Query.piiPolicy / Mutation.upsertUserPii / requestUnmaskPiiField.
 // - Zero new deps.
 import { Args, Context, Field, ID, Mutation, ObjectType, Query, Resolver } from '@nestjs/graphql';
-import { UseGuards } from '@nestjs/common';
+import { ForbiddenException, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../guards/jwt-auth.guard';
 import { PiiService, defaultCanUnmask } from './pii.service';
 import { PII_UNMASK_MAX_PER_DAY, type SensitiveFieldType } from '@repo/shared';
@@ -36,6 +36,8 @@ interface GqlContext {
   req?: { user?: { id: string; role: string; tenantId: string }; ip?: string; headers?: Record<string, string> };
 }
 
+const PII_WRITE_ROLES = new Set(['SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'TENANT_ADMIN']);
+
 @Resolver()
 @UseGuards(JwtAuthGuard)
 export class PiiResolver {
@@ -55,7 +57,15 @@ export class PiiResolver {
     @Args('phone', { nullable: true }) phone: string | null,
     @Args('bankAccount', { nullable: true }) bankAccount: string | null,
     @Args('idCard', { nullable: true }) idCard: string | null,
+    @Context() ctx: GqlContext,
   ): Promise<boolean> {
+    // Mirror the REST /pii/vault allow-list (plus the record owner).
+    const user = ctx.req?.user;
+    const role = user?.role ?? 'MEMBER';
+    const isOwner = !!user?.id && user.id === userId;
+    if (!PII_WRITE_ROLES.has(role) && !isOwner) {
+      throw new ForbiddenException('ไม่มีสิทธิ์เข้าถึงข้อมูลส่วนบุคคลนี้');
+    }
     await this.pii.upsertUserPii(userId, {
       phone: phone ?? undefined,
       bankAccount: bankAccount ?? undefined,
@@ -80,6 +90,7 @@ export class PiiResolver {
       reason,
       ipAddress: ctx.req?.ip ?? 'unknown',
       userAgent: ctx.req?.headers?.['user-agent'] ?? 'Unknown',
+      liffAccessToken: ctx.req?.headers?.['x-liff-access-token'],
     });
   }
 }

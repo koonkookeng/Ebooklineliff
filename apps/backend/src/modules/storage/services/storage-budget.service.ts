@@ -13,6 +13,7 @@ import {
   STORAGE_FLEX_MAX_BYTES,
   budgetPercentUsed,
   budgetSeverityFor,
+  budgetSweepLockKey,
   type BudgetAlertThreshold,
 } from '@repo/shared';
 
@@ -61,6 +62,18 @@ export interface BudgetEvaluation {
   alerted: boolean;
 }
 
+/** Minimal Redis lock surface (structural; RedisClusterService satisfies it). */
+export interface BudgetLockPort {
+  setnx(key: string, value: string, ttlSeconds: number): Promise<boolean>;
+  del(...keys: string[]): Promise<void>;
+  evalLua?(script: string, keys: string[], argv: Array<string | number>): Promise<unknown>;
+}
+
+/** Long enough for one pass, short enough to recover from a crashed sweeper. */
+const SWEEP_LOCK_TTL_SEC = 300;
+const SWEEP_LOCK_RELEASE_LUA =
+  'if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end';
+
 const toNum = (v: number | string | { toString(): string }): number =>
   typeof v === 'number' ? v : Number(String(v));
 
@@ -108,6 +121,8 @@ export class StorageBudgetService {
   constructor(
     private readonly prisma: BudgetPrismaPort,
     private readonly line: BudgetLinePort,
+    /** Optional for unit fakes; production binds the shared Redis singleton. */
+    private readonly redis?: BudgetLockPort,
   ) {}
 
   /** Evaluate one tenant (pure math + latest metric read). */
@@ -124,6 +139,36 @@ export class StorageBudgetService {
    * the alert log (DELIVERED/FAILED), skip already-covered severity bands.
    */
   async evaluateAll(): Promise<BudgetEvaluation[]> {
+    // The findFirst+create dedupe below is a TOCTOU check: serialize the whole
+    // pass across processes/timer ticks with the shared Redis sweep lock.
+    const lockKey = budgetSweepLockKey();
+    const token = `${process.pid}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
+    const acquired = this.redis
+      ? await this.redis.setnx(lockKey, token, SWEEP_LOCK_TTL_SEC).catch(() => false)
+      : true; // no Redis port (unit fakes): run unguarded
+    if (!acquired) {
+      this.logger.warn('Storage budget sweep skipped (lock held by another sweeper)');
+      return [];
+    }
+    try {
+      return await this.evaluateAllLocked();
+    } finally {
+      if (this.redis) {
+        try {
+          if (this.redis.evalLua) {
+            await this.redis.evalLua(SWEEP_LOCK_RELEASE_LUA, [lockKey], [token]);
+          } else {
+            await this.redis.del(lockKey);
+          }
+        } catch (err) {
+          this.logger.warn(`Storage budget sweep lock release failed: ${(err as Error).message}`);
+        }
+      }
+    }
+  }
+
+  /** One serialized pass over every config (caller holds the sweep lock). */
+  private async evaluateAllLocked(): Promise<BudgetEvaluation[]> {
     const configs = await this.prisma.storageBudgetAlertConfig.findMany();
     const out: BudgetEvaluation[] = [];
     for (const config of configs) {
@@ -176,7 +221,10 @@ export class StorageBudgetService {
           },
         });
       } catch (err) {
-        this.logger.warn(`Alert-log persistence fail-open for ${config.tenantId}: ${(err as Error).message}`);
+        // An alert that never reaches the ledger is a dropped alert: propagate
+        // to the caller (sweep route / scheduled lane) so it can be retried.
+        this.logger.error(`Alert-log persistence failed for ${config.tenantId}: ${(err as Error).message}`);
+        throw err;
       }
       out.push({ ...evaled, alerted: true });
       this.logger.log(`Storage budget ${level} for ${config.tenantId} at ${evaled.percentUsed.toFixed(1)}%`);

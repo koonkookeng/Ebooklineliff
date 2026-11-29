@@ -15,7 +15,7 @@ function actor(req: AuthedReq): string {
   return req.user.id;
 }
 
-@Controller('api/payment/promptpay')
+@Controller('payment/promptpay')
 @UseGuards(JwtAuthGuard)
 export class PromptPayController {
   constructor(private readonly qr: PromptPayQrService) {}

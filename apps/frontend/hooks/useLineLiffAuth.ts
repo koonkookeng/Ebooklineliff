@@ -7,7 +7,7 @@
 //   Memory-only token (no localStorage secret, 005 precedent). Zero new deps.
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PDPA_CONSENT_VERSION } from '@repo/shared';
 
 export type LineLiffAuthState =
@@ -36,6 +36,14 @@ export function useLineLiffAuth(tenant: string) {
   const [state, setState] = useState<LineLiffAuthState>('LIFF_INIT');
   const [status, setStatus] = useState<ConsentStatusView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Async responses may land after unmount or after a tenant switch.
+  const aliveRef = useRef(true);
+  const tenantRef = useRef(tenant);
+
+  const isCurrent = useCallback(
+    (requestTenant: string) => aliveRef.current && tenantRef.current === requestTenant,
+    [],
+  );
 
   const refresh = useCallback(async () => {
     try {
@@ -46,18 +54,25 @@ export function useLineLiffAuth(tenant: string) {
         // here would 404 and trap every user in ERROR_NON_COMPLIANT.
         `/api/v1/pdpa/consent?tenant=${encodeURIComponent(tenant)}`,
       );
+      if (!isCurrent(tenant)) return;
       setStatus(view);
       setState(view.isNecessaryAccepted ? 'IDLE_COMPLIANT' : 'CONSENT_REQUIRED');
     } catch (e) {
+      if (!isCurrent(tenant)) return;
       setError(e instanceof Error ? e.message : 'ตรวจสอบสิทธิ์ไม่สำเร็จ');
       setState('ERROR_NON_COMPLIANT');
     }
-  }, [tenant]);
+  }, [isCurrent, tenant]);
 
   useEffect(() => {
+    tenantRef.current = tenant;
+    aliveRef.current = true;
     const t = setTimeout(refresh, 300);
-    return () => clearTimeout(t);
-  }, [refresh]);
+    return () => {
+      aliveRef.current = false;
+      clearTimeout(t);
+    };
+  }, [refresh, tenant]);
 
   const submitConsent = useCallback(
     async (purposes: string[]) => {
@@ -73,11 +88,12 @@ export function useLineLiffAuth(tenant: string) {
         });
         await refresh();
       } catch (e) {
+        if (!isCurrent(tenant)) return;
         setError(e instanceof Error ? e.message : 'บันทึกความยินยอมไม่สำเร็จ');
         setState('ERROR_NON_COMPLIANT');
       }
     },
-    [refresh, tenant],
+    [isCurrent, refresh, tenant],
   );
 
   const retry = useCallback(() => {

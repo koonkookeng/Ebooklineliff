@@ -12,12 +12,14 @@ function SquadsInner() {
   const { status, error, mine, detail, load, open, retry } = useSquads();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  const [invite, setInvite] = useState<{ flexMessageJson: string; inviteUrl: string } | null>(null);
 
   async function create() {
     if (busy || name.trim().length < 3) return;
     setBusy(true);
     try {
-      await squadApi().create({ name: name.trim(), maxMembers: 5 });
+      const created = await squadApi().create({ name: name.trim(), maxMembers: 5 });
+      setInvite({ flexMessageJson: created.flexMessageJson, inviteUrl: created.inviteUrl });
       setName('');
       await load();
     } finally {
@@ -52,7 +54,9 @@ function SquadsInner() {
           </li>
         ))}
       </ul>
-      {detail && <StudySquadDashboard squad={detail} />}
+      {detail && (
+        <StudySquadDashboard squad={detail} flexMessageJson={invite?.flexMessageJson} inviteUrl={invite?.inviteUrl} />
+      )}
       <SquadLeaderboard scope="GLOBAL" timeframe="WEEKLY" />
     </div>
   );

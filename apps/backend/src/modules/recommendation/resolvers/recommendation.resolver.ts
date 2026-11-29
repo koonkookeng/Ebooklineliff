@@ -1,7 +1,7 @@
 // SSOT Phase 104 Task 6 — Recommendation GraphQL resolver (code-first)
 // Canonical: apps/backend/src/modules/recommendation/resolvers/recommendation.resolver.ts
 // - Query recommendationSlate / trendingSlate; Mutation trackInteraction /
-//   markSlateFeedback. JWT-guarded, tenant from header. Zero new deps.
+//   markSlateFeedback. JWT-guarded, tenant from JWT claim. Zero new deps.
 import { Args, Context, Field, Float, ID, InputType, Int, Mutation, ObjectType, Query, Resolver } from '@nestjs/graphql';
 import { BadRequestException, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
@@ -59,12 +59,14 @@ class TrackInteractionInputGql {
   progressPercentage?: number;
 }
 
-type GqlCtx = { req?: { user?: { id?: string }; headers?: Record<string, string> } };
+type GqlCtx = { req?: { user?: { id?: string; tenantId?: string }; headers?: Record<string, string> } };
 
 function actorOf(ctx: GqlCtx): { userId: string; tenantId: string } {
-  const userId = ctx.req?.user?.id;
+  const user = ctx.req?.user ?? {};
+  const userId = user.id;
   if (!userId) throw new BadRequestException('Missing authentication');
-  const tenantId = ctx.req?.headers?.['x-tenant-id'] ?? 'default';
+  // Trust the JWT-injected tenant, never the client-controlled header.
+  const tenantId = user.tenantId ?? 'default';
   return { userId, tenantId };
 }
 

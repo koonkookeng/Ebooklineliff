@@ -4,7 +4,7 @@
 // - Zero-dep beyond the hr client.
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { hrApi, type HrDashboard, type HrStatus } from '../lib/b2b-hr/hr-client';
 
 export function useHrDashboard(orgId: string | null) {
@@ -12,6 +12,16 @@ export function useHrDashboard(orgId: string | null) {
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<HrDashboard | null>(null);
   const [nonce, setNonce] = useState(0);
+  const live = useRef(true);
+  const seq = useRef(0);
+
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+      seq.current += 1;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     if (!orgId) {
@@ -19,12 +29,16 @@ export function useHrDashboard(orgId: string | null) {
       setError('Missing organization');
       return;
     }
+    const requestId = ++seq.current;
     setStatus('LOADING');
     setError(null);
     try {
-      setData(await hrApi().dashboard(orgId));
+      const data = await hrApi().dashboard(orgId);
+      if (!live.current || requestId !== seq.current) return;
+      setData(data);
       setStatus('SUCCESS');
     } catch (e) {
+      if (!live.current || requestId !== seq.current) return;
       setStatus('ERROR');
       setError((e as Error).message);
     }

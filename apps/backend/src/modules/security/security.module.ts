@@ -9,7 +9,8 @@
 //   (GeoIp/Velocity/Risk/IpAnomaly/Flex services) registers here because the
 //   phase boundary lists the service files but no new module file; the 119
 //   providers above are byte-untouched.
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { PrismaService } from '../../infra/database/prisma.service';
 import { RedisClusterService } from '../../infra/redis/redis-cluster.service';
 import { FingerprintVerifierService } from './services/fingerprint-verifier.service';
@@ -31,6 +32,11 @@ import { SecurityAuditLoggerService } from './services/security-audit-logger.ser
 import { GraphQLSecurityGuard } from './guards/graphql-depth-limit.guard';
 import { RateLimiterGuard } from './guards/rate-limiter.guard';
 import { DrmEntitlementGuard } from './guards/drm-entitlement.guard';
+// Phase 127: WAF middlewares + global guards are actually wired via
+// configure() / APP_GUARD below — providers/exports alone never activate them.
+// DrmEntitlementGuard stays provided/exported for DRM feature modules (the
+// DRM/chunk controllers are outside this owned file; a global attach would
+// 403 every non-DRM route).
 // Phase 129 additive lane: LINE + PDPA compliance guards (providers below).
 import { LineSignatureGuard } from './guards/line-signature.guard';
 import { LineLiffAuthGuard } from './guards/line-liff-auth.guard';
@@ -38,6 +44,8 @@ import { PdpaConsentGuard } from './guards/pdpa-consent.guard';
 import { PiiCryptoService } from './services/pii-crypto.service';
 import { AuditLoggerService } from './services/audit-logger.service';
 import { LineVerifierService } from '../auth/services/line-verifier.service';
+import { SqlInjectionFilterMiddleware } from './waf/sql-injection-filter.middleware';
+import { XssSanitizerMiddleware } from './waf/xss-sanitizer.middleware';
 
 @Module({
   controllers: [SecurityFingerprintController, SecurityWebhookController],
@@ -130,6 +138,19 @@ import { LineVerifierService } from '../auth/services/line-verifier.service';
         new DrmEntitlementGuard(redis as never, audit),
       inject: [RedisClusterService, SecurityAuditLoggerService],
     },
+    // ---- Phase 127 activation wiring (registered in configure()/APP_GUARD) ----
+    {
+      provide: SqlInjectionFilterMiddleware,
+      useFactory: (audit: SecurityAuditLoggerService) => new SqlInjectionFilterMiddleware(audit),
+      inject: [SecurityAuditLoggerService],
+    },
+    {
+      provide: XssSanitizerMiddleware,
+      useFactory: (audit: SecurityAuditLoggerService) => new XssSanitizerMiddleware(audit),
+      inject: [SecurityAuditLoggerService],
+    },
+    { provide: APP_GUARD, useExisting: GraphQLSecurityGuard },
+    { provide: APP_GUARD, useExisting: RateLimiterGuard },
     // ---- Phase 129 additive lane (119/120/127 providers above untouched) ----
     {
       provide: AuditLoggerService,
@@ -155,4 +176,10 @@ import { LineVerifierService } from '../auth/services/line-verifier.service';
   ],
   exports: [FingerprintVerifierService, SessionEvictionService, HlsTokenSignerService, ActiveSessionRedisRepository, DeviceFingerprintGuard, ConcurrentStreamGuard, GeoipLookupService, VelocityCheckerService, RiskCalculatorService, IpAnomalyService, LineFlexAlertService, SecurityResolver, SecurityAuditLoggerService, GraphQLSecurityGuard, RateLimiterGuard, DrmEntitlementGuard, AuditLoggerService, PiiCryptoService, LineSignatureGuard, LineLiffAuthGuard],
 })
-export class DeviceSecurityModule {}
+export class DeviceSecurityModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer
+      .apply(SqlInjectionFilterMiddleware, XssSanitizerMiddleware)
+      .forRoutes({ path: '*', method: RequestMethod.ALL });
+  }
+}

@@ -4,7 +4,9 @@
 //   Mutation.requestSellerPayout / Mutation.reconcileBankStatement.
 // - Zero new deps.
 import { Args, Context, Field, Float, Int, ObjectType, Query, Mutation, Resolver } from '@nestjs/graphql';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
+import { TenantGuard } from '../../../common/guards/tenant.guard';
 import { ClearinghouseService } from '../clearinghouse.service';
 import { PayoutProcessorService } from '../payout-processor.service';
 import { ReconciliationEngineService } from '../reconciliation-engine.service';
@@ -50,19 +52,35 @@ class ReconciliationResultGql {
 
 type LooseCtx = Record<string, unknown>;
 
-function ctxOf(ctx: LooseCtx): { userId: string; role: string | undefined; tenant: string } {
+const ADMIN_ROLES = new Set(['SUPER_ADMIN', 'FINANCE_ADMIN']);
+
+type GqlActor = { userId: string; role: string | undefined; tenant: string };
+
+function ctxOf(ctx: LooseCtx): GqlActor {
   const req = (ctx['req'] as Record<string, unknown> | undefined) ?? {};
-  const user = (req['user'] as { id?: string; role?: string } | undefined) ?? {};
-  const headers = (req['headers'] as Record<string, string> | undefined) ?? {};
+  const user = (req['user'] as { id?: string; role?: string; tenantId?: string } | undefined) ?? {};
+  const headers = (req['headers'] as Record<string, string | undefined> | undefined) ?? {};
   if (!user.id) throw new BadRequestException('Missing authentication');
   return {
     userId: user.id,
     role: user.role,
-    tenant: headers['x-tenant-slug'] ?? headers['x-tenant-identifier'] ?? 'default',
+    // Tenant is trusted context only (TenantGuard/JWT) — never a client arg.
+    tenant: (req['tenantId'] as string | undefined) ?? user.tenantId ?? headers['x-tenant-id'] ?? 'default',
   };
 }
 
+function adminOf(actor: GqlActor): void {
+  if (!actor.role || !ADMIN_ROLES.has(actor.role)) {
+    throw new ForbiddenException('Clearinghouse requires a finance admin role');
+  }
+}
+
+function assertTenant(actor: GqlActor, requested?: string): void {
+  if (requested && requested !== actor.tenant) throw new ForbiddenException('Tenant mismatch');
+}
+
 @Resolver('Clearinghouse')
+@UseGuards(JwtAuthGuard, TenantGuard)
 export class ClearinghouseResolver {
   constructor(
     private readonly clearing: ClearinghouseService,
@@ -73,7 +91,9 @@ export class ClearinghouseResolver {
   @Query('getFinancialClearinghouseSummary')
   async getFinancialClearinghouseSummary(@Args('tenantId', { nullable: true }) tenantId: string | undefined, @Context() ctx: LooseCtx) {
     const c = ctxOf(ctx);
-    const s = await this.clearing.getSummary(tenantId ?? c.tenant);
+    adminOf(c);
+    assertTenant(c, tenantId);
+    const s = await this.clearing.getSummary(c.tenant);
     return { ...s, unreconciledDiscrepanciesCount: 0 };
   }
 
@@ -85,7 +105,9 @@ export class ClearinghouseResolver {
     @Context() ctx: LooseCtx,
   ) {
     const c = ctxOf(ctx);
-    return this.clearing.getLedgerEntries(tenantId ?? c.tenant, limit ?? 20, offset ?? 0);
+    adminOf(c);
+    assertTenant(c, tenantId);
+    return this.clearing.getLedgerEntries(c.tenant, limit ?? 20, offset ?? 0);
   }
 
   @Mutation('requestSellerPayout')
@@ -98,6 +120,7 @@ export class ClearinghouseResolver {
   @Mutation('reconcileBankStatement')
   async reconcileBankStatement(@Args('statementFileUrl') statementFileUrl: string, @Context() ctx: LooseCtx) {
     const c = ctxOf(ctx);
+    adminOf(c);
     // Statement ingestion/matching detail lives in the 115 lane (Zero
     // Redundant); the 114 intent records the run request and returns the
     // current batch verdict (empty batch = no-op, URL retained for audit).

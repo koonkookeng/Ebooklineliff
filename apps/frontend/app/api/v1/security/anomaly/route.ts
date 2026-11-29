@@ -13,7 +13,7 @@ const QUERIES: Record<string, string> = {
 };
 
 const MUTATIONS: Record<string, string> = {
-  report: `mutation Report($ipAddress: String!, $userAgent: String!, $deviceFingerprint: String!) { reportLoginEvent(ipAddress: $ipAddress, userAgent: $userAgent, deviceFingerprint: $deviceFingerprint) { actionRequired riskScore riskLevel anomalyType logId elapsedMs } }`,
+  report: `mutation Report($ipAddress: String!, $userAgent: String!, $deviceFingerprint: String!) { reportLoginEvent(ipAddress: $ipAddress, userAgent: $userAgent, deviceFingerprint: $deviceFingerprint) { actionRequired riskScore riskLevel anomalyType logId elapsedMs ipAddress city countryCode } }`,
   block: `mutation Block { blockOwnSession }`,
 };
 
@@ -36,8 +36,10 @@ export async function POST(req: Request) {
     const query = QUERIES[op] ?? MUTATIONS[op];
     if (!query) return NextResponse.json({ message: 'Unknown operation' }, { status: 400 });
     // report fills network identity server-side where the proxy can.
+    // Client params go FIRST so they can never override the server-derived
+    // IP/UA — only deviceFingerprint is read from the caller.
     const variables = op === 'report'
-      ? { ipAddress: fwd?.split(',')[0]?.trim() || '0.0.0.0', userAgent: ua || 'unknown', deviceFingerprint: String(params['deviceFingerprint'] ?? 'unknown'), ...params }
+      ? { ...params, ipAddress: fwd?.split(',')[0]?.trim() || '0.0.0.0', userAgent: ua || 'unknown', deviceFingerprint: String(params['deviceFingerprint'] ?? 'unknown') }
       : params;
     const res = await fetch(`${backend}/graphql`, { method: 'POST', headers: h, body: JSON.stringify({ query, variables }) });
     const json = (await res.json().catch(() => null)) as { data?: Record<string, unknown>; errors?: Array<{ message: string }> } | null;

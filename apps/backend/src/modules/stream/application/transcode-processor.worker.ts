@@ -44,6 +44,8 @@ export class TranscodeProcessorWorker {
         .summarize({ lessonId: job.lessonId, title: lesson?.title ?? job.lessonId, durationSec })
         .catch(() => '');
       await this.lessons.attachVod(job.lessonId, { videoHlsUrl: masterPlaylistUrl, durationSec, aiSummaryText: aiSummary });
+      // No catch: a failed ledger write must reject the job so the FIFO queue
+      // retries it (and ultimately dead-letters it) instead of reporting ready.
       await this.ledger.completeJob(job.liveSessionId, { hlsManifestPath: masterPlaylistUrl, durationSec });
       await this.events.set(vodProgressKey(job.lessonId), '100', 'EX', 300).catch(() => undefined);
       await this.notify.notifyVodReady({ lessonId: job.lessonId, sessionId: job.liveSessionId, hlsUrl: masterPlaylistUrl }).catch(() => undefined);
@@ -52,7 +54,9 @@ export class TranscodeProcessorWorker {
         .catch(() => undefined);
     } catch (e) {
       const message = e instanceof Error ? e.message : 'transcode failed';
-      await this.ledger.failJob(job.liveSessionId, message.slice(0, 2000)).catch(() => undefined);
+      // Never swallow the DB failure either — the queue needs a rejection to
+      // drive backoff/DLQ even when the FAILED row could not be persisted.
+      await this.ledger.failJob(job.liveSessionId, message.slice(0, 2000));
       await this.events
         .xaddPipeline(VOD_STREAM, [{ event: 'live.vod.failed', sessionId: job.liveSessionId, at: Date.now() }])
         .catch(() => undefined);
