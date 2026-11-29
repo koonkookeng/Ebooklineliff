@@ -328,6 +328,16 @@ async function main(): Promise<void> {
   await sectionClearing();
   await sectionIntegrity();
   sectionParity();
+  const shared = readFileSync('packages/shared/src/schemas/payout-clearing.schema.ts', 'utf8');
+  assert.ok(shared.includes('BANK_CALLBACK_SECRET is required in production'));
+  for (const p of [
+    'apps/backend/src/api/webhooks/bank-payout-callback.controller.ts',
+    'apps/backend/src/modules/payout/infrastructure/bank-gateway/scb-payout.adapter.ts',
+    'apps/backend/src/modules/payout/infrastructure/bank-gateway/kasikorn-payout.adapter.ts',
+  ]) {
+    const src = readFileSync(p, 'utf8');
+    assert.ok(src.includes('bankCallbackSecret()') && !src.includes('secret-key-144-xz'), `${p} must use shared secret resolver`);
+  }
 }
 
 void main().then(

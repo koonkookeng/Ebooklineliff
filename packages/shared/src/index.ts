@@ -1859,6 +1859,7 @@ export {
   signBankPayload,
   verifyBankPayload,
   payoutHoldKey,
+  bankCallbackSecret,
 } from './schemas/payout-clearing.schema';
 export type {
   PayoutRequestPayload,

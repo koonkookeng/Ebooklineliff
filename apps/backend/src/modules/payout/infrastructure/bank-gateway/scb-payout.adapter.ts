@@ -4,7 +4,7 @@
 //   Factory selection: KBANK accounts ride Kasikorn, everything else SCB.
 // - Zero new deps.
 import { Injectable, Logger, Optional } from '@nestjs/common';
-import { signBankPayload } from '@repo/shared';
+import { bankCallbackSecret, signBankPayload } from '@repo/shared';
 import type { BankGatewayPort } from '../../application/use-cases/process-batch-clearing.use-case';
 
 @Injectable()
@@ -12,7 +12,7 @@ export class ScbPayoutAdapter implements BankGatewayPort {
   readonly bankCode = 'SCB';
   private readonly logger = new Logger(ScbPayoutAdapter.name);
 
-  constructor(@Optional() private readonly secret: string = process.env['BANK_CALLBACK_SECRET'] || process.env['JWT_SECRET'] || 'secret-key-144-xz') {}
+  constructor(@Optional() private readonly secret: string = bankCallbackSecret()) {}
 
   async stageBatch(args: {
     batchNo: string;

@@ -81,6 +81,15 @@ export function verifyBankPayload(secret: string, envelope: string, now = Date.n
   }
 }
 
+/** Bank callback HMAC secret (env-first, fails closed in production). */
+export function bankCallbackSecret(): string {
+  const fromEnv = process.env['BANK_CALLBACK_SECRET'] || process.env['JWT_SECRET'];
+  if (!fromEnv && process.env.NODE_ENV === 'production') {
+    throw new Error('BANK_CALLBACK_SECRET is required in production');
+  }
+  return fromEnv || 'secret-key-144-xz';
+}
+
 /** Clearing event stream (Gate 8). */
 export const PAYOUT_CLEARING_STREAM = 'finance:clearing:events';
 
