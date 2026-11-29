@@ -230,7 +230,12 @@ async function sectionQuote(): Promise<void> {
     });
     assert.deepEqual([degraded.pointsDiscount, degraded.pointsRedeemed, degraded.netAmount], [0, 0, 500]);
     const { PointsService: PointsSvc } = await import('../apps/backend/src/modules/promotion/services/points.service');
-    const debit = new PointsSvc({ user: { findUnique: async () => ({ rewardPoints: 10 }), update: async () => ({ rewardPoints: 0 }) } } as never);
+    const debit = new PointsSvc({
+      user: {
+        updateMany: async (a: { where: { rewardPoints: { gte: number } } }) => ({ count: 10 >= a.where.rewardPoints.gte ? 1 : 0 }),
+        findUnique: async () => ({ rewardPoints: 10 }),
+      },
+    } as never);
     await assert.rejects(debit.debitPoints(UUID_B, 500), /INSUFFICIENT/);
     await assert.rejects(
       svcOf(p).calculateStackableDiscount({
@@ -385,6 +390,8 @@ async function main(): Promise<void> {
   await sectionQuote();
   await sectionRace();
   sectionParity();
+  const pts = readFileSync('apps/backend/src/modules/promotion/services/points.service.ts', 'utf8');
+  assert.ok(pts.includes('rewardPoints: { gte: points }') && pts.includes('claimed.count === 0'));
 }
 
 void main().then(

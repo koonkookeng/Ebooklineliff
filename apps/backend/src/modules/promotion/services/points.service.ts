@@ -24,16 +24,18 @@ export class PointsService {
     if (!(points >= POINTS_MIN_REDEEM)) throw new BadRequestException(`MINIMUM_POINTS_REQUIRED_${POINTS_MIN_REDEEM}`);
     const db = this.prisma as unknown as {
       user: {
+        updateMany(a: unknown): Promise<{ count: number }>;
         findUnique(a: unknown): Promise<{ rewardPoints: number } | null>;
-        update(a: unknown): Promise<{ rewardPoints: number }>;
       };
     };
-    const row = await db.user.findUnique({ where: { id: userId } }).catch(() => null);
-    if (!row || row.rewardPoints < points) throw new BadRequestException('INSUFFICIENT_REWARD_POINTS');
-    const updated = await db.user.update({
-      where: { id: userId },
+    // Atomic cover guard: the DB only decrements rows whose balance still
+    // covers the debit, so concurrent redemptions can never go negative.
+    const claimed = await db.user.updateMany({
+      where: { id: userId, rewardPoints: { gte: points } },
       data: { rewardPoints: { decrement: points } },
     });
-    return updated.rewardPoints;
+    if (claimed.count === 0) throw new BadRequestException('INSUFFICIENT_REWARD_POINTS');
+    const updated = await db.user.findUnique({ where: { id: userId } });
+    return updated?.rewardPoints ?? 0;
   }
 }
