@@ -376,6 +376,8 @@ async function main(): Promise<void> {
   await sectionLock();
   await sectionCampaign();
   sectionParity();
+  const lockSrc = readFileSync('apps/backend/src/modules/flash-sale/services/redis-stock-lock.service.ts', 'utf8');
+  assert.ok(lockSrc.includes('RELEASE_STOCK_LUA') && lockSrc.includes('RESERVATION_PERSIST_FAILED'));
 }
 
 void main().then(

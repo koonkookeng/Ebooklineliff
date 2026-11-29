@@ -42,6 +42,15 @@ export const RESERVE_STOCK_LUA = [
   'return {1, "SUCCESS", current_stock - tonumber(ARGV[1])}',
 ].join('\n');
 
+/** Compensating Lua: undo a reservation when the DB HOLD row cannot be written. */
+export const RELEASE_STOCK_LUA = [
+  "local stock = redis.call('INCRBY', KEYS[1], ARGV[1])",
+  "local used = tonumber(redis.call('GET', KEYS[2]) or '0') - tonumber(ARGV[1])",
+  "if used < 0 then used = 0 end",
+  "redis.call('SET', KEYS[2], tostring(used))",
+  'return {stock, used}',
+].join('\n');
+
 export interface StockLockPort {
   evalLua(script: string, keys: string[], argv: Array<string | number>): Promise<unknown>;
   get(key: string): Promise<string | null>;
@@ -122,15 +131,25 @@ export class RedisStockLockService {
     }
 
     const expiresAt = new Date(Date.now() + FLASH_HOLD_TTL_SEC * 1000);
-    const reservation = await db.stockReservation.create({
-      data: {
-        flashSaleItemId: item.id,
-        userId: args.userId,
-        quantity,
-        status: 'HOLD',
-        expiresAt,
-      },
-    });
+    let reservation: { reservationToken: string };
+    try {
+      reservation = await db.stockReservation.create({
+        data: {
+          flashSaleItemId: item.id,
+          userId: args.userId,
+          quantity,
+          status: 'HOLD',
+          expiresAt,
+        },
+      });
+    } catch {
+      // The Lua stock slot is already consumed — give it back, otherwise a
+      // transient DB outage permanently leaks sold stock with no HOLD row.
+      await lock
+        .evalLua(RELEASE_STOCK_LUA, [stockKey, userKey], [String(quantity)])
+        .catch(() => undefined);
+      return { success: false, reservationToken: null, expiresAt: null, message: 'RESERVATION_PERSIST_FAILED', remainingStock: Number(remaining) || 0 };
+    }
     try {
       await lock.expire(userKey, FLASH_HOLD_TTL_SEC);
       await lock.xaddPipeline(FLASH_STREAM, [
