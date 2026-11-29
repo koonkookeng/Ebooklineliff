@@ -11,6 +11,7 @@ import {
   cosineSimilarity,
   estimateTokens,
   semanticCacheKey,
+  watermarkTag,
 } from '@repo/shared';
 import { EmbeddingGeneratorService } from '../../vector-search/services/embedding-generator.service';
 import { AiSummarizerService } from '../../ai-rag/services/ai-summarizer.service';
@@ -76,8 +77,12 @@ export class LlmOrchestratorService {
           const parsed = JSON.parse(hit) as { answer: string; qv: number[] };
           const qv = await this.embeddings.embed(clean);
           if (cosineSimilarity(qv, parsed.qv) > SEMANTIC_CACHE_THRESHOLD) {
+            // The cached answer carries the FIRST asker's forensic watermark —
+            // strip it and re-bind to the current user before returning.
+            const unbound = parsed.answer.replace(/⟦wm:[^⟧]*⟧/g, '').trimEnd();
+            const bound = `${unbound} ${watermarkTag(args.userIdHash)}`;
             return {
-              answer: parsed.answer,
+              answer: bound,
               citations: this.cite(args.chunks),
               tokenUsed: estimateTokens(parsed.answer),
               ttftMs: Date.now() - t0,

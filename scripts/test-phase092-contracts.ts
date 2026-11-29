@@ -143,7 +143,7 @@ async function sectionOrchestrator(): Promise<void> {
     );
     const r = await svc.answer({ tenantId: UUID_B, productId: UUID, userIdHash: 'h', question: 'สรุป', chunks });
     assert.equal(r.cacheHit, true);
-    assert.equal(r.answer, 'cached-answer');
+    assert.equal(r.answer, 'cached-answer ⟦wm:h⟧', 'cache hit must re-bind the watermark to current user');
     assert.ok(r.ttftMs < AI_TTFT_BUDGET_MS);
   }
   // Primary path stores to cache.
@@ -381,6 +381,8 @@ async function main(): Promise<void> {
   await sectionChat();
   await sectionQuiz();
   sectionParity();
+  const orch = readFileSync('apps/backend/src/modules/ai-companion/services/llm-orchestrator.service.ts', 'utf8');
+  assert.ok(orch.includes('⟦wm:') && orch.includes('watermarkTag(args.userIdHash)'));
 }
 
 void main().then(
