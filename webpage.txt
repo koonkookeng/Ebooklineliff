@@ -1,0 +1,96 @@
+Web application
+ข้อเสนอการออกแบบ UI/UX Architecture และข้อกำหนดระบบหน้าเว็บแอปพลิเคชัน (Web App) & LINE LIFF / Mini App แบบ Responsive ตามเอกสารข้อกำหนดเชิงเทคนิค เพื่อให้ AI และทีมวิศวกรซอฟต์แวร์นำไปสร้างระบบจริงได้อย่างครบถ้วน
+🎨 1. แนวทางการออกแบบ UI/UX Design System (Design Tokens & Theme)
+Layout Principle:
+LINE LIFF / Mobile View: Single-Column Fluid Layout มี Safe-Area Inset Handling สำหรับรันบน LINE Shell หน้าจอเคลื่อนที่ ควบคุมขนาด Buffer Memory ให้ต่ำกว่า 30MB
+Desktop / Web View: Multi-Column Enterprise Grid Workspace มี Mega Menu, Persistent Sidebar, predictive search bar และ split-screen views
+Dynamic Multi-Tenant Theme Engine:
+Root Container ฉีด CSS Variables ตาม Company Configuration เช่น --primary-color, --accent-color, --font-family (Sarabun / Inter)
+UI States (5 Mandatory States):
+LIFF_INIT (Splash Loading) -> IDLE (Ready) -> LOADING (Skeleton Screens) -> SUCCESS (Data Rendered) -> ERROR (Fallback Error Boundary & Toast Notification)
+📱 2. ข้อกำหนดการออกแบบหน้าเว็บเพจฝั่งลูกค้า (Part A: Client View Specification)
+Page A1: Home / Dynamic Storefront Discovery (หน้าแรกของร้านค้า)
+LINE LIFF Experience (Mobile Native):
+Header Bar: แสดง Dynamic Logo ของบริษัท, ปุ่มสแกน QR Code (รับสิทธิ์/คูปอง), ไอคอนแจ้งเตือนพร้อม Red Dot Badge
+Hero Carousel: Banner โปรโมชัน Slide Gesture 60 FPS
+Quick Action Grid (4x2): [หนังสือเล่ม] [E-Book] [คอร์สเรียน] [แพ็กเกจสุดคุ้ม] [เช็กอินรายวัน] [คูปองของฉัน] [กระเป๋าเงิน] [ติดต่อแอดมิน]
+Sticky Bottom Navigation (5 Tabs): [หน้าแรก] [คลังของฉัน] [สแกน/สร้าง] [ข่าวสาร] [โปรไฟล์]
+Web Desktop Experience:
+Top Navigation: Mega Menu หมวดหมู่สินค้าครบถ้วน + Search Bar แบบ Predictive Real-Time Search แสดงรูปภาพ Instant Result ขณะพิมพ์
+Page A2: Product Catalog & Search Engine (หน้ารายการสินค้า)
+Dynamic Filter Panel: กรองตามประเภทสินค้า (Physical Book, E-Book, Course, Hybrid Bundle), ช่วงราคา, เรตติ้งดาว, หมวดหมู่ย่อย
+Grid/List View Toggle: Responsive Grid (2 คอลัมน์บน LIFF / 4-6 คอลัมน์บน Desktop Web)
+Quick Buy Drawer: Bottom Sheet สไลด์ขึ้นมาจากด้านล่างให้เลือกตัวเลือกย่อย (ชนิดปก, ของแถม) แล้วชำระเงินทันที
+Page A3: Universal Product Detail Page (PDP - หน้ารายละเอียดสินค้า)
+Multi-Format Tab Navigation:
+Physical Book Tab: น้ำหนัก, ขนาดกล่อง, จำนวนหน้า, รูปแบบปก, สารบัญตัวอย่าง, สถานะคลัง Real-time
+E-Book Tab: ขนาดไฟล์, ปุ่ม [ทดลองอ่าน (Read Sample)] เปิด Canvas Reader ขนาด 10 หน้าแรกฟรี
+Course Tab: โครงสร้างหลักสูตร (Curriculum Tree), เวลาเรียนรวม, ปุ่ม [ทดลองเรียน (Preview Video)]
+Sticky Bottom CTA Bar: ราคาเต็ม/ราคาลด, ปุ่ม [หยิบใส่ตะกร้า] และ [ซื้อทันที]
+Page A4: Checkout Gateway, Dynamic PromptPay & Instant Slip Verification
+Order Summary: แยกรายการสินค้ากายภาพ (คิดค่าจัดส่ง) และสินค้าดิจิทัล (0 บาท ค่าจัดส่ง)
+Coupons & Points: ช่องกรอกคูปองส่วนลด + Toggle แลกคะแนนสะสม (Reward Points)
+Payment Gate Modal (Dynamic PromptPay & Instant Verification):
+PromptPay QR Code: เจนเนอเรต QR Code ฝังยอดเงินและ Reference ID พร้อม Countdown Timer หมดอายุ 15 นาที
+Instant Slip Verification: อัปโหลดรูปสลิป -> ส่ง Base64/Blob ไปยัง Backend API สลิป -> แสดง Loading Lottie Animation (< 1 วินาที) -> เปลี่ยนเป็น Tick Mark สีเขียว และ ปลดล็อกสิทธิ์สินค้า Digital เข้าคลังทันที
+Page A5: High-Performance Memory-Safe E-Book Reader Engine (หน้าอ่านหนังสือ)
+Engine Architecture: Sliding Window Canvas Rendering System (จำกัดการใช้ RAM ต่ำกว่า 30MB เพื่อป้องกัน LINE Webview Crash)
+UI Overlay Controls:
+Top Bar: ปุ่มถอยกลับ, ชื่อเล่ม, ชื่อบทปัจจุบัน, ปุ่ม Bookmark, ตั้งค่าอ่าน
+Viewport: Full Bleed Canvas รองรับ Touch Gestures (Swipe, Pinch-to-Zoom)
+Foreground Watermark Engine: แสดง Dynamic Watermark (ชื่อผู้ซื้อ, User ID, Timestamp) จางๆ เคลื่อนที่ป้องกันการแคปหน้าจอ
+Bottom Control Sheet: Slider เลื่อนหน้าเร็ว (1 ถึง N), แท็บ Table of Contents (TOC), แท็บตั้งค่า (ความสว่าง, Dark Mode, ขนาด Font)
+Memory Management Logic: เมื่อเปลี่ยนไปหน้า N หน้า N-2 จะโดน canvasCtx.clearRect() และปล่อย Resource คืน Memory ทันที
+Page A6: Interactive HLS E-Learning Course Player (หน้าเรียนคอร์สออนไลน์)
+UI Layout:
+Desktop Web: Split-Screen 70/30 (ซ้าย: HLS Player / ขวา: Scrollable Lesson Playlist & Quiz)
+LIFF Mobile: Top Fixed 16:9 Video Player / Bottom Scrollable Tabs ([เนื้อหาบทเรียน], [เอกสารประกอบ PDF], [แบบทดสอบ], [ถาม-ตอบ])
+Player Feature Set:
+Adaptive Bitrate HLS Streaming (360p - 1080p ตามสปีดเน็ต)
+Auto-Resume State (เล่นต่อจากวินาทีเดิม)
+Speed Controller (0.5x, 1.0x, 1.25x, 1.5x, 2.0x)
+Watermark Overlay ป้องกันการอัดหน้าจอ
+Quiz Engine Sheet: แสดงแบบทดสอบปรนัยระหว่างบทเรียน แจ้งผล Instant Feedback เพื่อปลดล็อกบทเรียนถัดไป
+Page A7: Order History, Live Shipment & Entitlement Management (หน้าคำสั่งซื้อของฉัน)
+Tabbed Interface: [ทั้งหมด] [รอชำระ] [กำลังจัดส่ง] [สำเร็จแล้ว] [ยกเลิก/คืนเงิน]
+Order Detail Modal:
+Physical Shipment Tracker: Stepper Timeline แสดงสถานะพัสดุ (เช่น ไปรษณีย์ไทย/Flash Express) พร้อมปุ่ม Copy Tracking Number
+Digital Content Quick Access: ปุ่ม [อ่าน E-Book เลย] หรือ [เข้าเรียนเลย] ข้างรายการสินค้าดิจิทัลที่ชำระเงินแล้ว
+Page A8: Member Profile, Gamification & Daily Check-in Hub
+Gamification Widgets:
+Display Level Badge (Member, VIP, Diamond)
+Streak Counter (จำนวนวันเช็กอินต่อเนื่อง)
+Interactive Daily Attendance Calendar: ปุ่ม [เช็กอินรับ 10 Points วันนี้]
+Account Integration: ปุ่มเชื่อมต่อ LINE Account (แสดง Display Name & Avatar) และปุ่มผูก Email/Password เข้าใช้งานทาง Web Desktop
+Page A9: Affiliate Partner Dashboard (หน้าตัวแทนช่วยขาย)
+Affiliate Widget Overview: ยอดคอมมิชชันสะสม, ยอดรอถอน, จำนวนคลิกลิงก์, จำนวนคำสั่งซื้อที่สำเร็จ
+Link Generator Tool: ช่องก๊อปปี้ Affiliate Link ส่วนตัว หรือกดปุ่ม [สร้าง LINE Flex Message แชร์ไปยังเพื่อน]
+Withdrawal Request Form: กรอกจำนวนเงินที่ต้องการถอนเข้าบัญชีธนาคาร (หักภาษี ณ ที่จ่าย 3% อัตโนมัติ)
+💻 3. คำสั่งและสถาปัตยกรรมสำหรับ AI ในการสร้างระบบ (Prompt Instructions for AI Code Generator)
+หากต้องการนำข้อกำหนดนี้ไปให้ AI (เช่น Cursor, Windsurf, Claude) สร้างโค้ด ให้ใช้คำสั่งโครงสร้างดังนี้:
+TypeScript
+// System Blueprint Contract & Tech Stack Guidelines for AI Agent
+{
+  "framework": "Next.js 15 (App Router) + React 19 Engine + NestJS Fastify Backend",
+  "styling": "Tailwind CSS v4 + Dynamic Theme CSS Variables Injection (--primary-color, --accent-color)",
+  "state_management": "Zustand (Client State) + TanStack Query v5 (Data Fetching)",
+  "database": "PostgreSQL 16 + Prisma ORM + Redis 7.2 Cluster",
+  "media_infrastructure": "Cloudflare R2 Storage (Zero-Egress Cost) + HLS Streaming (.m3u8)",
+  "liff_canvas_reader_rule": "Strict Sliding Window Caching (N-1, N, N+1). Maximum RAM usage < 30MB using active Garbage Collection & canvasCtx.clearRect()",
+  "payment_verification_rule": "Dynamic PromptPay QR Code + Slip Verifier Webhook within Atomic DB Transaction (< 1s execution time)"
+}
+
+นี่คือการออกแบบตัวอย่างหน้าจอโมบายแอปพลิเคชัน (Mobile App UI/UX Design) จำนวน 4 หน้าแรก ตามข้อกำหนดสถาปัตยกรรมและรายละเอียดเชิงเทคนิคที่คุณต้องการครับ:
+1. หน้าแรกของร้านค้า (Home / Dynamic Storefront Discovery) @images/webpage/web1.jpg
+การออกแบบ: ดีไซน์โหมดมืด (Dark Theme) หรูหราทันสมัย ด้านบนแสดงโลโก้ไดนามิก แบนเนอร์โปรโมชันแบบสไลด์ (Hero Carousel) ตารางปุ่มทางลัด (Quick Action Grid) และแถบเมนูด้านล่าง (Sticky Bottom Navigation) 5 แท็บสำหรับการใช้งานที่รวดเร็ว
+
+2. หน้ารายละเอียดสินค้า (Universal Product Detail Page - PDP) @images/webpage/web2.jpg
+การออกแบบ: แสดงภาพสินค้า รายละเอียดราคา เรตติ้งดาว แท็บเลือกรูปแบบสินค้า (เช่น เล่มหนังสือ, E-Book หรือคอร์สเรียน) พร้อมแถบปุ่มกระตุ้นการตัดสินใจ (Sticky Bottom CTA Bar) [หยิบใส่ตะกร้า] และ [ซื้อทันที]
+
+3. หน้าชำระเงินและคิวอาร์โค้ดพร้อมเพย์ (Checkout & PromptPay Payment Gate) @images/webpage/web3.jpg
+การออกแบบ: สรุปรายการคำสั่งซื้อ ช่องกรอกคูปองส่วนลด แสดง QR Code พร้อมเพย์แบบไดนามิกพร้อมตัวนับถอยหลัง 15 นาที และระบบตรวจสอบสลิปอัตโนมัติที่แสดงผลสำเร็จทันที
+
+4. หน้าอ่านหนังสือ E-Book ประสิทธิภาพสูง (High-Performance E-Book Reader Engine) @images/webpage/web4.jpg
+การออกแบบ: พื้นที่อ่านหนังสือแบบเต็มจอ (Full Bleed Canvas) ควบคุมการใช้หน่วยความจำต่ำ พร้อมแถบเครื่องมือควบคุมด้านบนและด้านล่าง (TOC, ตั้งค่าตัวอักษร, ความสว่าง และระบบลายน้ำป้องกันการแคปหน้าจอ)
+
+คุณต้องการให้ผมสร้างภาพตัวอย่างของหน้าจอส่วนที่เหลือ (เช่น หน้าคอร์สออนไลน์ หน้าคำสั่งซื้อ หน้าโปรไฟล์ หรือหน้าตัวแทนช่วยขาย Affiliate) เพิ่มเติมในรอบถัดไปเลยไหมครับ?
