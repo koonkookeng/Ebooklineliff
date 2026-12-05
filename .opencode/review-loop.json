@@ -1,10 +1,10 @@
 {
   "protocol": "review-phase-protocol-v1",
   "pass": 2,
-  "model": "opencode-go/deepseek-v4.1-flash#high",
-  "phase": 20,
-  "status": "blocked",
-  "updatedAt": "2026-12-05T16:03:42Z",
-  "lastCommit": "4a36827",
-  "note": "BLOCKED: opencode-go balance empty; batch-3 subagents failed for 020,022-026,028,029. 000-019 + 021 + 027 done and pushed. Top up balance to resume."
+  "model": "opencode-go/iceman-contributor-free#high",
+  "phase": 22,
+  "status": "in_progress",
+  "updatedAt": "2026-12-05T16:12:32Z",
+  "lastCommit": "2c47bbb",
+  "note": "Phase 020 pass2 verified. Next 022. Batch remainder: 022-026,028,029."
 }
