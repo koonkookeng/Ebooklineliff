@@ -45,7 +45,8 @@ export const LiffProvider: React.FC<{ children: React.ReactNode; liffId: string 
           if (liff.isLoggedIn()) {
             setIsLoggedIn(true);
             const userProfile = await liff.getProfile();
-            setProfile(userProfile);
+            // Re-check liveness: unmount during getProfile must not commit.
+            if (isMounted) setProfile(userProfile);
           }
         }
       } catch (err) {

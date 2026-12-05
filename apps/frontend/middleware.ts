@@ -181,6 +181,8 @@ export async function middleware(req: NextRequest) {
     // Phase 130: public readiness probe + health.
     pathname === '/api/v1/infra/golive' ||
     pathname === '/api/v1/infra/health' ||
+    // Probe endpoint: load balancers hit this unauthenticated.
+    pathname === '/api/health' ||
     // GraphQL endpoint (qr-login init needs it anonymously).
     pathname === '/api/graphql' ||
     // Phase 033: cold-start version check carries no auth (versions only).
