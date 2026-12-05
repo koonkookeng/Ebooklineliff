@@ -458,3 +458,4 @@
 - Phase 019 REVIEW (pass 3): FIXED receipt download URL uses /api/v1 prefix; added ReceiptsDownloadController (HMAC-gated 302, no-store); user-bound ticket now requires uid (prevents uid-stripping bypass); download binds to order owner. Verified: contracts x3 + BE tsc. Next: Phase 020 review.
 - Phase 020 REVIEW (pass 3, verification-only): E2E chain/negatives re-confirmed. Verified: 10 groups x3. Next: Phase 021 review.
 - Phase 021 REVIEW (pass 3, verification-only): LIFF handshake bypass/error surfacing/login fallback re-confirmed. Verified: contracts x3. Next: Phase 022 review.
+- Phase 022 REVIEW (pass 3, verification-only): env detection/safe-area contracts re-confirmed. Verified: 8 groups x3. Next: Phase 023 review.
