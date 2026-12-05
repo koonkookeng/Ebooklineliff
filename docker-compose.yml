@@ -26,7 +26,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-omni_db}
       POSTGRES_USER: ${POSTGRES_USER:-omni_admin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-SecurePass144XZ}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./apps/backend/src/infra/postgres/init-extensions.sql:/docker-entrypoint-initdb.d/01-init.sql
@@ -49,14 +49,14 @@ services:
   redis-node-1:
     image: redis:7.2-alpine
     container_name: omni-redis-1
-    command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:-RedisSecure144XZ} --masterauth ${REDIS_PASSWORD:-RedisSecure144XZ} --maxmemory 256mb --maxmemory-policy allkeys-lru
+    command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --masterauth ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redis_node1_data:/data
     networks:
       omni-network:
         ipv4_address: 172.28.0.11
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-RedisSecure144XZ}", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -64,14 +64,14 @@ services:
   redis-node-2:
     image: redis:7.2-alpine
     container_name: omni-redis-2
-    command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:-RedisSecure144XZ} --masterauth ${REDIS_PASSWORD:-RedisSecure144XZ} --maxmemory 256mb --maxmemory-policy allkeys-lru
+    command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --masterauth ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redis_node2_data:/data
     networks:
       omni-network:
         ipv4_address: 172.28.0.12
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-RedisSecure144XZ}", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -79,14 +79,14 @@ services:
   redis-node-3:
     image: redis:7.2-alpine
     container_name: omni-redis-3
-    command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:-RedisSecure144XZ} --masterauth ${REDIS_PASSWORD:-RedisSecure144XZ} --maxmemory 256mb --maxmemory-policy allkeys-lru
+    command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --masterauth ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redis_node3_data:/data
     networks:
       omni-network:
         ipv4_address: 172.28.0.13
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-RedisSecure144XZ}", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -94,14 +94,14 @@ services:
   redis-node-4:
     image: redis:7.2-alpine
     container_name: omni-redis-4
-    command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:-RedisSecure144XZ} --masterauth ${REDIS_PASSWORD:-RedisSecure144XZ} --maxmemory 256mb --maxmemory-policy allkeys-lru
+    command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --masterauth ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redis_node4_data:/data
     networks:
       omni-network:
         ipv4_address: 172.28.0.14
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-RedisSecure144XZ}", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -109,14 +109,14 @@ services:
   redis-node-5:
     image: redis:7.2-alpine
     container_name: omni-redis-5
-    command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:-RedisSecure144XZ} --masterauth ${REDIS_PASSWORD:-RedisSecure144XZ} --maxmemory 256mb --maxmemory-policy allkeys-lru
+    command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --masterauth ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redis_node5_data:/data
     networks:
       omni-network:
         ipv4_address: 172.28.0.15
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-RedisSecure144XZ}", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -124,14 +124,14 @@ services:
   redis-node-6:
     image: redis:7.2-alpine
     container_name: omni-redis-6
-    command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:-RedisSecure144XZ} --masterauth ${REDIS_PASSWORD:-RedisSecure144XZ} --maxmemory 256mb --maxmemory-policy allkeys-lru
+    command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --masterauth ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redis_node6_data:/data
     networks:
       omni-network:
         ipv4_address: 172.28.0.16
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-RedisSecure144XZ}", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -151,7 +151,7 @@ services:
       - omni-network
     command: >
       sh -c "sleep 5 &&
-      echo 'yes' | redis-cli -a ${REDIS_PASSWORD:-RedisSecure144XZ} --cluster create 172.28.0.11:6379 172.28.0.12:6379 172.28.0.13:6379 172.28.0.14:6379 172.28.0.15:6379 172.28.0.16:6379 --cluster-replicas 1"
+      echo 'yes' | redis-cli -a ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --cluster create 172.28.0.11:6379 172.28.0.12:6379 172.28.0.13:6379 172.28.0.14:6379 172.28.0.15:6379 172.28.0.16:6379 --cluster-replicas 1"
 
   # -----------------------------------------------------------------
   # Backend NestJS Fastify Service
@@ -167,12 +167,12 @@ services:
     environment:
       NODE_ENV: production
       PORT: "3000"
-      DATABASE_URL: postgresql://${POSTGRES_USER:-omni_admin}:${POSTGRES_PASSWORD:-SecurePass144XZ}@postgres:5432/${POSTGRES_DB:-omni_db}
-      REDIS_URL: redis://:${REDIS_PASSWORD:-RedisSecure144XZ}@172.28.0.11:6379
+      DATABASE_URL: postgresql://${POSTGRES_USER:-omni_admin}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-omni_db}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@172.28.0.11:6379
       # RedisClusterService reads these directly (password + seed nodes).
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-RedisSecure144XZ}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
       REDIS_CLUSTER_NODES: 172.28.0.11:6379,172.28.0.12:6379,172.28.0.13:6379,172.28.0.14:6379,172.28.0.15:6379,172.28.0.16:6379
-      JWT_SECRET: ${JWT_SECRET:-super-secret-jwt-key-for-local-dev-12345}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       # LINE MINI App + Messaging API (webhook signature / push messages)
       LINE_LOGIN_CHANNEL_ID: ${LINE_LOGIN_CHANNEL_ID:-}
       LINE_LOGIN_CHANNEL_SECRET: ${LINE_LOGIN_CHANNEL_SECRET:-}
@@ -237,7 +237,7 @@ services:
       # Phase 131: pinned public origin for OAuth redirect URIs (empty = request origin).
       WEB_APP_URL: ${WEB_APP_URL:-}
       # Middleware verifies the session cookie with the same secret as the backend.
-      JWT_SECRET: ${JWT_SECRET:-super-secret-jwt-key-for-local-dev-12345}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       # Server-rendered LIFF/branding values (client bundle values are baked at build).
       NEXT_PUBLIC_DEFAULT_LIFF_ID: ${NEXT_PUBLIC_DEFAULT_LIFF_ID:-}
       NEXT_PUBLIC_LIFF_ID: ${NEXT_PUBLIC_LIFF_ID:-}
