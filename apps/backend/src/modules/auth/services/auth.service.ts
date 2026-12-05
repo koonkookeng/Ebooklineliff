@@ -626,9 +626,23 @@ export class AuthService {
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
     const nextRefresh = randomUUID();
+    // Atomic single-use rotation: only the request that still holds the old
+    // token may rotate. A concurrent duplicate gets count===0 and is treated
+    // as reuse (tombstone + revoke-all) below.
+    const claim = await this.prisma.session.updateMany({
+      where: { id: session.id, refreshToken, isRevoked: false },
+      data: { refreshToken: nextRefresh, expiresAt: new Date(Date.now() + REFRESH_TTL_MS) },
+    });
+    if (claim.count !== 1) {
+      if (tombstone) {
+        const ownerId = typeof tombstone === 'string' && tombstone ? tombstone : undefined;
+        if (ownerId) await this.revokeAllSessions(ownerId, ctx).catch(() => undefined);
+      }
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
     const updated = await this.prisma.session.update({
       where: { id: session.id },
-      data: { refreshToken: nextRefresh, expiresAt: new Date(Date.now() + REFRESH_TTL_MS) },
+      data: {},
       include: { user: true },
     });
     await this.cacheSet(`refresh-used:${refreshToken}`, session.userId, REFRESH_TTL_MS / 1000).catch(
