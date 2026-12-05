@@ -464,3 +464,4 @@
 - Phase 025 REVIEW (pass 3, verification-only): short-link create auth+tenant guards re-confirmed. Verified: 11 checks x3. Next: Phase 026 review.
 - Phase 026 REVIEW (pass 3, verification-only): social-share GQL guards re-confirmed. Verified: 8 checks x3. Next: Phase 027 review.
 - Phase 027 REVIEW (pass 3, verification-only): navigation GQL auth+user binding and restore DELETE auth forwarding re-confirmed. Verified: 12 checks x3. Next: Phase 028 review.
+- Phase 028 REVIEW (pass 3, verification-only): CSP/RUM/CORS whitelist contracts re-confirmed. Verified: 8 checks x3. Next: Phase 029 review.
