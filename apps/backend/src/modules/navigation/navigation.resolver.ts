@@ -4,8 +4,10 @@
 // Runtime is code-first (autoSchemaFile); SDL supplement lives at
 // apps/backend/src/api/graphql/schemas/navigation.graphql/schema.graphql
 // (SSOT sync gate: navigation.schema.ts <-> Prisma UserNavigationSession <-> here).
-import { Resolver, Query, Mutation, Args, ObjectType, Field, ID, Int, InputType } from '@nestjs/graphql';
-import { BadRequestException } from '@nestjs/common';
+import { Resolver, Query, Mutation, Args, Context, ObjectType, Field, ID, Int, InputType } from '@nestjs/graphql';
+import { BadRequestException, ForbiddenException, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { GqlAuthGuard } from '../auth/guards/gql-auth.guard';
+import type { GraphQLContext } from '../../api/graphql/context/graphql-context.factory';
 import { NavigationService } from './navigation.service';
 
 @ObjectType('NavigationStackItem')
@@ -42,17 +44,27 @@ class SyncNavigationSessionInputGql {
 export class NavigationResolver {
   constructor(private readonly navigation: NavigationService) {}
 
+  /** Bind to the authenticated principal; a mismatching arg is forbidden. */
+  private bind(ctx: GraphQLContext, argUserId?: string): string {
+    const actor = ctx.req.user?.id;
+    if (!actor && !argUserId) throw new BadRequestException('Missing user id');
+    if (!actor) throw new UnauthorizedException('Unauthorized');
+    if (argUserId && argUserId !== actor) throw new ForbiddenException('userId mismatch');
+    return actor;
+  }
+
   @Query('getNavigationSession')
-  getNavigationSession(@Args('userId') userId: string) {
-    if (!userId) throw new BadRequestException('Missing user id');
-    return this.navigation.getSession(userId);
+  @UseGuards(GqlAuthGuard)
+  getNavigationSession(@Args('userId') userId: string, @Context() ctx: GraphQLContext) {
+    return this.navigation.getSession(this.bind(ctx, userId));
   }
 
   @Mutation('syncNavigationSession')
-  syncNavigationSession(@Args('input') input: SyncNavigationSessionInputGql) {
-    if (!input?.userId) throw new BadRequestException('Missing user id');
+  @UseGuards(GqlAuthGuard)
+  syncNavigationSession(@Args('input') input: SyncNavigationSessionInputGql, @Context() ctx: GraphQLContext) {
+    const userId = this.bind(ctx, input?.userId);
     return this.navigation.saveSession({
-      userId: input.userId,
+      userId,
       lineUserId: input.lineUserId,
       lastPathname: input.currentRoute,
       stateSnapshotJson: input.stateSnapshotJson,
@@ -60,8 +72,8 @@ export class NavigationResolver {
   }
 
   @Mutation('clearNavigationSession')
-  clearNavigationSession(@Args('userId') userId: string) {
-    if (!userId) throw new BadRequestException('Missing user id');
-    return this.navigation.clearSession(userId);
+  @UseGuards(GqlAuthGuard)
+  clearNavigationSession(@Args('userId') userId: string, @Context() ctx: GraphQLContext) {
+    return this.navigation.clearSession(this.bind(ctx, userId));
   }
 }

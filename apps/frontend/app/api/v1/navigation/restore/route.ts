@@ -29,8 +29,13 @@ export async function DELETE(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   const url = new URL(req.url);
   const qs = url.searchParams.toString();
+  const h: Record<string, string> = {};
+  const auth = req.headers.get('authorization');
+  const cookie = req.headers.get('cookie');
+  if (auth) h['authorization'] = auth;
+  if (cookie) h['cookie'] = cookie;
   try {
-    const res = await fetch(`${backend}/api/v1/navigation/session?${qs}`, { method: 'DELETE' });
+    const res = await fetch(`${backend}/api/v1/navigation/session?${qs}`, { method: 'DELETE', headers: h });
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });
   } catch {
