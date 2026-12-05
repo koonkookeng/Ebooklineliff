@@ -134,7 +134,7 @@ export class LineMessagingService {
       ...view,
       orderNumber: String(order['orderNumber'] ?? ''),
       netAmount: toNum(order['netAmount'], 0),
-      downloadUrl: view.status === 'DELIVERED' && view.pdfR2Path ? downloadUrlFor(view.id) : null,
+      downloadUrl: view.status === 'DELIVERED' && view.pdfR2Path ? downloadUrlFor(view.id, userId) : null,
       liffLibraryUrl: `${base}/library`,
       items: items.map((i) => {
         const qty = Math.max(1, Math.round(toNum(i['quantity'], 1)));
@@ -145,11 +145,16 @@ export class LineMessagingService {
   }
 
   /** HMAC-gated download: valid ticket → 302 zero-egress R2 object (never proxies bytes). */
-  async resolveDownload(logId: string, exp: number, sig: string): Promise<string> {
-    if (!verifyDownloadTicket(logId, exp, sig)) throw new NotFoundException('Receipt not found');
+  async resolveDownload(logId: string, exp: number, sig: string, userId?: string): Promise<string> {
+    if (!verifyDownloadTicket(logId, exp, sig, userId)) throw new NotFoundException('Receipt not found');
     const db = this.prisma as unknown as DbLike;
     const log = await db.receiptNotificationLog.findUnique({ where: { id: logId } }).catch(() => null);
     if (!log || !log.pdfR2Path) throw new NotFoundException('Receipt not found');
+    // When a user-bound ticket is presented, also bind to the order owner.
+    if (userId) {
+      const order = await db.order.findUnique({ where: { id: log.orderId } }).catch(() => null);
+      if (!order || String(order['userId']) !== userId) throw new NotFoundException('Receipt not found');
+    }
     const url = r2PublicUrlFor(log.pdfR2Path);
     if (!url) throw new NotFoundException('Receipt not found');
     return url;

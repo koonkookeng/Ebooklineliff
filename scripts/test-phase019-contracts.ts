@@ -223,7 +223,7 @@ async function sectionTickets(): Promise<void> {
   assert.equal(verifyDownloadTicket(LID, exp, `${sig}x`), false, 'tampered');
   assert.equal(verifyDownloadTicket(PID, exp, sig), false, 'wrong log');
   assert.equal(verifyDownloadTicket(LID, Math.floor(Date.now() / 1000) - 10, sig), false, 'expired');
-  assert.ok(downloadUrlFor(LID).includes('/api/receipts/download?logId='));
+  assert.ok(downloadUrlFor(LID).includes('/api/v1/receipts/download?logId='));
   process.env.R2_PUBLIC_DOMAIN = 'https://cdn.test';
   assert.equal(r2PublicUrlFor('receipts/default/2026/X.pdf'), 'https://cdn.test/receipts/default/2026/X.pdf');
   delete process.env.R2_PUBLIC_DOMAIN;

@@ -96,8 +96,13 @@ export function verifyDownloadTicket(logId: string, exp: number, sig: string, us
   if (parts.length < 1 || parts.length > 2 || parts.some((p) => !p)) return false;
   const [base, userMac] = parts as [string, string | undefined];
   if (!ticketMacEquals(base, ticketMac(logId, exp, ''))) return false;
-  if (userId === undefined || !userMac) return true; // legacy/unbound token
-  return ticketMacEquals(userMac, ticketMac(logId, exp, userId));
+  if (userMac) {
+    // Bound ticket: caller must supply the same userId.
+    if (!userId) return false;
+    return ticketMacEquals(userMac, ticketMac(logId, exp, userId));
+  }
+  // Legacy/unbound token: only valid when no user binding is asserted.
+  return userId === undefined || userId === '';
 }
 
 /** Public R2 object URL (zero-egress CDN); null when R2 is unconfigured. */
@@ -111,7 +116,7 @@ export function downloadUrlFor(logId: string, userId = ''): string {
   const base = (process.env.LIFF_BASE_URL ?? 'https://liff.example.com').replace(/\/$/, '');
   const { exp, sig } = signDownloadTicket(logId, userId);
   const uid = userId ? `&uid=${encodeURIComponent(userId)}` : '';
-  return `${base}/api/receipts/download?logId=${encodeURIComponent(logId)}&exp=${exp}&sig=${sig}${uid}`;
+  return `${base}/api/v1/receipts/download?logId=${encodeURIComponent(logId)}&exp=${exp}&sig=${sig}${uid}`;
 }
 
 async function postJson(url: string, headers: Record<string, string>, body: unknown, timeoutMs: number): Promise<{ ok: boolean; status: number; json: unknown; text: string }> {

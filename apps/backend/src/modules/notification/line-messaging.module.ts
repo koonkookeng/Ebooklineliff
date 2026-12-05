@@ -8,10 +8,11 @@ import { Module } from '@nestjs/common';
 import { LineMessagingService } from './line-messaging.service';
 import { ReceiptQueueProcessor } from './processors/receipt-queue.processor';
 import { PaymentSlipController } from '../payment/payment-slip.controller';
+import { ReceiptsDownloadController } from './receipts-download.controller';
 
 // NOTE: PrismaService + RedisClusterService come from global InfraModule.
 @Module({
-  controllers: [PaymentSlipController],
+  controllers: [PaymentSlipController, ReceiptsDownloadController],
   providers: [LineMessagingService, ReceiptQueueProcessor],
   exports: [LineMessagingService, ReceiptQueueProcessor],
 })

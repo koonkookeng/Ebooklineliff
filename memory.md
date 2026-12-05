@@ -455,3 +455,4 @@
 - Phase 016 REVIEW (pass 3, verification-only): LIFF checkout/payment tenant default + flow contracts re-confirmed. Verified: contracts x3. Next: Phase 017 review.
 - Phase 017 REVIEW (pass 3, verification-only): library/wallet prefix+proxy parity re-confirmed. Verified: contracts x3. Next: Phase 018 review.
 - Phase 018 REVIEW (pass 3, verification-only): wallet topup/ledger guards re-confirmed. Verified: contracts x3. Next: Phase 019 review.
+- Phase 019 REVIEW (pass 3): FIXED receipt download URL uses /api/v1 prefix; added ReceiptsDownloadController (HMAC-gated 302, no-store); user-bound ticket now requires uid (prevents uid-stripping bypass); download binds to order owner. Verified: contracts x3 + BE tsc. Next: Phase 020 review.
