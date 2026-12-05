@@ -386,3 +386,4 @@
 - Phase 079 REVIEW (pass 2, verification-only): asset/media orchestration contracts verified. Verified: contracts passed. Next: Phase 080 review.
 - Phase 080 REVIEW (pass 2, verification-only): chat adapter/resolver contracts verified. Verified: contracts passed. Next: Phase 081 review.
 - Phase 081 REVIEW (pass 2, verification-only): admin reports parity contracts verified. Verified: contracts passed. Next: Phase 082 review.
+- Phase 082 REVIEW (pass 2, verification-only): notifications bridge/dedup contracts verified. Verified: contracts passed. Next: Phase 083 review.
