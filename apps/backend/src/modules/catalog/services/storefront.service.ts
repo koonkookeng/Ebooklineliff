@@ -131,7 +131,7 @@ export class StorefrontService {
         : Promise.resolve([]),
       this.prisma.product
         .findMany({
-          where: { isPublished: true, deletedAt: null, isFeatured: true },
+          where: { isPublished: true, deletedAt: null, isFeatured: true, tenantId },
           select: CARD_SELECT,
           orderBy: { createdAt: 'desc' },
           take: FEED_LIMIT,
@@ -139,7 +139,7 @@ export class StorefrontService {
         .catch(() => []),
       this.prisma.product
         .findMany({
-          where: { isPublished: true, deletedAt: null },
+          where: { isPublished: true, deletedAt: null, tenantId },
           select: CARD_SELECT,
           orderBy: { soldCount: 'desc' },
           take: FEED_LIMIT,
@@ -147,14 +147,14 @@ export class StorefrontService {
         .catch(() => []),
       this.prisma.product
         .findMany({
-          where: { isPublished: true, deletedAt: null },
+          where: { isPublished: true, deletedAt: null, tenantId },
           select: CARD_SELECT,
           orderBy: { createdAt: 'desc' },
           take: FEED_LIMIT,
         })
         .catch(() => []),
       categoryApi
-        ? categoryApi.findMany({ take: 8 }).catch(() => [])
+        ? categoryApi.findMany({ where: { tenantId }, take: 8 }).catch(() => [])
         : Promise.resolve([]),
     ]);
 

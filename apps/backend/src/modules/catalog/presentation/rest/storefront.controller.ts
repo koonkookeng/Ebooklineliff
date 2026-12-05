@@ -15,7 +15,7 @@ function headerTenant(req: ReqLike, fallback?: string): string {
   return t;
 }
 
-@Controller('api/storefront')
+@Controller('storefront')
 export class StorefrontController {
   constructor(private readonly storefront: StorefrontService) {}
 

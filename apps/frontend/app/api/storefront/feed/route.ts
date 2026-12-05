@@ -6,7 +6,7 @@ export async function GET(req: Request) {
   const tenantId = url.searchParams.get('tenantId') ?? req.headers.get('x-tenant-id') ?? '';
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   try {
-    const res = await fetch(`${backend}/api/storefront/feed?tenantId=${encodeURIComponent(tenantId)}`, {
+    const res = await fetch(`${backend}/api/v1/storefront/feed?tenantId=${encodeURIComponent(tenantId)}`, {
       headers: { 'x-tenant-id': tenantId },
     });
     const data = await res.json();

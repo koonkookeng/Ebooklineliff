@@ -8,7 +8,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   try {
     const res = await fetch(
-      `${backend}/api/storefront/pdp/${encodeURIComponent(slug)}?tenantId=${encodeURIComponent(tenantId)}`,
+      `${backend}/api/v1/storefront/pdp/${encodeURIComponent(slug)}?tenantId=${encodeURIComponent(tenantId)}`,
       { headers: { 'x-tenant-id': tenantId } },
     );
     const data = await res.json();
