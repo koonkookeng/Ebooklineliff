@@ -3,8 +3,10 @@
 // - Query.resolveShortCode(shortCode, env) → DynamicRouteResolved (BDD §1.3).
 // - Mutation.generatePermanentDeepLink(input) → short code string (HMAC-signed).
 // - Explicit @InputType (code-first schema generation cannot infer `unknown`).
-import { Args, Field, InputType, Int, Mutation, ObjectType, Query, Resolver } from '@nestjs/graphql';
-import { BadRequestException } from '@nestjs/common';
+import { Args, Context, Field, InputType, Int, Mutation, ObjectType, Query, Resolver } from '@nestjs/graphql';
+import { BadRequestException, ForbiddenException, UseGuards } from '@nestjs/common';
+import { GqlAuthGuard } from '../auth/guards/gql-auth.guard';
+import type { GraphQLContext } from '../../api/graphql/context/graphql-context.factory';
 import { ResolveDeepLinkUseCase } from './application/use-cases/resolve-deep-link.usecase';
 import { CreateShortLinkUseCase } from './application/use-cases/create-short-link.usecase';
 import { CreateShortLinkInputSchema } from '@repo/shared';
@@ -62,11 +64,23 @@ export class ResolverResolver {
   }
 
   @Mutation('generatePermanentDeepLink')
+  @UseGuards(GqlAuthGuard)
   async generatePermanentDeepLink(
     @Args('input') input: GenerateDeepLinkInputGql,
+    @Context() ctx: GraphQLContext,
   ): Promise<string> {
     const parsed = CreateShortLinkInputSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException('Invalid short-link input');
+    const actor = ctx.req.user;
+    const role = String((actor as Record<string, unknown> | undefined)?.role ?? '');
+    if (role !== 'ADMIN' && role !== 'SELLER' && role !== 'SUPER_ADMIN') {
+      throw new ForbiddenException('Insufficient role');
+    }
+    const claimTenant = (actor as Record<string, unknown> | undefined)?.tenantId as string | undefined;
+    if (role !== 'SUPER_ADMIN') {
+      if (!claimTenant) throw new ForbiddenException('Missing tenant');
+      if (parsed.data.tenantId !== claimTenant) throw new ForbiddenException('Tenant mismatch');
+    }
     const row = await this.create.execute(parsed.data);
     return row.shortCode;
   }

@@ -6,7 +6,10 @@
 // - POST /api/v1/resolver/links           → CreateShortLinkUseCase (Zod-gated).
 // - GET  /api/v1/resolver/verify-state?state= → verifyAndDecryptState (401 tampered).
 // - Idempotent reads: no duplicate-click dedupe here; counters are additive by design.
-import { BadRequestException, Controller, Get, Post, Body, Query, Req } from '@nestjs/common';
+import { BadRequestException, Controller, ForbiddenException, Get, Post, Body, Query, Req, UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../../../../guards/jwt-auth.guard';
+
+interface AuthedReq { user?: { id: string; role?: string; tenantId?: string }; ip?: string; headers?: Record<string, string | string[] | undefined> }
 import { ResolveDeepLinkUseCase } from '../../application/use-cases/resolve-deep-link.usecase';
 import { CreateShortLinkUseCase } from '../../application/use-cases/create-short-link.usecase';
 import { DeepLinkResolverService } from '../../application/services/deep-link-resolver.service';
@@ -58,9 +61,19 @@ export class FastifyResolverController {
   }
 
   @Post('links')
-  async createLink(@Body() body: unknown) {
+  @UseGuards(JwtAuthGuard)
+  async createLink(@Body() body: unknown, @Req() req: AuthedReq) {
     const parsed = CreateShortLinkInputSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException('Invalid short-link input');
+    const role = String(req.user?.role ?? '');
+    if (role !== 'ADMIN' && role !== 'SELLER' && role !== 'SUPER_ADMIN') {
+      throw new ForbiddenException('Insufficient role');
+    }
+    const claimTenant = req.user?.tenantId;
+    if (role !== 'SUPER_ADMIN') {
+      if (!claimTenant) throw new ForbiddenException('Missing tenant');
+      if (parsed.data.tenantId !== claimTenant) throw new ForbiddenException('Tenant mismatch');
+    }
     return this.create.execute(parsed.data);
   }
 
