@@ -376,3 +376,4 @@
 - Phase 069 REVIEW (pass 2, verification-only): LCP/skeleton preloader parity contracts verified. Verified: contracts passed. Next: Phase 070 review.
 - Phase 070 REVIEW (pass 2, verification-only): reader shell/importer contracts verified. Verified: contracts passed. Next: Phase 071 review.
 - Phase 071 REVIEW (pass 2, verification-only): secure delivery orchestration contracts verified. Verified: contracts passed. Next: Phase 072 review.
+- Phase 072 REVIEW (pass 2, verification-only): progress/telemetry drift fix contracts verified. Verified: contracts passed. Next: Phase 073 review.
