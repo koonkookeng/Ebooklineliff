@@ -461,3 +461,4 @@
 - Phase 022 REVIEW (pass 3, verification-only): env detection/safe-area contracts re-confirmed. Verified: 8 groups x3. Next: Phase 023 review.
 - Phase 023 REVIEW (pass 3, verification-only): header mutation auth/tenant binding re-confirmed. Verified: 8 groups x3. Next: Phase 024 review.
 - Phase 024 REVIEW (pass 3, verification-only): admin auth+tenant bind and delivery forward-only transition re-confirmed. Verified: 13 checks x3. Next: Phase 025 review.
+- Phase 025 REVIEW (pass 3, verification-only): short-link create auth+tenant guards re-confirmed. Verified: 11 checks x3. Next: Phase 026 review.
