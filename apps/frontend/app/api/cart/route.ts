@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   try {
     const res = await fetch(
-      `${backend}/api/cart?${url.searchParams.toString()}`,
+      `${backend}/api/v1/cart?${url.searchParams.toString()}`,
       { headers: passthrough(req) },
     );
     const data = await res.json();

@@ -12,7 +12,7 @@ export async function POST(req: Request) {
     if (cookie) headers['cookie'] = cookie;
     const tenant = req.headers.get('x-tenant-id');
     if (tenant) headers['x-tenant-id'] = tenant;
-    const res = await fetch(`${backend}/api/cart/shipping/quote`, {
+    const res = await fetch(`${backend}/api/v1/cart/shipping/quote`, {
       method: 'POST',
       headers,
       body: JSON.stringify(body),

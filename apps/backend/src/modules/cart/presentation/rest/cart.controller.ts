@@ -15,11 +15,13 @@ interface AuthedReq {
 function actor(req: AuthedReq): { userId: string; tenantId: string } {
   const userId = req.user?.id;
   if (!userId) throw new UnauthorizedException('Unauthorized');
-  const t = req.headers['x-tenant-id'];
-  return { userId, tenantId: t ?? 'default' };
+  const h = req.headers['x-tenant-id'];
+  const t = Array.isArray(h) ? h[0] : h;
+  // Verified JWT tenant wins over the client header.
+  return { userId, tenantId: (req.user as { tenantId?: string } | undefined)?.tenantId ?? t ?? 'default' };
 }
 
-@Controller('api/cart')
+@Controller('cart')
 @UseGuards(JwtAuthGuard)
 export class CartController {
   constructor(
