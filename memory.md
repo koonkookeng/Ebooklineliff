@@ -354,3 +354,4 @@
 - Phase 047 REVIEW (pass 2, verification-only): quiz overlay/atomic record contracts verified. Verified: contracts x3. Next: Phase 048 review.
 - Phase 048 REVIEW (pass 2, verification-only): course completion/certificate handler contracts verified. Verified: contracts x3. Next: Phase 049 review.
 - Phase 049 REVIEW (pass 2, verification-only): anti-screenshot/violation audit contracts verified. Verified: contracts x3. Next: Phase 050 review.
+- Phase 050 REVIEW (pass 2, verification-only): rate-limit guard 429+retryAfter/fail-open contracts verified. Verified: contracts passed. Next: Phase 051 review.
