@@ -2,9 +2,9 @@
   "protocol": "review-phase-protocol-v1",
   "pass": 2,
   "model": "opencode-go/iceman-contributor-free#high",
-  "phase": 81,
+  "phase": 82,
   "status": "in_progress",
   "updatedAt": "2026-12-05T17:11:31Z",
-  "lastCommit": "256b8d2",
-  "note": "Phase 080 verified. Next 081."
+  "lastCommit": "73c63cb",
+  "note": "Phase 081 verified. Next 082."
 }
