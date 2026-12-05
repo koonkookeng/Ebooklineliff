@@ -11,11 +11,11 @@ function fingerprint(): string {
   try {
     const existing = localStorage.getItem('liff_device_fp');
     if (existing) return existing;
-    const fp = `liff-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+    const fp = `liff-${crypto.randomUUID()}`;
     localStorage.setItem('liff_device_fp', fp);
     return fp;
   } catch {
-    return `liff-${Math.random().toString(36).slice(2)}`;
+    return `liff-${crypto.randomUUID()}`;
   }
 }
 

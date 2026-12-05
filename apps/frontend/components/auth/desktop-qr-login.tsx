@@ -20,11 +20,11 @@ function deviceFingerprint(): string {
   try {
     const existing = localStorage.getItem('qr_device_fp');
     if (existing) return existing;
-    const fp = `fp-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+    const fp = `fp-${crypto.randomUUID()}`;
     localStorage.setItem('qr_device_fp', fp);
     return fp;
   } catch {
-    return `fp-${Math.random().toString(36).slice(2)}`;
+    return `fp-${crypto.randomUUID()}`;
   }
 }
 
