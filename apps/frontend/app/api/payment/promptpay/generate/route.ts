@@ -25,5 +25,5 @@ async function forward(req: Request, path: string) {
 }
 
 export async function POST(req: Request) {
-  return forward(req, '/api/payment/promptpay/generate');
+  return forward(req, '/api/v1/payment/promptpay/generate');
 }

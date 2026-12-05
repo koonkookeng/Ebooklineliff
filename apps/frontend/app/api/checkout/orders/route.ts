@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   try {
     const body = await req.json();
-    const res = await fetch(`${backend}/api/checkout/orders`, { method: 'POST', headers: headers(req), body: JSON.stringify(body) });
+    const res = await fetch(`${backend}/api/v1/checkout/orders`, { method: 'POST', headers: headers(req), body: JSON.stringify(body) });
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch {

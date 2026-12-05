@@ -16,7 +16,7 @@ const UploadBodySchema = z.object({
   tenantId: z.string().min(1).max(100).optional(),
 });
 
-@Controller('api/storage')
+@Controller('storage')
 @UseGuards(JwtAuthGuard)
 export class SlipUploadController {
   constructor(private readonly uploads: SlipUploadService) {}

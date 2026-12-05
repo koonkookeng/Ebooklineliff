@@ -14,7 +14,7 @@ function actor(req: AuthedReq): string {
   return req.user.id;
 }
 
-@Controller('api/checkout')
+@Controller('checkout')
 @UseGuards(JwtAuthGuard)
 export class CheckoutController {
   constructor(private readonly checkout: CheckoutService) {}

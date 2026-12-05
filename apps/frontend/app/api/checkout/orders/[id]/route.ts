@@ -10,7 +10,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (cookie) h['cookie'] = cookie;
   const { id } = await ctx.params;
   try {
-    const res = await fetch(`${backend}/api/checkout/orders/${encodeURIComponent(id)}`, { headers: h });
+    const res = await fetch(`${backend}/api/v1/checkout/orders/${encodeURIComponent(id)}`, { headers: h });
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch {

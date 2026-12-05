@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   if (cookie) h['cookie'] = cookie;
   try {
     const body = await req.json();
-    const res = await fetch(`${backend}/api/payment/promptpay/regenerate`, { method: 'POST', headers: h, body: JSON.stringify(body) });
+    const res = await fetch(`${backend}/api/v1/payment/promptpay/regenerate`, { method: 'POST', headers: h, body: JSON.stringify(body) });
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch {

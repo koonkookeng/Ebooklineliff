@@ -9,7 +9,7 @@ interface AuthedReq {
   user?: { id?: string };
 }
 
-@Controller('api/payment')
+@Controller('payment')
 @UseGuards(JwtAuthGuard)
 export class SlipVerifyController {
   constructor(private readonly slipVerify: SlipVerifyService) {}
