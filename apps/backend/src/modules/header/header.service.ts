@@ -102,22 +102,39 @@ export class HeaderService {
   }
 
   /** Mutation path: persist overrides, invalidate edge entry, return fresh context. */
-  async updateHeaderContext(input: DynamicHeaderInput & { brandColor?: string }): Promise<DynamicHeaderPayload> {
+  async updateHeaderContext(
+    input: DynamicHeaderInput & { brandColor?: string },
+    actor?: { id: string; role: string; tenantId?: string },
+  ): Promise<DynamicHeaderPayload> {
     const parsed = DynamicHeaderInputSchema.safeParse(input);
     if (!parsed.success) throw new NotFoundException('Invalid header context input');
     const data = parsed.data;
+    const brandColor = typeof input.brandColor === 'string' && /^#([0-9A-Fa-f]{6})$/.test(input.brandColor)
+      ? input.brandColor
+      : undefined;
+
+    if (actor) {
+      const product = await this.prisma.product.findUnique({ where: { id: data.productId }, select: { id: true, sellerId: true, tenantId: true } });
+      if (!product) throw new NotFoundException(`Product not found for Header Context: ${data.productId}`);
+      const isSuper = actor.role === 'SUPER_ADMIN';
+      const sameSeller = product.sellerId === actor.id;
+      const sameTenant = !actor.tenantId || !product.tenantId || product.tenantId === actor.tenantId;
+      if (!isSuper && (!sameSeller || !sameTenant)) {
+        throw new NotFoundException(`Product not found for Header Context: ${data.productId}`);
+      }
+    }
 
     await this.prisma.headerConfig
       .upsert({
         where: { productId: data.productId },
         update: {
           ...(data.customTitle ? { customHeaderTitle: data.customTitle } : {}),
-          ...(input.brandColor ? { overrideBrandColor: input.brandColor } : {}),
+          ...(brandColor ? { overrideBrandColor: brandColor } : {}),
         },
         create: {
           productId: data.productId,
           customHeaderTitle: data.customTitle ?? null,
-          overrideBrandColor: input.brandColor ?? null,
+          overrideBrandColor: brandColor ?? null,
         },
       })
       .catch((err: unknown) => {

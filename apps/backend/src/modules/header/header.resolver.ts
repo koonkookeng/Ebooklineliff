@@ -1,9 +1,11 @@
 // SSOT Phase 023 §3.2/§5 — Header GraphQL presentation (code-first, Zod-gated)
 // Canonical: apps/backend/src/modules/header/header.resolver.ts
 // (legacy src/backend/modules/header/header.resolver.ts)
-import { Resolver, Query, Mutation, Args, ObjectType, Field, ID, Float, InputType } from '@nestjs/graphql';
-import { BadRequestException } from '@nestjs/common';
+import { Resolver, Query, Mutation, Args, Context, ObjectType, Field, ID, Float, InputType } from '@nestjs/graphql';
+import { BadRequestException, ForbiddenException, UseGuards } from '@nestjs/common';
 import { HeaderService } from './header.service';
+import { GqlAuthGuard } from '../auth/guards/gql-auth.guard';
+import type { GraphQLContext } from '../../api/graphql/context/graphql-context.factory';
 
 @ObjectType('HeaderActionIcon')
 class HeaderActionIconGql {
@@ -51,12 +53,19 @@ export class HeaderResolver {
   }
 
   @Mutation('updateHeaderContext')
-  updateHeaderContext(@Args('input') input: DynamicHeaderInputGql) {
+  @UseGuards(GqlAuthGuard)
+  updateHeaderContext(@Args('input') input: DynamicHeaderInputGql, @Context() ctx: GraphQLContext) {
     if (!input?.productId) throw new BadRequestException('Missing product id');
+    const actor = ctx.req.user;
+    if (!actor?.id) throw new ForbiddenException('Unauthorized');
+    const role = String((actor as Record<string, unknown>).role ?? '');
+    if (role !== 'SELLER' && role !== 'ADMIN' && role !== 'SUPER_ADMIN') {
+      throw new ForbiddenException('Insufficient role');
+    }
     return this.headers.updateHeaderContext({
       productId: input.productId,
       ...(input.chapterOrLessonId ? { chapterOrLessonId: input.chapterOrLessonId } : {}),
       ...(input.customTitle ? { customTitle: input.customTitle } : {}),
-    });
+    }, { id: actor.id, role, tenantId: ctx.tenantId ?? (actor as Record<string, unknown>).tenantId as string | undefined });
   }
 }
