@@ -448,3 +448,4 @@
 - Phase 009 REVIEW (pass 3, verification-only): search prefix/tenant/XSS fallback re-confirmed. Verified: contracts x3. Next: Phase 010 review.
 - Phase 010 REVIEW (pass 3, verification-only): storefront tenant scoping + prefix re-confirmed. Verified: contracts x3. Next: Phase 011 review.
 - Phase 011 REVIEW (pass 3, verification-only): cart prefix + JWT tenant trust re-confirmed. Verified: contracts x3. Next: Phase 012 review.
+- Phase 012 REVIEW (pass 3, verification-only): checkout/payment prefix + proxy parity re-confirmed. Verified: contracts x3. Next: Phase 013 review.
