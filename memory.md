@@ -339,3 +339,4 @@
 - Phase 032 REVIEW (pass 2, verification-only): permission audit+reverse-geocode guarded/bound to JWT, coords grid-rounded (no exact GPS persist), provider env-driven. 8 checks x3. Next: Phase 033 review.
 - Phase 033 REVIEW (pass 2, verification-only): PWA version/keep-alive contracts verified; no concrete auth/tenant gap found. 7 checks x3. Next: Phase 034 review.
 - Phase 034 REVIEW (pass 2, verification-only): LINE OA follow/guard contracts verified. 7 checks x3. Next: Phase 035 review.
+- Phase 035 REVIEW (pass 2, verification-only): sandbox audit/verifier contracts verified. 7 checks x3. Next: Phase 036 review.
