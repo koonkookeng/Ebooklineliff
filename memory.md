@@ -445,3 +445,4 @@
 - Phase 006 REVIEW (pass 3, verification-only): refresh-token rotation/reuse tombstone re-confirmed. Verified: contracts x3. Next: Phase 007 review.
 - Phase 007 REVIEW (pass 3, verification-only): CSPRNG QR/device fingerprint re-confirmed. Verified: contracts x3. Next: Phase 008 review.
 - Phase 008 REVIEW (pass 3, verification-only): catalog mutation ownership/tenant guards re-confirmed. Verified: contracts x3. Next: Phase 009 review.
+- Phase 009 REVIEW (pass 3, verification-only): search prefix/tenant/XSS fallback re-confirmed. Verified: contracts x3. Next: Phase 010 review.
