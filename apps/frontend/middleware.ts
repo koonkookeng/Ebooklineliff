@@ -159,6 +159,10 @@ export async function middleware(req: NextRequest) {
     // an unauthenticated visitor must be able to reach the sign-in endpoints.
     pathname === '/api/auth' ||
     pathname.startsWith('/api/auth/') ||
+    // Phase 021: first-time LIFF handshake must reach the BFF unauthenticated
+    // (the ID token itself is the credential).
+    pathname === '/api/v1/auth/liff/verify' ||
+    pathname.startsWith('/api/v1/auth/liff/') ||
     // LINE Messaging API webhook: LINE has no session; the proxy forwards the
     // raw body and X-Line-Signature to the backend guard for verification.
     pathname.startsWith('/api/webhooks/line') ||

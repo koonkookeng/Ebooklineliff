@@ -101,7 +101,7 @@ export function useLiff({ liffId, tenantId, autoAuth = true }: UseLiffOptions): 
             const idToken = liffModule.getIDToken();
             if (idToken) {
               try {
-                await withTimeout(
+                const res = await withTimeout(
                   fetch('/api/v1/auth/liff/verify', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -110,8 +110,20 @@ export function useLiff({ liffId, tenantId, autoAuth = true }: UseLiffOptions): 
                   INIT_TIMEOUT_MS,
                   'LIFF handshake timeout',
                 );
-              } catch {
-                // Handshake failure must not crash init — surface via error toast by consumer.
+                if (!res.ok && !cancelled && mountedRef.current) {
+                  setError('LIFF authentication failed — please sign in again');
+                  setIsReady(false);
+                  return;
+                }
+              } catch (handshakeErr) {
+                // Surface handshake failure so the UI can enter ERROR/re-login.
+                if (!cancelled && mountedRef.current) {
+                  setError(
+                    handshakeErr instanceof Error ? handshakeErr.message : 'LIFF handshake failed',
+                  );
+                  setIsReady(false);
+                  return;
+                }
               }
             }
           }
@@ -120,6 +132,7 @@ export function useLiff({ liffId, tenantId, autoAuth = true }: UseLiffOptions): 
           lastErr = err;
           if (attempt < MAX_RETRIES) {
             await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+            if (cancelled || !mountedRef.current) return;
           }
         }
       }
@@ -151,6 +164,12 @@ export function useLiff({ liffId, tenantId, autoAuth = true }: UseLiffOptions): 
   const login = useCallback(() => {
     if (liffObject && !liffObject.isLoggedIn()) {
       liffObject.login();
+      return;
+    }
+    // Init failed / LIFF SDK unavailable: fall back to the web auth screen so
+    // the ERROR-state button is actionable (§1.3 scenario 3 / §10.2).
+    if (!liffObject && typeof window !== 'undefined') {
+      window.location.assign('/login');
     }
   }, [liffObject]);
 
