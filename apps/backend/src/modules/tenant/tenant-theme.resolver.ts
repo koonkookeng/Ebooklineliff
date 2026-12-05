@@ -4,8 +4,10 @@
 // Runtime is code-first (autoSchemaFile); SDL supplement lives at
 // apps/backend/src/api/graphql/schemas/tenant-theme.graphql/schema.graphql.
 // - Zero new deps.
-import { Resolver, Query, Mutation, Args, ObjectType, Field, ID, InputType } from '@nestjs/graphql';
-import { BadRequestException } from '@nestjs/common';
+import { Resolver, Query, Mutation, Args, Context, ObjectType, Field, ID, InputType } from '@nestjs/graphql';
+import { BadRequestException, ForbiddenException, UseGuards } from '@nestjs/common';
+import { GqlAuthGuard } from '../auth/guards/gql-auth.guard';
+import type { GraphQLContext } from '../../api/graphql/context/graphql-context.factory';
 import { TenantThemeService } from './tenant-theme.service';
 
 @ObjectType('TenantBranding')
@@ -48,8 +50,17 @@ export class TenantThemeResolver {
   }
 
   @Mutation('updateNavbarTheme')
-  updateNavbarTheme(@Args('input') input: UpdateNavbarThemeInputGql) {
+  @UseGuards(GqlAuthGuard)
+  updateNavbarTheme(@Args('input') input: UpdateNavbarThemeInputGql, @Context() ctx: GraphQLContext) {
     if (!input?.tenantId) throw new BadRequestException('Missing tenant id');
+    const actor = ctx.req.user as Record<string, unknown> | undefined;
+    const role = String(actor?.role ?? '');
+    if (role !== 'ADMIN' && role !== 'SUPER_ADMIN') throw new ForbiddenException('Insufficient role');
+    const claimTenant = actor?.tenantId as string | undefined;
+    if (role !== 'SUPER_ADMIN') {
+      if (!claimTenant) throw new ForbiddenException('Missing tenant');
+      if (input.tenantId !== claimTenant) throw new ForbiddenException('Tenant mismatch');
+    }
     return this.themes.updateNavbarTheme({
       tenantId: input.tenantId,
       primaryColor: input.primaryColor,

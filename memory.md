@@ -334,3 +334,4 @@
 - Phase 026 REVIEW (pass 2): FIXED social-share GraphQL resolver guarded with GqlAuthGuard on generate/record (actor still bound from JWT). REST controller already guarded. Verified: 8 checks x3 + 025 regression. Next: Phase 028 review.
 - Phase 028 REVIEW (pass 2, verification-only): CSP/RUM ingest + CORS whitelist + R2 CORS + edge CSP contracts verified; no concrete gap. Verified: 8 checks x3. Next: Phase 029 review.
 - Phase 029 REVIEW (pass 2, verification-only): prefetch resolver/guard/SW allowlist/hook contracts verified; no concrete gap. Verified: 9 checks x3. Next: Phase 030 review.
+- Phase 030 REVIEW (pass 2): FIXED tenant theme update guarded on GQL+REST (ADMIN/SUPER_ADMIN) with tenant binding; GET remains public. Verified: 10 checks x3 + 029 regression. Next: Phase 031 review.
