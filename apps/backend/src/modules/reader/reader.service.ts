@@ -64,9 +64,19 @@ export class ReaderService {
       // A public watermark secret makes forensic hashes predictable (DRM bypass).
       throw new ForbiddenException('Watermark signing secret not configured');
     }
-    const entitlement = await this.prisma.entitlement
-      .findUnique({ where: { userId_productId: { userId, productId } } })
-      .catch(() => null);
+    const entPort = this.prisma.entitlement as unknown as {
+      findFirst?: (args: unknown) => Promise<unknown>;
+      findUnique: (args: unknown) => Promise<unknown>;
+    };
+    const entitlement = typeof entPort.findFirst === 'function'
+      ? await entPort.findFirst({
+          where: {
+            userId,
+            productId,
+            OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+          },
+        }).catch(() => null)
+      : await entPort.findUnique({ where: { userId_productId: { userId, productId } } }).catch(() => null);
     if (!entitlement) throw new ForbiddenException('ท่านยังไม่มีสิทธิ์เข้าถึง E-Book เล่มนี้');
 
     const detail = await this.prisma.ebookDetail.findUnique({ where: { productId } }).catch(() => null);

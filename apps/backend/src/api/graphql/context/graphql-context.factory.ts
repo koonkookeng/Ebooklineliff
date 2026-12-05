@@ -17,7 +17,9 @@ export function buildGraphQLContext({ req }: { req: GraphQLRequest }): GraphQLCo
   return {
     headers: req.headers,
     user: req.user,
-    tenantId: req.headers['x-tenant-id'] ?? 'default',
+    // Verified JWT tenant wins over the client-supplied header; the header is
+    // only a pre-auth hint (tenant resolution) and must never override claims.
+    tenantId: req.user?.tenantId ?? req.headers['x-tenant-id'] ?? 'default',
     req,
   };
 }
