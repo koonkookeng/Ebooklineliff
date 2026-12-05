@@ -335,3 +335,4 @@
 - Phase 028 REVIEW (pass 2, verification-only): CSP/RUM ingest + CORS whitelist + R2 CORS + edge CSP contracts verified; no concrete gap. Verified: 8 checks x3. Next: Phase 029 review.
 - Phase 029 REVIEW (pass 2, verification-only): prefetch resolver/guard/SW allowlist/hook contracts verified; no concrete gap. Verified: 9 checks x3. Next: Phase 030 review.
 - Phase 030 REVIEW (pass 2): FIXED tenant theme update guarded on GQL+REST (ADMIN/SUPER_ADMIN) with tenant binding; GET remains public. Verified: 10 checks x3 + 029 regression. Next: Phase 031 review.
+- Phase 031 REVIEW (pass 2): FIXED keep-alive GQL resolver guarded (GqlAuthGuard) + userId bound to JWT (mismatch 403) preventing cross-user state read/write; REST controller already guarded. Verified: 9 checks x3 + 030 regression. Next: Phase 032 review.
