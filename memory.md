@@ -333,3 +333,4 @@
 - Phase 025 REVIEW (pass 2): FIXED short-link creation guarded on REST+GraphQL (JwtAuth/GqlAuthGuard + ADMIN/SELLER/SUPER_ADMIN) with tenant binding; resolve/verify remain public as designed. Verified: 11 checks x3 + 024 regression. Next: Phase 026 review.
 - Phase 026 REVIEW (pass 2): FIXED social-share GraphQL resolver guarded with GqlAuthGuard on generate/record (actor still bound from JWT). REST controller already guarded. Verified: 8 checks x3 + 025 regression. Next: Phase 028 review.
 - Phase 028 REVIEW (pass 2, verification-only): CSP/RUM ingest + CORS whitelist + R2 CORS + edge CSP contracts verified; no concrete gap. Verified: 8 checks x3. Next: Phase 029 review.
+- Phase 029 REVIEW (pass 2, verification-only): prefetch resolver/guard/SW allowlist/hook contracts verified; no concrete gap. Verified: 9 checks x3. Next: Phase 030 review.
