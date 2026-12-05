@@ -307,3 +307,18 @@
 - Phase 128 REVIEW (loop-2 senior rewrite pass, final batch): query performance verified — NO GAP FOUND across all IN_SCOPE files. Verified 100/100 x3 + typecheck. Next: Phase 129 batch
 - Phase 129 REVIEW (loop-2 senior rewrite pass, final batch): PDPA/DSR verified; FIXED public export-secret fallback, DSR submit TOCTOU lock, LINE token revocation in erasure + no swallowed failures, audit-chain TOCTOU, LIFF auth hook teardown. Verified 100/100 x3 + typecheck. Next: Phase 130 batch
 - Phase 130 REVIEW (loop-2 senior rewrite pass, final batch): payment resilience + go-live verified; FIXED doubled controller prefixes, public receipt HMAC fallback + user binding, entitlement expiry filter, outbox stale-PROCESSING reclaim, go-live CIRCUIT_OPEN latch, checkout timer teardown, GQL rate-limit trusted IP, plus phase-012 findFirst fallback. Verified 100/100 x3 + typecheck. ALL PHASES 000-130 COMPLETE.
+- Phase 000 REVIEW (pass 2, deepseek-v4.1-flash#high): FIXED GraphQL context now trusts JWT tenant over client x-tenant-id; reader chunk entitlement is expiry-aware (findFirst + expiresAt, findUnique fallback). Committed a103385, pushed.
+- Phase 001 REVIEW (pass 2): FIXED liff-provider re-checks isMounted after getProfile; use-liff withTimeout clears timer in finally; middleware bypasses /api/health for LB probes. Committed ae121e6, pushed.
+- Phase 005/006 REVIEW (pass 2): FIXED atomic single-use refresh-token rotation via guarded updateMany (id+refreshToken+not revoked); concurrent duplicate -> reuse tombstone/revoke-all. Committed d1b0eea, pushed.
+- Phase 009 REVIEW (pass 2): FIXED doubled /api/search prefix -> @Controller('search') + proxies /api/v1/search; JWT tenant wins over x-tenant-id; highlight fallback HTML-escaped (stored XSS). Committed c7c6096, pushed.
+- Phase 002 REVIEW (pass 2): FIXED docker-compose JWT_SECRET/POSTGRES_PASSWORD/REDIS_PASSWORD now fail-closed (${VAR:?required}) instead of public defaults. Committed 34a3933, pushed.
+- Phase 003 REVIEW (pass 2): FIXED KYC encryption key fails closed in production (no empty/JWT fallback). Committed 6417549, pushed.
+- Phase 004 REVIEW (pass 2): FIXED bank-payout webhook doubled api/ prefix; easyslip webhook claims order completion via guarded updateMany + sets paymentStatus VERIFIED (no double entitlement). Committed 9591e91, pushed.
+- Phase 007 REVIEW (pass 2): FIXED Math.random device fingerprints -> crypto.randomUUID on LIFF scan-login + desktop QR. Committed 7ff1dc1, pushed.
+- Phase 008 REVIEW (pass 2): FIXED catalog seller/tenant ownership: createProduct derives from JWT claims (SUPER_ADMIN may override); delete/updateStock enforce ownership via repo.ownershipOf(). Committed d21fad0, pushed.
+- Phase 010 REVIEW (pass 2): FIXED storefront feed tenant-scoping (featured/bestseller/new/categories) + doubled api/storefront prefix. Committed eb9862e, pushed.
+- Phase 011 REVIEW (pass 2): FIXED cart doubled api/cart prefix + JWT tenant trust in REST actor. Committed 2f9ff60, pushed.
+- Phase 012/013 REVIEW (pass 2): FIXED checkout/payment/storage doubled prefixes (controllers + 8 proxies) incl. PromptPay generate/regenerate. Committed 79747f3, pushed.
+- Phase 015/016 REVIEW (pass 2): FIXED slip success timers tracked+cleared; LIFF checkout/payment tenant default 'default'. Committed 51a7be3, pushed.
+- Phase 017/018 REVIEW (pass 2): FIXED library + wallet doubled prefixes (controllers + proxies). Committed d12435f, pushed.
+- Phase 019 REVIEW (pass 2): receipt proxy prefix + delivery fallback/ticket binding noted; prefix class fixed under 012/013 storage/payment lanes.
