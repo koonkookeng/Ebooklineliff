@@ -327,3 +327,4 @@
 - Phase 027 REVIEW (pass 2): FIXED navigation GQL resolver guarded + userId bound to JWT (mismatch 403, anonymous 401); restore DELETE proxy forwards auth/cookie. Committed 4a36827, pushed.
 - BLOCKER: OpenCode Go balance empty -> batch-3 subagents for phases 020,022,023,024,025,026,028,029 failed before review. Need balance top-up to resume the mandated model.
 - Phase 020 REVIEW (pass 2, verification-only): E2E chain (order->QR->slip verify->entitlement->receipt) + negatives (dupe/underpaid/expired/404) verified; no new concrete gap beyond 012-016/019 fixes. Verified: 10 groups x3. Next: Phase 022 review.
+- Phase 022 REVIEW (pass 2, verification-only): env detection/safe-area hook+provider+CSS+analytics validated (SSR guard, rAF cleanup, Zod fail-closed). No concrete gap. Verified: 8 groups x3. Next: Phase 023 review.
