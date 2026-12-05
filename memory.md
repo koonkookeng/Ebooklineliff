@@ -343,3 +343,4 @@
 - Phase 036 REVIEW (pass 2, verification-only): HLS vault/fetcher/player contracts verified; no unguarded mutation surface found. Verified: contracts x3. Next: Phase 037 review.
 - Phase 037 REVIEW (pass 2, verification-only): course/hierarchy contracts verified; no unguarded mutation surface found. Verified: contracts x3. Next: Phase 038 review.
 - Phase 038 REVIEW (pass 2, verification-only): ebook ingestion pipeline contracts verified. Verified: contracts x3. Next: Phase 039 review.
+- Phase 039 REVIEW (pass 2, verification-only): prefetch warmer contracts verified. Verified: contracts x3. Next: Phase 040 review.
