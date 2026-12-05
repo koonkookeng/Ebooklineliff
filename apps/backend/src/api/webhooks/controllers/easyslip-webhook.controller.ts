@@ -43,10 +43,15 @@ export class EasySlipWebhookController {
         throw new BadRequestException('Payment Amount Mismatch');
       }
 
-      await tx.order.update({
-        where: { id: order.id },
-        data: { orderStatus: 'COMPLETED' },
+      // Atomic completion claim: only the first delivery transitions the order;
+      // concurrent duplicates see count 0 and must not re-grant entitlements.
+      const claimed = await tx.order.updateMany({
+        where: { id: order.id, orderStatus: { not: 'COMPLETED' } },
+        data: { orderStatus: 'COMPLETED', paymentStatus: 'VERIFIED' },
       });
+      if (claimed.count !== 1) {
+        return { success: false, message: 'Order already processed or not found' };
+      }
 
       for (const item of order.orderItems) {
         await tx.entitlement.upsert({

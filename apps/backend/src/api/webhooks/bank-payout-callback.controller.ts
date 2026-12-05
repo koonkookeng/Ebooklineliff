@@ -15,7 +15,7 @@ import { GenerateTaxPdfUseCase } from '../../modules/payout/application/use-case
 import { PrismaService } from '../../infra/database/prisma.service';
 import { RedisClusterService } from '../../infra/redis/redis-cluster.service';
 
-@Controller('api/webhooks/bank-payout-callback')
+@Controller('webhooks/bank-payout-callback')
 export class BankPayoutCallbackController {
   constructor(
     private readonly store: PrismaClearingStore,
