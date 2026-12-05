@@ -345,3 +345,4 @@
 - Phase 038 REVIEW (pass 2, verification-only): ebook ingestion pipeline contracts verified. Verified: contracts x3. Next: Phase 039 review.
 - Phase 039 REVIEW (pass 2, verification-only): prefetch warmer contracts verified. Verified: contracts x3. Next: Phase 040 review.
 - Phase 040 REVIEW (pass 2, verification-only): reader window/entitlement/identity contracts verified (tenant-bound, 403/404 guards). 9 checks x3. Next: Phase 041 review.
+- Phase 041 REVIEW (pass 2, verification-only): UI preference/watermark contracts verified. 8 checks x3. Next: Phase 042 review.
