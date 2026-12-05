@@ -431,3 +431,4 @@
 - Phase 124 REVIEW (pass 2, verification-only): cohort drip scheduler contracts verified. Verified: contracts passed. Next: Phase 125 review.
 - Phase 125 REVIEW (pass 2, verification-only): assignment review/rubric contracts verified. Verified: contracts passed. Next: Phase 126 review.
 - Phase 126 REVIEW (pass 2, verification-only): virtual background/WASM contracts verified. Verified: contracts passed. Next: Phase 127 review.
+- Phase 127 REVIEW (pass 2, verification-only): affiliate revenue share contracts verified. Verified: contracts passed. Next: Phase 128 review.
