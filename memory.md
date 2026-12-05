@@ -450,3 +450,4 @@
 - Phase 011 REVIEW (pass 3, verification-only): cart prefix + JWT tenant trust re-confirmed. Verified: contracts x3. Next: Phase 012 review.
 - Phase 012 REVIEW (pass 3, verification-only): checkout/payment prefix + proxy parity re-confirmed. Verified: contracts x3. Next: Phase 013 review.
 - Phase 013 REVIEW (pass 3, verification-only): payment/storage prefix + proxy parity re-confirmed. Verified: contracts x3. Next: Phase 014 review.
+- Phase 014 REVIEW (pass 3, verification-only): slip anti-replay release + verified amount + guarded markFailed + modal timer re-confirmed. Verified: contracts x3. Next: Phase 015 review.
