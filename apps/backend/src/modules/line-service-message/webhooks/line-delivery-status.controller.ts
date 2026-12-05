@@ -30,9 +30,10 @@ export class LineDeliveryStatusController {
     const { logId, status, errorCode, sig } = parsed.data;
     if (!verifyDeliveryTicket(logId, status, sig)) throw new NotFoundException('Not found');
 
+    // Forward-only transition (idempotent): only QUEUED/PROCESSING may move.
     const updated = await this.prisma.notificationLog
-      .update({
-        where: { id: logId },
+      .updateMany({
+        where: { id: logId, status: { in: ['QUEUED', 'PROCESSING'] } },
         data: {
           status,
           ...(status === 'DELIVERED'
@@ -41,7 +42,12 @@ export class LineDeliveryStatusController {
         },
       })
       .catch(() => null);
-    if (!updated) throw new NotFoundException('Not found');
+    if (!updated || updated.count === 0) {
+      // Either not found or already terminal — do not leak existence/state.
+      const exists = await this.prisma.notificationLog.findUnique({ where: { id: logId }, select: { id: true } }).catch(() => null);
+      if (!exists) throw new NotFoundException('Not found');
+      return { ok: true };
+    }
     return { ok: true };
   }
 }

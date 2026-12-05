@@ -2,29 +2,45 @@
 // Canonical: apps/backend/src/modules/line-service-message/webhooks/admin-notifications.controller.ts
 // - Query-validated, tenant-scoped reads only (no PII beyond lineUserId hash-free ids;
 //   payload bodies are never returned here).
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, ForbiddenException, Get, Query, Req, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import { LineServiceMessageService } from '../application/line-service-message.service';
+import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
+
+interface AuthedReq { user?: { id: string; role?: string; tenantId?: string } }
 
 const TenantQuerySchema = z.object({ tenantId: z.string().min(1) });
 
 @Controller('admin/notifications')
+@UseGuards(JwtAuthGuard)
 export class AdminNotificationsController {
   constructor(private readonly dispatch: LineServiceMessageService) {}
 
-  @Get('stats')
-  stats(@Query() query: unknown): Promise<Record<string, number>> {
+  private resolveTenant(query: unknown, req: AuthedReq): string {
+    const role = String(req.user?.role ?? '');
+    if (role !== 'ADMIN' && role !== 'SUPER_ADMIN') throw new ForbiddenException('Admin role required');
     const parsed = TenantQuerySchema.safeParse(query);
-    if (!parsed.success) return Promise.resolve({ QUEUED: 0, PROCESSING: 0, DELIVERED: 0, FAILED: 0, FALLBACK_SENT: 0 });
-    return this.dispatch.getDispatchStats(parsed.data.tenantId);
+    const requested = parsed.success ? parsed.data.tenantId : undefined;
+    const claimTenant = req.user?.tenantId;
+    if (role !== 'SUPER_ADMIN') {
+      if (!claimTenant) throw new ForbiddenException('Missing tenant');
+      if (requested && requested !== claimTenant) throw new ForbiddenException('Tenant mismatch');
+      return claimTenant;
+    }
+    return requested ?? claimTenant ?? 'default';
+  }
+
+  @Get('stats')
+  stats(@Query() query: unknown, @Req() req: AuthedReq): Promise<Record<string, number>> {
+    const tenantId = this.resolveTenant(query, req);
+    return this.dispatch.getDispatchStats(tenantId);
   }
 
   @Get('logs')
-  logs(@Query() query: unknown): Promise<
+  logs(@Query() query: unknown, @Req() req: AuthedReq): Promise<
     Array<{ id: string; messageType: string; status: string; retryCount: number; createdAt: Date }>
   > {
-    const parsed = TenantQuerySchema.safeParse(query);
-    if (!parsed.success) return Promise.resolve([]);
-    return this.dispatch.recentLogs(parsed.data.tenantId);
+    const tenantId = this.resolveTenant(query, req);
+    return this.dispatch.recentLogs(tenantId);
   }
 }
