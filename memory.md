@@ -351,3 +351,4 @@
 - Phase 044 REVIEW (pass 2, verification-only): transcode worker/key gate contracts verified (entitled bytes, unentitled 403). 8 checks x3. Next: Phase 045 review.
 - Phase 045 REVIEW (pass 2, verification-only): adaptive HLS/speed/quality contracts verified. Verified: contracts x3. Next: Phase 046 review.
 - Phase 046 REVIEW (pass 2, verification-only): video offline buffer/queue contracts verified. Verified: contracts x3. Next: Phase 047 review.
+- Phase 047 REVIEW (pass 2, verification-only): quiz overlay/atomic record contracts verified. Verified: contracts x3. Next: Phase 048 review.
