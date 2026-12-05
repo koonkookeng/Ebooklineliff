@@ -377,3 +377,4 @@
 - Phase 070 REVIEW (pass 2, verification-only): reader shell/importer contracts verified. Verified: contracts passed. Next: Phase 071 review.
 - Phase 071 REVIEW (pass 2, verification-only): secure delivery orchestration contracts verified. Verified: contracts passed. Next: Phase 072 review.
 - Phase 072 REVIEW (pass 2, verification-only): progress/telemetry drift fix contracts verified. Verified: contracts passed. Next: Phase 073 review.
+- Phase 073 REVIEW (pass 2, verification-only): promotional gateway public routes contracts verified. Verified: contracts passed. Next: Phase 074 review.
