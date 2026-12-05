@@ -437,3 +437,4 @@
 - Phase 130 REVIEW (pass 2, verification-only): payment resilience/go-live/circuit-breaker contracts verified. Verified: contracts passed. Next: Phase adminfrontend review (remaining Phases/*.md).
 - Phase adminfrontend REVIEW (pass 2, verification-only): admin/frontend route surfaces present (notifications/users/inspector/kyc/moderation/fulfillment) and BE/FE typechecks pass; no dedicated contract script. Next: all Phases/*.md reviewed.
 - Phase 000 REVIEW (pass 3, verification-only): GraphQL JWT-tenant precedence + expiry-aware reader entitlement re-confirmed; core suites 001/014/040/043 pass. Next: Phase 001 review.
+- Phase 001 REVIEW (pass 3, verification-only): LIFF bootstrap/mount-cleanup/timeout + /api/health bypass re-confirmed. Verified: contracts x3. Next: Phase 002 review.
