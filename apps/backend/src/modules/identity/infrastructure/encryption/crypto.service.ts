@@ -7,6 +7,9 @@ const IV_LENGTH = 12;
 
 function getKey(): Buffer {
   const secret = process.env.KYC_ENCRYPTION_KEY ?? process.env.JWT_SECRET ?? '';
+  if (!secret && process.env.NODE_ENV === 'production') {
+    throw new Error('KYC_ENCRYPTION_KEY must be configured in production — refusing to derive a PII key from an empty secret');
+  }
   return crypto.createHash('sha256').update(secret).digest();
 }
 
