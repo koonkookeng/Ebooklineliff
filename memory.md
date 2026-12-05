@@ -344,3 +344,4 @@
 - Phase 037 REVIEW (pass 2, verification-only): course/hierarchy contracts verified; no unguarded mutation surface found. Verified: contracts x3. Next: Phase 038 review.
 - Phase 038 REVIEW (pass 2, verification-only): ebook ingestion pipeline contracts verified. Verified: contracts x3. Next: Phase 039 review.
 - Phase 039 REVIEW (pass 2, verification-only): prefetch warmer contracts verified. Verified: contracts x3. Next: Phase 040 review.
+- Phase 040 REVIEW (pass 2, verification-only): reader window/entitlement/identity contracts verified (tenant-bound, 403/404 guards). 9 checks x3. Next: Phase 041 review.
