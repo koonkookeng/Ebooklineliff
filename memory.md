@@ -395,3 +395,4 @@
 - Phase 088 REVIEW (pass 2, verification-only): shelf/cards parity contracts verified. Verified: contracts passed. Next: Phase 089 review.
 - Phase 089 REVIEW (pass 2, verification-only): content protection parity contracts verified. Verified: contracts passed. Next: Phase 090 review.
 - Phase 090 REVIEW (pass 2, verification-only): floating navigation contracts verified. Verified: contracts passed. Next: Phase 091 review.
+- Phase 091 REVIEW (pass 2, verification-only): affiliate/creator dashboard contracts verified. Verified: contracts passed. Next: Phase 092 review.
