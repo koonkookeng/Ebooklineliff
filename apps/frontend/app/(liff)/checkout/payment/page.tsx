@@ -14,7 +14,7 @@ type UiState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
 function LiffPaymentInner() {
   const params = useSearchParams();
   const orderId = params.get('orderId') ?? '';
-  const tenantId = params.get('tenant') ?? '';
+  const tenantId = params.get('tenant') ?? 'default';
   const amount = Number(params.get('amount') ?? '0');
   const [uiState] = useState<UiState>(orderId ? 'IDLE' : 'ERROR');
 

@@ -32,9 +32,11 @@ export function SlipPhotoPicker({ orderId, tenantId, netAmount, accentColor = '#
   const [detecting, setDetecting] = useState(false);
   const albumRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (successTimer.current) clearTimeout(successTimer.current);
   }, [previewUrl]);
 
   const run = async (file: File, source: SlipPickerSource): Promise<void> => {
@@ -69,7 +71,8 @@ export function SlipPhotoPicker({ orderId, tenantId, netAmount, accentColor = '#
       });
       URL.revokeObjectURL(localPreview);
       setPreviewUrl(null);
-      setTimeout(() => onSuccess(), 1200);
+      if (successTimer.current) clearTimeout(successTimer.current);
+      successTimer.current = setTimeout(() => onSuccess(), 1200);
     }
   };
 

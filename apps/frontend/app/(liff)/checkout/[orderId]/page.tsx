@@ -20,7 +20,7 @@ function OrderCheckoutInner() {
   const query = useSearchParams();
   const router = useRouter();
   const orderId = params.orderId;
-  const tenantId = query.get('tenant') ?? '';
+  const tenantId = query.get('tenant') ?? 'default';
   const brandColor = query.get('color') ?? '#059669';
   const logoUrl = query.get('logo') ?? undefined;
 

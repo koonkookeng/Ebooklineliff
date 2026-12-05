@@ -5,7 +5,7 @@
 // No icon deps (repo policy): inline SVG only.
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSlipVerification } from '../../hooks/useSlipVerification';
 
@@ -26,7 +26,9 @@ export function SlipUploadZone({
 }: SlipUploadZoneProps) {
   const { verifySlip, stage, uiState, error, result } = useSlipVerification();
   const inputRef = useRef<HTMLInputElement>(null);
+  const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const router = useRouter();
+  useEffect(() => () => { if (successTimer.current) clearTimeout(successTimer.current); }, []);
   const busy = uiState === 'LOADING';
 
   const upload = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
@@ -35,7 +37,8 @@ export function SlipUploadZone({
     if (!file || busy) return;
     const res = await verifySlip(orderId, file, tenantId);
     if (res?.success) {
-      setTimeout(() => {
+      if (successTimer.current) clearTimeout(successTimer.current);
+      successTimer.current = setTimeout(() => {
         router.push(onSuccessNavigateUrl);
         router.refresh();
       }, 1200);
