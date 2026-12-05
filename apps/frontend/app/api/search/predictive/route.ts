@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   try {
     const res = await fetch(
-      `${backend}/api/search/predictive?q=${encodeURIComponent(q)}&limit=${encodeURIComponent(limit)}`,
+      `${backend}/api/v1/search/predictive?q=${encodeURIComponent(q)}&limit=${encodeURIComponent(limit)}`,
       {
         headers: {
           'x-tenant-id': req.headers.get('x-tenant-id') ?? '',

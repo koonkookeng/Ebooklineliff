@@ -5,7 +5,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   try {
-    const res = await fetch(`${backend}/api/search/catalog?${url.searchParams.toString()}`, {
+    const res = await fetch(`${backend}/api/v1/search/catalog?${url.searchParams.toString()}`, {
       headers: {
         'x-tenant-id': req.headers.get('x-tenant-id') ?? '',
       },

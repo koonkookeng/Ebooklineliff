@@ -9,16 +9,19 @@ import { PredictiveSearchHandler } from '../../application/handlers/predictive-s
 
 interface ReqLike {
   headers: Record<string, string | string[] | undefined>;
-  user?: { id?: string };
+  user?: { id?: string; tenantId?: string };
 }
 
 function headerTenant(req: ReqLike): string | undefined {
+  // Verified JWT tenant wins over the client header (header is a pre-auth hint).
+  const fromUser = req.user?.tenantId;
+  if (fromUser) return fromUser;
   const h = req.headers['x-tenant-id'];
   const v = Array.isArray(h) ? h[0] : h;
   return v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? v : undefined;
 }
 
-@Controller('api/search')
+@Controller('search')
 export class ProductSearchController {
   constructor(
     private readonly searchHandler: SearchProductsHandler,

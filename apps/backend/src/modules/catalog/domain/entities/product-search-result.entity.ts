@@ -74,11 +74,11 @@ export function buildHighlightSnippet(title: string, query: string): string | nu
   const q = query.trim().toLowerCase();
   if (!q) return null;
   const idx = title.toLowerCase().indexOf(q);
-  if (idx < 0) return title.slice(0, 120);
-  const start = Math.max(0, idx - 30);
-  const end = Math.min(title.length, idx + q.length + 30);
   const esc = (s: string): string =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  if (idx < 0) return esc(title.slice(0, 120));
+  const start = Math.max(0, idx - 30);
+  const end = Math.min(title.length, idx + q.length + 30);
   return `${start > 0 ? '…' : ''}${esc(title.slice(start, idx))}<mark>${esc(
     title.slice(idx, idx + q.length),
   )}</mark>${esc(title.slice(idx + q.length, end))}${end < title.length ? '…' : ''}`;
