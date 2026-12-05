@@ -2,7 +2,7 @@
 // Canonical: apps/backend/src/modules/catalog/presentation/graphql/catalog.resolver.ts
 // (legacy src/backend/modules/catalog/presentation/graphql/catalog.resolver.ts)
 import { Resolver, Query, Mutation, Args, Context, InputType, Field, ObjectType, Int, Float, ID } from '@nestjs/graphql';
-import { BadRequestException, ForbiddenException, UseGuards } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException, UseGuards } from '@nestjs/common';
 import { CreateProductUseCase } from '../../application/commands/create-product.command';
 import { UpdateStockUseCase } from '../../application/commands/update-stock.command';
 import { GetProductBySlugUseCase } from '../../application/queries/get-product-by-slug.query';
@@ -145,9 +145,14 @@ export class CatalogResolver {
   @UseGuards(JwtAuthGuard)
   async createProduct(@Args('input') input: CreateProductInput, @Context() ctx: GraphQLContext) {
     sellerOnly(ctx);
+    const actor = ctx.req.user;
+    const isGlobal = actor?.role === 'SUPER_ADMIN';
+    // Non-global sellers cannot publish as another seller/tenant.
+    const sellerId = isGlobal && input.sellerId ? input.sellerId : (actor?.id ?? input.sellerId);
+    const tenantId = isGlobal && input.tenantId ? input.tenantId : (actor?.tenantId ?? ctx.tenantId);
     const created = await this.createProductCmd.execute({
-      tenantId: input.tenantId,
-      sellerId: input.sellerId,
+      tenantId,
+      sellerId,
       title: input.title,
       slug: input.slug,
       description: input.description,
@@ -168,6 +173,7 @@ export class CatalogResolver {
   async deleteProduct(@Args('productId') productId: string, @Context() ctx: GraphQLContext) {
     sellerOnly(ctx);
     if (!productId) throw new BadRequestException('Missing product id');
+    await this.assertSellerOwns(ctx, productId);
     return toPayload(await this.repo.softDelete(productId));
   }
 
@@ -179,6 +185,18 @@ export class CatalogResolver {
     @Context() ctx: GraphQLContext,
   ) {
     sellerOnly(ctx);
+    await this.assertSellerOwns(ctx, productId);
     return toPayload(await this.updateStockCmd.execute({ productId, deltaQty }));
+  }
+
+  /** Non-global sellers may only mutate their own products. */
+  private async assertSellerOwns(ctx: GraphQLContext, productId: string): Promise<void> {
+    const actor = ctx.req.user;
+    if (actor?.role === 'SUPER_ADMIN' || actor?.role === 'FINANCE_ADMIN') return;
+    const owner = await this.repo.ownershipOf(productId);
+    if (!owner) throw new NotFoundException('Product not found');
+    if (!actor?.id || owner.sellerId !== actor.id) {
+      throw new ForbiddenException('Not your product');
+    }
   }
 }

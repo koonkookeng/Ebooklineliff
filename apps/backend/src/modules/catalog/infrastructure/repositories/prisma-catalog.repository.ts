@@ -189,6 +189,14 @@ export class PrismaCatalogRepository {
     return available;
   }
 
+  /** Seller/tenant owner of a product (for ownership checks on seller mutations). */
+  async ownershipOf(productId: string): Promise<{ sellerId: string; tenantId: string | null } | null> {
+    const row = await this.prisma.product
+      .findUnique({ where: { id: productId }, select: { sellerId: true, tenantId: true } })
+      .catch(() => null);
+    return row ?? null;
+  }
+
   async getBySlug(slug: string): Promise<DomainProduct & { description: string }> {
     const cached = await this.redis.get(`catalog:item:${slug}`).catch(() => null);
     if (cached) return JSON.parse(cached) as DomainProduct & { description: string };
