@@ -387,3 +387,4 @@
 - Phase 080 REVIEW (pass 2, verification-only): chat adapter/resolver contracts verified. Verified: contracts passed. Next: Phase 081 review.
 - Phase 081 REVIEW (pass 2, verification-only): admin reports parity contracts verified. Verified: contracts passed. Next: Phase 082 review.
 - Phase 082 REVIEW (pass 2, verification-only): notifications bridge/dedup contracts verified. Verified: contracts passed. Next: Phase 083 review.
+- Phase 083 REVIEW (pass 2, verification-only): security/audit compliance contracts verified. Verified: contracts passed. Next: Phase 084 review.
