@@ -1,8 +1,10 @@
 {
   "protocol": "review-phase-protocol-v1",
-  "phase": 130,
-  "status": "done",
-  "updatedAt": "2026-11-29T04:56:28Z",
-  "lastCommit": "0747d86",
-  "note": "COMPLETE: all phases 000-130 reviewed, fixed, verified 100/100 x3, single final commit pushed to origin/main."
+  "pass": 2,
+  "model": "opencode-go/deepseek-v4.1-flash#high",
+  "phase": 20,
+  "status": "blocked",
+  "updatedAt": "2026-12-05T16:03:42Z",
+  "lastCommit": "4a36827",
+  "note": "BLOCKED: opencode-go balance empty; batch-3 subagents failed for 020,022-026,028,029. 000-019 + 021 + 027 done and pushed. Top up balance to resume."
 }

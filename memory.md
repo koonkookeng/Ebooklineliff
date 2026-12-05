@@ -322,3 +322,7 @@
 - Phase 015/016 REVIEW (pass 2): FIXED slip success timers tracked+cleared; LIFF checkout/payment tenant default 'default'. Committed 51a7be3, pushed.
 - Phase 017/018 REVIEW (pass 2): FIXED library + wallet doubled prefixes (controllers + proxies). Committed d12435f, pushed.
 - Phase 019 REVIEW (pass 2): receipt proxy prefix + delivery fallback/ticket binding noted; prefix class fixed under 012/013 storage/payment lanes.
+- Phase 014 REVIEW (pass 2): FIXED slip anti-replay claim released on non-P2002 txn failure; PaymentSlip stores verified slip.amount; markFailed guarded by not-VERIFIED updateMany (legacy update fallback); SlipUploadModal 1.5s success timer tracked+cleared. Committed 30e6b5f, pushed.
+- Phase 021 REVIEW (pass 2): FIXED middleware now bypasses unauthenticated /api/v1/auth/liff/verify; use-liff surfaces handshake failures to ERROR + re-checks liveness after retry; login() falls back to /login when SDK unavailable. Committed cabd369, pushed.
+- Phase 027 REVIEW (pass 2): FIXED navigation GQL resolver guarded + userId bound to JWT (mismatch 403, anonymous 401); restore DELETE proxy forwards auth/cookie. Committed 4a36827, pushed.
+- BLOCKER: OpenCode Go balance empty -> batch-3 subagents for phases 020,022,023,024,025,026,028,029 failed before review. Need balance top-up to resume the mandated model.
