@@ -5,7 +5,8 @@
 // - Mutation.recordShareLog(productId, targetType, status, shareToken) → result.
 // - Identity via GraphQL context (library.resolver precedent), never via input.
 import { Args, Context, Field, InputType, Int, Mutation, ObjectType, Query, Resolver } from '@nestjs/graphql';
-import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { GqlAuthGuard } from '../../auth/guards/gql-auth.guard';
 import { SocialShareService } from '../services/social-share.service';
 import type { GraphQLContext } from '../../../api/graphql/context/graphql-context.factory';
 import {
@@ -49,6 +50,7 @@ export class SocialShareResolver {
   constructor(private readonly share: SocialShareService) {}
 
   @Query('generateProductFlexShare')
+  @UseGuards(GqlAuthGuard)
   generateProductFlexShare(
     @Args('input') input: DynamicFlexShareInputGql,
     @Context() ctx: GraphQLContext,
@@ -59,6 +61,7 @@ export class SocialShareResolver {
   }
 
   @Mutation('recordShareLog')
+  @UseGuards(GqlAuthGuard)
   async recordShareLog(
     @Args('productId') productId: string,
     @Args('targetType') targetType: string,
