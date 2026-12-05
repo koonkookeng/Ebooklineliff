@@ -452,3 +452,4 @@
 - Phase 013 REVIEW (pass 3, verification-only): payment/storage prefix + proxy parity re-confirmed. Verified: contracts x3. Next: Phase 014 review.
 - Phase 014 REVIEW (pass 3, verification-only): slip anti-replay release + verified amount + guarded markFailed + modal timer re-confirmed. Verified: contracts x3. Next: Phase 015 review.
 - Phase 015 REVIEW (pass 3, verification-only): slip success timers tracked/cleared + LIFF tenant default re-confirmed. Verified: contracts x3. Next: Phase 016 review.
+- Phase 016 REVIEW (pass 3, verification-only): LIFF checkout/payment tenant default + flow contracts re-confirmed. Verified: contracts x3. Next: Phase 017 review.
