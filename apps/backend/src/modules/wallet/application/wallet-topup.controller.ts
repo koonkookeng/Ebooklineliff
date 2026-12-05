@@ -26,7 +26,7 @@ const TopupWebhookSchema = z.object({
   bonusRate: z.number().min(0).max(0.5).optional(),
 });
 
-@Controller('api/wallet')
+@Controller('wallet')
 export class WalletTopupController {
   constructor(
     private readonly wallet: WalletService,

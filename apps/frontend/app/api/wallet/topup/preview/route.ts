@@ -5,7 +5,7 @@ export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   try {
     const body = await req.json();
-    const res = await fetch(`${backend}/api/wallet/topup/preview-bonus`, {
+    const res = await fetch(`${backend}/api/v1/wallet/topup/preview-bonus`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

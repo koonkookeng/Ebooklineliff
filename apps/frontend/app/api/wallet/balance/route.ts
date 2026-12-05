@@ -13,7 +13,7 @@ function headersOf(req: Request): Record<string, string> {
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   try {
-    const res = await fetch(`${backend}/api/wallet/balance`, { headers: headersOf(req) });
+    const res = await fetch(`${backend}/api/v1/wallet/balance`, { headers: headersOf(req) });
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch {

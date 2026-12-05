@@ -15,7 +15,7 @@ function actor(req: AuthedReq): string {
   return req.user.id;
 }
 
-@Controller('api/library')
+@Controller('library')
 @UseGuards(JwtAuthGuard)
 export class LibraryController {
   constructor(private readonly library: LibraryService) {}

@@ -10,7 +10,7 @@ export async function GET(req: Request) {
     const cookie = req.headers.get('cookie');
     if (auth) h['authorization'] = auth;
     if (cookie) h['cookie'] = cookie;
-    const res = await fetch(`${backend}/api/library/assets${qs}`, { headers: h });
+    const res = await fetch(`${backend}/api/v1/library/assets${qs}`, { headers: h });
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch {
