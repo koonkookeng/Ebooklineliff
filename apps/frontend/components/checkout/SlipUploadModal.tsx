@@ -21,9 +21,11 @@ export function SlipUploadModal({ orderId, tenantId, netAmount, accentColor = '#
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (successTimer.current) clearTimeout(successTimer.current);
   }, [previewUrl]);
 
   const pick = (e: React.ChangeEvent<HTMLInputElement>): void => {
@@ -39,7 +41,10 @@ export function SlipUploadModal({ orderId, tenantId, netAmount, accentColor = '#
   const submit = (): void => {
     if (!file || uiState === 'LOADING') return;
     void verifySlip(orderId, file, tenantId).then((res) => {
-      if (res?.success) setTimeout(() => onSuccess(), 1500);
+      if (res?.success) {
+        if (successTimer.current) clearTimeout(successTimer.current);
+        successTimer.current = setTimeout(() => onSuccess(), 1500);
+      }
     });
   };
 

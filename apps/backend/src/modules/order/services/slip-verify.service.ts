@@ -139,12 +139,12 @@ export class SlipVerifyService {
             where: { orderId },
             create: {
               orderId, slipImageUrl, transRef: slip.transRef, sendingBank: slip.senderBank,
-              receivingAccount: slip.receiverAccount, amount: netAmount, verifiedAt: new Date(),
+              receivingAccount: slip.receiverAccount, amount: slip.amount, verifiedAt: new Date(),
               apiRawResponse: slip.raw as never, slipSha256: opts?.slipSha256 ?? null,
             },
             update: {
               slipImageUrl, transRef: slip.transRef, sendingBank: slip.senderBank,
-              receivingAccount: slip.receiverAccount, amount: netAmount, verifiedAt: new Date(),
+              receivingAccount: slip.receiverAccount, amount: slip.amount, verifiedAt: new Date(),
               apiRawResponse: slip.raw as never, slipSha256: opts?.slipSha256 ?? null,
             },
           });
@@ -178,6 +178,9 @@ export class SlipVerifyService {
         if ((e as { code?: string }).code === 'P2002') {
           throw new ConflictException('สลิปนี้เคยถูกใช้งานในระบบแล้ว ไม่สามารถใช้ซ้ำได้');
         }
+        // Transient failure: release the anti-replay claim so a legitimate
+        // retry of the same slip can proceed (DB unique stays the backstop).
+        await this.redis.del(replayKey).catch(() => undefined);
         throw e;
       }
 
@@ -216,7 +219,19 @@ export class SlipVerifyService {
   }
 
   private async markFailed(orderId: string, paymentStatus: 'PENDING_SLIP' | 'FAILED'): Promise<void> {
-    await this.prisma.order.update({ where: { id: orderId }, data: { paymentStatus } }).catch(() => null);
+    // Never overwrite an order that a concurrent webhook already verified.
+    const order = this.prisma.order as unknown as {
+      updateMany?: (a: unknown) => Promise<{ count: number }>;
+      update: (a: unknown) => Promise<unknown>;
+    };
+    if (typeof order.updateMany === 'function') {
+      await order.updateMany({
+        where: { id: orderId, paymentStatus: { not: 'VERIFIED' } },
+        data: { paymentStatus },
+      }).catch(() => null);
+    } else {
+      await order.update({ where: { id: orderId }, data: { paymentStatus } }).catch(() => null);
+    }
   }
 
   /** Phase 013: live QR total for fractional-cent matching (falls back to net). */
