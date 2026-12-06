@@ -534,3 +534,4 @@
 - Phase 094 REVIEW (pass 3, verification-only): referral dashboard/admin contracts re-confirmed. Verified: 10 checks x3. Next: Phase 095 review.
 - Phase 095 REVIEW (pass 3, verification-only): referral integration/e2e contracts re-confirmed. Verified: 10 checks x3. Next: Phase 096 review.
 - Phase 096 REVIEW (pass 3, verification-only): referral release/hardening contracts re-confirmed. Verified: 10 checks x3. Next: Phase 097 review.
+- Phase 097 REVIEW (pass 3, verification-only): referral observability/ops contracts re-confirmed. Verified: 10 checks x3. Next: Phase 098 review.
