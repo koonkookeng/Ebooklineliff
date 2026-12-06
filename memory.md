@@ -467,3 +467,4 @@
 - Phase 028 REVIEW (pass 3, verification-only): CSP/RUM/CORS whitelist contracts re-confirmed. Verified: 8 checks x3. Next: Phase 029 review.
 - Phase 029 REVIEW (pass 3, verification-only): prefetch pipeline contracts re-confirmed. Verified: 9 checks x3. Next: Phase 030 review.
 - Phase 030 REVIEW (pass 3, verification-only): tenant theme admin+tenant guards re-confirmed. Verified: 10 checks x3. Next: Phase 031 review.
+- Phase 031 REVIEW (pass 3, verification-only): keep-alive GQL auth+identity binding re-confirmed. Verified: 9 checks x3. Next: Phase 032 review.
