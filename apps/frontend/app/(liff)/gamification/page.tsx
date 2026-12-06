@@ -5,7 +5,6 @@
 import React, { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useGamificationHub } from '../../../hooks/useGamificationHub';
-import { DailyStreakWidget } from '../../../components/gamification/DailyStreakWidget';
 import { DailyAttendanceCalendar } from '../../../components/gamification/DailyAttendanceCalendar';
 import { BadgeGallery } from '../../../components/gamification/BadgeGallery';
 import { RewardCatalogDrawer } from '../../../components/reward/RewardCatalogDrawer';
@@ -15,7 +14,7 @@ function GamificationInner() {
   const params = useSearchParams();
   const slug = params.get('tenant') ?? 'default';
   const { status, error, profile, badges, catalog, setProfile, retry } = useGamificationHub(slug);
-  const [toast, setToast] = useState<string | null>(null);
+  const [, setToast] = useState<string | null>(null);
   const [unlocked, setUnlocked] = useState<CheckinResult['badgeUnlocked']>(null);
 
   if (status === 'LIFF_INIT' || status === 'LOADING') return <p>กำลังโหลด Gamification Hub…</p>;

@@ -112,7 +112,6 @@ export function useRedisEdgeChunk({
       isMounted = false;
       controller.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, productId, tenantId, attempt]);
 
   useEffect(() => {

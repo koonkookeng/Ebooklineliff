@@ -95,7 +95,7 @@ export const TenantListTable: React.FC<TenantListTableProps> = ({
   onPageChange,
   onStatusChange,
   onPackageChange,
-  onDomainVerify,
+  onDomainVerify: _onDomainVerify,
   onCachePurge,
   onViewDetail,
 }) => {
@@ -148,7 +148,7 @@ export const TenantListTable: React.FC<TenantListTableProps> = ({
     setLoadingActions((prev) => ({ ...prev, [tenantId]: false }));
   };
 
-  const primaryDomain = (t: TenantCompany) => t.domains.find((d) => d.isPrimary)?.domain || '-';
+  const _primaryDomain = (t: TenantCompany) => t.domains.find((d) => d.isPrimary)?.domain || '-';
 
   const domainBadges = (t: TenantCompany) =>
     t.domains.map((d) => (

@@ -90,7 +90,6 @@ export function useLiffNavigation() {
       cancelled = true;
       mountedRef.current = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Track in-app navigations into the internal stack.

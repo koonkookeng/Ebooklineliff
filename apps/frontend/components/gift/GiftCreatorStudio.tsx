@@ -79,7 +79,6 @@ export function GiftCreatorStudio(props: {
   return (
     <div>
       <div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={productCoverUrl} alt={productTitle} loading="lazy" />
         <div>
           <span>ส่งของขวัญดิจิทัล</span>

@@ -39,7 +39,6 @@ export function useStackableCoupons(
       setError((err as Error).message);
       setStatus('ERROR');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, subtotal, nonce]);
 
   useEffect(() => {

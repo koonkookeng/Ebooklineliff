@@ -12,7 +12,7 @@ export async function GET(
   const { lessonId, segmentName } = await ctx.params;
   const token = new URL(req.url).searchParams.get('token');
   if (!token) return NextResponse.json({ message: 'Missing segment token' }, { status: 400 });
-  if (!/^[a-zA-Z0-9_\-]+\.(ts|m4s)$/.test(segmentName)) {
+  if (!/^[a-zA-Z0-9_-]+\.(ts|m4s)$/.test(segmentName)) {
     return NextResponse.json({ message: 'Invalid segment name' }, { status: 400 });
   }
   const h: Record<string, string> = {};

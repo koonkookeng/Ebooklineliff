@@ -86,7 +86,6 @@ export default function SharePreviewPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center bg-slate-950 p-6 text-white">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={preview.coverImageUrl} alt={preview.productTitle} className="mb-4 max-h-64 rounded-xl object-contain" />
       <p className="mb-1 text-xs text-emerald-400">เพื่อนแชร์มาให้ลอง</p>
       <h1 className="mb-4 text-center text-lg font-bold">{preview.productTitle}</h1>

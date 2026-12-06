@@ -34,7 +34,7 @@ const LIFF_BASE =
 export function DesktopQrLogin({ tenantId }: { tenantId: string }) {
   const [flow, setFlow] = useState<Flow>('QR_INIT');
   const [qrValue, setQrValue] = useState<string | null>(null);
-  const [qrToken, setQrToken] = useState<string | null>(null);
+  const [, setQrToken] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(60);
   const [pinDisplay, setPinDisplay] = useState<string | null>(null);
   const esRef = useRef<EventSource | null>(null);

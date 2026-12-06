@@ -70,7 +70,6 @@ export const FlexMessagePreview: React.FC<FlexMessagePreviewProps> = ({ template
       <div className="w-[300px] bg-[#84A4C8] p-3 rounded-2xl shadow-2xl">
         <div className="bg-white rounded-xl overflow-hidden text-slate-900 text-sm shadow-sm">
           {showHero && (
-            // eslint-disable-next-line @next/next/no-img-element
             <img src={heroUrl} alt="" className="w-full h-32 object-cover" loading="lazy" />
           )}
           <div className="p-4">

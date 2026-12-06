@@ -30,7 +30,6 @@ export function useGiftClaim(code: string | null) {
       setStatus('ERROR');
       setError((e as Error).message);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, nonce]);
 
   useEffect(() => {

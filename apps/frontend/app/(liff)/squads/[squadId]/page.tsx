@@ -14,7 +14,6 @@ function SquadRoomInner() {
 
   useEffect(() => {
     void open(params.squadId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.squadId]);
 
   if (status === 'ERROR' || (!detail && status !== 'LOADING' && status !== 'LIFF_INIT')) {

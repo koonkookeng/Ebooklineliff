@@ -114,7 +114,6 @@ function CompressedPageView({ productId, userIdHash, tier }: { productId: string
       reqIdRef.current++;
       if (blobRef.current) URL.revokeObjectURL(blobRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId, tier]);
 
   return (

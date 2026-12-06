@@ -90,7 +90,6 @@ export function useSocialNotes(ebookId: string | null, pageNumber: number) {
         setError((e as Error).message);
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ebookId, pageNumber, nonce]);
 
   useEffect(() => {

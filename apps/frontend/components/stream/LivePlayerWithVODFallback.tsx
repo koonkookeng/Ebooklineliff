@@ -43,7 +43,6 @@ export function LivePlayerWithVODFallback(props: {
       video.removeAttribute('src');
       video.load();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.initialStreamUrl, props.isLive]);
 
   // VOD phase: poll until the ladder is ready, then hot-swap src.

@@ -11,9 +11,10 @@ module.exports = {
   ignorePatterns: ['node_modules/', 'dist/', '.next/', 'coverage/'],
   overrides: [
     {
-      files: ['*.ts'],
+      files: ['*.ts', '*.tsx'],
+      env: { browser: true, node: true, es2022: true },
       rules: {
-        // Core rule is TS-blind (flags ctor parameter properties);
+        // Core rule is TS-blind (flags ctor parameter properties / browser globals);
         // the plugin rule understands TypeScript semantics.
         'no-undef': 'off',
         'no-unused-vars': 'off',

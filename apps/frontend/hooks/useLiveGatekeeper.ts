@@ -44,7 +44,6 @@ export function useLiveGatekeeper(liveRoomId: string | null, userId: string | nu
     } finally {
       busy.current = false;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveRoomId, nonce]);
 
   useEffect(() => {

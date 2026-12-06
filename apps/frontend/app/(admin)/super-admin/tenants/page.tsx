@@ -54,7 +54,7 @@ export default function SuperAdminTenantsPage() {
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
   const [total, setTotal] = useState(0);
-  const [filters, setFilters] = useState({ status: '', packageTier: '', search: '' });
+  const [filters] = useState({ status: '', packageTier: '', search: '' });
   const [isProvisioningDrawerOpen, setIsProvisioningDrawerOpen] = useState(false);
   const [provisioningLoading, setProvisioningLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

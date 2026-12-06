@@ -24,8 +24,6 @@ export function DashboardShell({
   logoUrl?: string;
   children: React.ReactNode;
 }) {
-  const [toast, setToast] = useState<string | null>(null);
-
   if (status === 'DASHBOARD_INIT') {
     return <div className="theme-skeleton" aria-busy="true" aria-label="Loading Tenant Studio" />;
   }
@@ -43,7 +41,6 @@ export function DashboardShell({
             </button>
           </div>
         )}
-        {toast && <div className="merchant-toast">{toast}</div>}
         <main>{children}</main>
       </div>
     </div>

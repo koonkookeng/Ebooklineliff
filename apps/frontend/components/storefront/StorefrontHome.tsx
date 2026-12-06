@@ -30,7 +30,6 @@ export function ProductCardView({ product }: { product: ProductCard }) {
       className="bg-white rounded-xl overflow-hidden border border-gray-100 shadow-xs flex flex-col"
     >
       <div className="relative aspect-3/4 w-full bg-gray-50">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={product.coverImageUrl} alt={product.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
         <span className="absolute top-2 left-2 text-[10px] bg-black/70 text-white px-2 py-0.5 rounded-md font-mono">
           {product.productType}
@@ -109,7 +108,6 @@ export function StorefrontHome({ banners, products, uiState, onRetry }: Props) {
               href={b.targetUrl}
               className="snap-center shrink-0 w-[85vw] h-40 relative rounded-2xl overflow-hidden shadow-sm bg-gray-100"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={b.imageUrl} alt={b.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
             </Link>
           ))}

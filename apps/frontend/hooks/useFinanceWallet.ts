@@ -30,7 +30,6 @@ export function useFinanceWallet(slug: string) {
       setError((e as Error).message);
       setStatus('ERROR');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, nonce]);
 
   useEffect(() => {

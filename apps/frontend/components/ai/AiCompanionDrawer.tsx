@@ -34,7 +34,6 @@ export function AiCompanionDrawer(props: {
         }
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   async function submit(text: string) {

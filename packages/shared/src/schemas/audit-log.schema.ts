@@ -18,7 +18,11 @@
 import { z } from 'zod';
 
 // Lazy node:crypto access — keeps this module browser-safe (no top-level node:crypto import).
-const crypto = (): typeof import('node:crypto') => require('node:crypto');
+const crypto = (): typeof import('node:crypto') => {
+  const nodeCrypto = 'node:crypto';
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  return require(nodeCrypto);
+};
 
 export const AuditAdminRoleEnum = z.enum([
   'SUPER_ADMIN',

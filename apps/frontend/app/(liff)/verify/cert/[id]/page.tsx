@@ -30,7 +30,7 @@ async function fetchCertData(id: string): Promise<CertData | null> {
   }
 }
 
-export function CertificateVerifyPage({ id }: { id: string }) {
+function CertificateVerifyPage({ id }: { id: string }) {
   const [state, setState] = useState<CertState>('LIFF_INIT');
   const [data, setData] = useState<CertData | null>(null);
 

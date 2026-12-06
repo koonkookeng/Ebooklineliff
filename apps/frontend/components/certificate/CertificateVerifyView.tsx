@@ -74,7 +74,6 @@ export function CertificateVerifyView({
               <div className="flex items-center gap-4">
                 <div className="h-14 w-14 rounded-full bg-slate-800 border border-slate-700 overflow-hidden flex items-center justify-center">
                   {data.student.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img src={data.student.avatarUrl} alt={data.student.studentName} className="h-full w-full object-cover" />
                   ) : (
                     <span className="text-xl font-bold text-slate-300">{data.student.studentName.charAt(0)}</span>

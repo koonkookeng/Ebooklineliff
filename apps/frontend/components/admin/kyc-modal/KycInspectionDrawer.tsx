@@ -80,7 +80,6 @@ export const KycInspectionDrawer: React.FC<KycInspectionDrawerProps> = ({
         <div className="grid gap-4 my-4">
           {docs.map((d) => (
             <a key={d.objectKey} href={d.url} target="_blank" rel="noreferrer" className="block rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={d.url} alt={d.objectKey} className="w-full max-h-72 object-contain bg-slate-50" />
               <p className="px-3 py-2 text-xs text-slate-500">ลิงก์หมดอายุใน {d.expiresIn} วินาที · เปิดแท็บใหม่เพื่อซูม</p>
             </a>

@@ -52,7 +52,6 @@ export function useRecommendations(tenant = 'default', limit = 6) {
       }
     })();
     return () => { alive.current = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenant, limit, retryTick]);
 
   const track = useCallback(

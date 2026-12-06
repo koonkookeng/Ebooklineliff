@@ -39,7 +39,6 @@ export function useBuilderAutosave(
         onRestored({ ...(snap.payload as Record<string, unknown>), draftId: id }, snap.stepIndex, id);
       })
       .catch(() => undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
   const save = useCallback(

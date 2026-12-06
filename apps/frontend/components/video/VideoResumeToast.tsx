@@ -39,7 +39,6 @@ export function VideoResumeToast({
     }
     const timer = setInterval(() => setCountdown((p) => p - 1), 1000);
     return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [countdown]);
 
   if (!visible) return null;

@@ -14,7 +14,7 @@ export async function GET(
   if (!lessonId || !token) {
     return NextResponse.json({ message: 'Missing preview segment request' }, { status: 400 });
   }
-  if (!/^[A-Za-z0-9_\-]+\.(ts|m4s)$/.test(segmentName)) {
+  if (!/^[A-Za-z0-9_-]+\.(ts|m4s)$/.test(segmentName)) {
     return NextResponse.json({ message: 'Invalid segment name' }, { status: 400 });
   }
   try {

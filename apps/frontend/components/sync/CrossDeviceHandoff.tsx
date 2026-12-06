@@ -43,7 +43,7 @@ export function CrossDeviceHandoff({
     lastPushed.current = key;
     const t = setTimeout(() => void pushPosition(position), 800);
     return () => clearTimeout(t);
-  }, [userId, position.pageNumber, position.watchedSec, pushPosition]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [userId, position.pageNumber, position.watchedSec, pushPosition]);
 
   if (!userId) return null;
 

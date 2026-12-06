@@ -42,7 +42,6 @@ export function useKycWizard(slug: string, tenantName: string, userId: string) {
       setError((e as Error).message);
       setStatus('ERROR');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, nonce]);
 
   useEffect(() => {

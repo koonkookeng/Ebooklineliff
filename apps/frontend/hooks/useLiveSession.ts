@@ -37,7 +37,6 @@ export function useLiveSession(sessionId: string | null) {
     } finally {
       joining.current = false;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, nonce]);
 
   useEffect(() => {

@@ -53,7 +53,6 @@ export function useGamificationHub(slug: string) {
         setStatus('ERROR');
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, nonce]);
 
   useEffect(() => {

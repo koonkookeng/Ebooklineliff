@@ -128,7 +128,6 @@ export function KycQueueWorkspace(props: {
               <button type="button" role="tab" aria-selected={doc === 'bank'} onClick={() => setDoc('bank')}>สมุดบัญชี</button>
             </div>
             {docUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={docUrl}
                 alt={doc === 'id' ? 'ภาพบัตรประชาชน (ลายน้ำ)' : 'ภาพสมุดบัญชี (ลายน้ำ)'}

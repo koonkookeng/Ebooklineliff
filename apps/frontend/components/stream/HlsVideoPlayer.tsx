@@ -157,7 +157,6 @@ export function HlsVideoPlayer({
       video.removeAttribute('src');
       video.load();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [masterManifestUrl, securityToken, quality, attempt]);
 
   useEffect(() => {

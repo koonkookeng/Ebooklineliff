@@ -51,7 +51,6 @@ export function FlashSaleBanner(props: {
       <ul>
         {items.map((i) => (
           <li key={i.productId}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={i.coverImageUrl} alt={i.productTitle} loading="lazy" />
             <span>-{i.discountPercentage}%</span>
             <span>{i.productTitle}</span>

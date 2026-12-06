@@ -74,7 +74,6 @@ export function useLiveSocket(sessionId: string | null, token: string | null) {
       if (timer) clearTimeout(timer);
       es?.close();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, token, nonce]);
 
   return { status, events, viewers, push, retry: () => setNonce((n) => n + 1) };

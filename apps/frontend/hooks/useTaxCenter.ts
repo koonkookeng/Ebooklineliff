@@ -47,7 +47,6 @@ export function useTaxCenter(slug: string, year: number) {
         setStatus('ERROR');
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, year, nonce]);
 
   useEffect(() => {

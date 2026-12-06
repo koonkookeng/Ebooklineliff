@@ -146,7 +146,6 @@ export function ForegroundWatermarkOverlay({
     };
     // Mount-once: canvas sizing follows props via the size-sync effect above,
     // so re-attaching (which would throw on a live shadow root) never happens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

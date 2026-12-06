@@ -26,7 +26,6 @@ function RecCard({ item, onOpen }: { item: RecItem; onOpen: (item: RecItem) => v
     >
       <span className="relative block w-full h-40 rounded-lg overflow-hidden mb-2 bg-slate-800">
         {item.coverImageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img src={item.coverImageUrl} alt={item.title} loading="lazy" className="w-full h-full object-cover" />
         ) : null}
         <MatchBadge score={item.matchScore} />

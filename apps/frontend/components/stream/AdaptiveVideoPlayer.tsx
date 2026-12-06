@@ -121,7 +121,6 @@ export function AdaptiveVideoPlayer({ lessonId, masterManifestUrl, watermarkText
       bufferStallCount: stalls,
       ramUsageMb: estimateRamMb(videoRef.current?.buffered.length ? videoRef.current.buffered.end(videoRef.current.buffered.length - 1) - videoRef.current.currentTime : 0),
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [metrics, manifest]);
 
   useEffect(() => {

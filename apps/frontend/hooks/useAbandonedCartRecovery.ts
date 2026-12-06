@@ -34,7 +34,6 @@ export function useAbandonedCartRecovery(slug: string, token: string | null) {
       setStatus('ERROR');
       setError((e as Error).message);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, token, nonce]);
 
   useEffect(() => {

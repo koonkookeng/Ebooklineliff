@@ -50,7 +50,6 @@ export default function LiffCatalogPage() {
   useEffect(() => {
     if (ui === 'LIFF_INIT') return;
     void run(query, filter);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ui === 'IDLE', query, filter.productTypes.join(','), filter.sortBy, filter.minPrice, filter.maxPrice, filter.ratingMin, filter.inStockOnly]);
 
   if (ui === 'LIFF_INIT') {
@@ -101,7 +100,6 @@ export default function LiffCatalogPage() {
         <div className="mt-4 grid grid-cols-2 gap-3">
           {items.map((it) => (
             <a key={it.id} href={`/catalog/${it.slug}`} className="overflow-hidden rounded-lg border">
-              {/* eslint-disable-next-line @next/next/no-img-element — R2 zero-egress + LIFF RAM budget */}
               <img src={it.coverImageUrl} alt="" loading="lazy" className="h-32 w-full object-cover" />
               <div className="p-2">
                 <p className="truncate text-xs font-medium">{it.title}</p>

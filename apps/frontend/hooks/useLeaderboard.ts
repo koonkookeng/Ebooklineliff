@@ -31,7 +31,6 @@ export function useLeaderboard(scope = 'GLOBAL', timeframe = 'WEEKLY') {
       setStatus('ERROR');
       setError((e as Error).message);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope, timeframe, nonce]);
 
   useEffect(() => {

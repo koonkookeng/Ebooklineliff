@@ -142,8 +142,10 @@ export type EmailMagicLinkAccepted = z.infer<typeof EmailMagicLinkAcceptedSchema
 /** PKCE helpers (RFC 7636 S256). Pure and runtime-agnostic. */
 export function pkceChallengeFromVerifier(verifier: string): string {
   // Node-only: callers import this from server code, never from the browser bundle.
+  // Dynamic specifier prevents webpack from statically resolving node:crypto into client chunks.
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { createHash } = require('node:crypto') as typeof import('node:crypto');
+  const nodeCrypto = 'node:crypto';
+  const { createHash } = require(nodeCrypto) as typeof import('node:crypto');
   return createHash('sha256')
     .update(verifier, 'ascii')
     .digest('base64')

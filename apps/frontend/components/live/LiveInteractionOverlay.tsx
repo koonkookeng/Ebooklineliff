@@ -58,7 +58,6 @@ export function LiveInteractionOverlay(props: { sessionId: string; token: string
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.sessionId]);
 
   async function send(type: 'TEXT' | 'LINE_STICKER' = 'TEXT') {

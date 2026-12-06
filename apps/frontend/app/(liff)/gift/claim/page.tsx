@@ -54,7 +54,6 @@ function GiftClaimInner() {
 
   return (
     <div>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={detail.productCoverUrl} alt={detail.productTitle} loading="lazy" />
       <h1>{detail.productTitle}</h1>
       <p>“{detail.greetingMessage}”</p>

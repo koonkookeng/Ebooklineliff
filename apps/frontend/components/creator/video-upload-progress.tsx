@@ -131,7 +131,6 @@ export function VideoUploadProgress({ lessonId, rawR2Key, autoStart = false }: V
 
   useEffect(() => {
     if (autoStart && state === 'IDLE' && file && !validation) void start();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoStart, state]);
 
   const uploadPct = TRANSCODE_STAGE_WEIGHTS.upload;

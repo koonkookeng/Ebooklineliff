@@ -45,7 +45,6 @@ export function LiveStreamGatekeeperPlayer(props: { liveRoomId: string; userId: 
       video.removeAttribute('src');
       video.load();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 
   function halt() {

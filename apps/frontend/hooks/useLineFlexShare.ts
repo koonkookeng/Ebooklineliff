@@ -36,7 +36,6 @@ export function useLineFlexShare(slug: string) {
       setStatus((s) => (s === 'LIFF_INIT' ? 'IDLE' : s));
     }, 0);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nonce]);
 
   const executeFlexShare = useCallback(

@@ -58,7 +58,6 @@ export function ProductDetailPage({ product, uiState, previewAssetUrl = null, on
   return (
     <div className="min-h-screen bg-white pb-24">
       <div className="relative w-full aspect-4/3 bg-gray-100">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={product.coverImageUrl} alt={product.title} className="absolute inset-0 h-full w-full object-contain" />
       </div>
 

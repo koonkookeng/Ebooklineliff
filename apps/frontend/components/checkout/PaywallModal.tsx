@@ -66,7 +66,6 @@ export function PaywallModal({
         className="w-full max-w-md rounded-t-3xl bg-white p-6 text-slate-900 shadow-2xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={coverImageUrl} alt={productTitle} className="mx-auto h-28 w-20 rounded-lg object-cover shadow" />
         <p className="mt-3 text-center text-sm font-semibold text-amber-600">{reachedMessage}</p>
         <h2 className="mt-1 text-center text-lg font-bold">{productTitle}</h2>

@@ -31,7 +31,6 @@ export function LineOAPromptModal({ isOpen, lineOaBasicId, tenantName = 'แพ�
           กรุณาเพิ่มเพื่อนกับ LINE Official Account ของ {tenantName} เพื่อรับการแจ้งเตือนหนังสือ คอร์สเรียน และสลิปการชำระเงิน
         </p>
         <div className="my-6 flex justify-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={oaQrImageUrl(lineOaBasicId)} alt="LINE OA QR Code" className="h-48 w-48 rounded-xl border shadow-md" loading="lazy" />
         </div>
         <div className="flex flex-col gap-3">

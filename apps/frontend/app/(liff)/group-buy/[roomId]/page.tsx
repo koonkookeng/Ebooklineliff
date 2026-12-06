@@ -55,7 +55,6 @@ function GroupRoomInner() {
 
   return (
     <div>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={detail.coverImageUrl} alt={detail.productTitle} loading="lazy" />
       <h1>{detail.productTitle}</h1>
       <p>

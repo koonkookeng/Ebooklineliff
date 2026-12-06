@@ -3,7 +3,7 @@
 'use client';
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { CanvasReaderEngine } from '../../../../components/reader/CanvasReaderEngine';
 import { OfflineCanvasReader } from '../../../../components/reader/OfflineCanvasReader';
 import { ReaderGestureMapper } from '../../../../components/reader/ReaderGestureMapper';

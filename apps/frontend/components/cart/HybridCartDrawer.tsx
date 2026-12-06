@@ -16,7 +16,6 @@ function ItemRow({ item, onQty, onRemove, busy }: {
   return (
     <div className="p-3 shadow-sm border border-slate-100 rounded-xl bg-white">
       <div className="flex gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={item.coverImageUrl} alt="" loading="lazy" className="w-14 h-[4.5rem] object-cover rounded" />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium line-clamp-1">{item.title}</p>

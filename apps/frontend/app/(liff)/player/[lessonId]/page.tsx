@@ -114,7 +114,6 @@ function SecurePlayerInner() {
   return (
     <div>
       {src ? (
-        // eslint-disable-next-line jsx-a11y/media-has-caption
         <video ref={videoRef} src={src} controls style={{ width: '100%' }} data-testid="secure-player" />
       ) : (
         <p>ไม่พบแหล่งวิดีโอ (?src=)</p>

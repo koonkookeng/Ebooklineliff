@@ -13,7 +13,11 @@
 //   tolerance override), makerCheckerRequired (>1000 THB), matchRate,
 //   RECON budgets/keys. Zero new deps (node:crypto for hash + zod).
 // Lazy node:crypto — browser-safe.
-const crypto = (): typeof import('node:crypto') => require('node:crypto');
+const crypto = (): typeof import('node:crypto') => {
+  const nodeCrypto = 'node:crypto';
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  return require(nodeCrypto);
+};
 import { z } from 'zod';
 
 export const ReconciliationStatusEnum = z.enum([

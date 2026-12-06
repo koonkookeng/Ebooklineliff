@@ -133,7 +133,6 @@ export function HlsSignedPlayer({ lessonId, posterUrl }: HlsSignedPlayerProps) {
           className="absolute inset-0 z-0 h-full w-full"
         >
           {posterUrl && state === 'IDLE' ? (
-            // eslint-disable-next-line @next/next/no-img-element
             <img src={posterUrl} alt="lesson poster" className="h-full w-full object-contain" />
           ) : null}
         </button>

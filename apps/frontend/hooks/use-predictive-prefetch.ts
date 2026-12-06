@@ -86,7 +86,6 @@ export function usePredictivePrefetch(options: PredictivePrefetchOptions) {
       })();
     }, PREFETCH_DWELL_MS);
     return clearTimer;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, productId, resourceType, currentResourceId, secondsPerPage, totalPages, chunkKey, clearTimer]);
 
   useEffect(() => clearTimer, [clearTimer]);
