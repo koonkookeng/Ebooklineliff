@@ -213,9 +213,21 @@ function sectionStaticParity(): void {
     assert.ok(hook.includes(t), `hook missing: ${t}`);
   }
   const engine = readFileSync('apps/frontend/components/reader/CanvasReaderEngine.tsx', 'utf8');
-  for (const t of ['CanvasReaderEngine', 'chunk-compressed', 'DecompressionStream', 'revokeObjectURL', 'โหมดประหยัดเน็ต', 'สัญญาณขาดหาย']) {
+  for (const t of [
+    'CanvasReaderEngine',
+    'chunk-compressed',
+    'DecompressionStream',
+    'revokeObjectURL',
+    'โหมดประหยัดเน็ต',
+    'สัญญาณขาดหาย',
+    "formatRef.current = format",
+    'void load(page + 1)',
+    'void load(Math.max(1, page - 1))',
+  ]) {
     assert.ok(engine.includes(t), `engine missing: ${t}`);
   }
+  assert.ok(!engine.includes("load(Math.max(1, page - 1), 'BROTLI')"), 'nav must use detected format (not hardcoded BROTLI)');
+  assert.ok(!engine.includes("load(page + 1, 'BROTLI')"), 'nav must use detected format (not hardcoded BROTLI)');
   const player = readFileSync('apps/frontend/components/stream/AdaptiveHlsPlayer.tsx', 'utf8');
   for (const t of ['AdaptiveHlsPlayer', 'filterVariantsByBudget', '360p Optimized']) {
     assert.ok(player.includes(t), `player missing: ${t}`);

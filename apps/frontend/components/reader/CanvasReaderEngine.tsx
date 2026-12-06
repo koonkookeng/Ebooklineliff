@@ -44,18 +44,23 @@ function CompressedPageView({ productId, userIdHash, tier }: { productId: string
   const [failed, setFailed] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const blobRef = useRef<string | null>(null);
+  const formatRef = useRef<'BROTLI' | 'GZIP' | 'RAW_SVG'>('BROTLI');
+  const reqIdRef = useRef(0);
 
   const load = useCallback(
-    async (target: number, format: string) => {
+    async (target: number, format?: 'BROTLI' | 'GZIP' | 'RAW_SVG') => {
+      const fmt = format ?? formatRef.current;
+      const reqId = ++reqIdRef.current;
       setLoading(true);
       setFailed(false);
       try {
         const res = await fetch(
-          `/api/reader/chunk-compressed?productId=${encodeURIComponent(productId)}&page=${target}&network=${tier}&format=${format}`,
+          `/api/reader/chunk-compressed?productId=${encodeURIComponent(productId)}&page=${target}&network=${tier}&format=${fmt}`,
         );
         if (!res.ok) throw new Error(`chunk ${res.status}`);
         const data = (await res.json()) as LowBandwidthChunkResponse;
-        const svgText = await decompressPayload(data.compressedPayloadBase64, format);
+        const svgText = await decompressPayload(data.compressedPayloadBase64, fmt);
+        if (reqId !== reqIdRef.current) return; // stale response
         const canvas = canvasRef.current;
         if (!canvas) return;
         const ctx = canvas.getContext('2d');
@@ -65,6 +70,7 @@ function CompressedPageView({ productId, userIdHash, tier }: { productId: string
         blobRef.current = url;
         const img = new Image();
         img.onload = () => {
+          if (reqId !== reqIdRef.current) return;
           // Atomic Phase 060: DPR-aware backing store (Retina-crisp vector
           // blit, single-canvas ≤12MB so the N-window stays <30MB).
           const dpr = dprBackingFor(canvas);
@@ -76,15 +82,17 @@ function CompressedPageView({ productId, userIdHash, tier }: { productId: string
           ctx.font = '14px sans-serif';
           ctx.fillStyle = 'rgba(150, 150, 150, 0.25)';
           ctx.fillText(`ID: ${data.forensicWatermarkHash || userIdHash} | ${new Date().toISOString()}`, 40, 50);
+          setPage(target);
           setLoading(false);
         };
         img.onerror = () => {
+          if (reqId !== reqIdRef.current) return;
           setLoading(false);
           setFailed(true);
         };
         img.src = url;
-        setPage(target);
       } catch {
+        if (reqId !== reqIdRef.current) return;
         setLoading(false);
         setFailed(true);
       }
@@ -93,15 +101,17 @@ function CompressedPageView({ productId, userIdHash, tier }: { productId: string
   );
 
   useEffect(() => {
-    let format = 'BROTLI';
+    let format: 'BROTLI' | 'GZIP' = 'BROTLI';
     try {
       // Safari <18 lacks 'br' — probe once, fall back to gzip (§9 native APIs).
       new DecompressionStream('br' as unknown as CompressionFormat);
     } catch {
       format = 'GZIP';
     }
+    formatRef.current = format;
     void load(1, format);
     return () => {
+      reqIdRef.current++;
       if (blobRef.current) URL.revokeObjectURL(blobRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,14 +129,14 @@ function CompressedPageView({ productId, userIdHash, tier }: { productId: string
       </div>
       {failed && (
         <p role="alert" className="mt-2 text-center text-xs text-red-400">
-          โหลดหน้าไม่สำเร็จ <button type="button" className="underline" onClick={() => void load(page, 'GZIP')}>ลองอีกครั้ง</button>
+          โหลดหน้าไม่สำเร็จ <button type="button" className="underline" onClick={() => void load(page)}>ลองอีกครั้ง</button>
         </p>
       )}
       <div className="mt-4 flex w-full items-center justify-between px-4">
         <button
           type="button"
           disabled={page <= 1 || loading}
-          onClick={() => void load(Math.max(1, page - 1), 'BROTLI')}
+          onClick={() => void load(Math.max(1, page - 1))}
           className="min-h-[44px] rounded bg-slate-800 px-4 py-2 text-white disabled:opacity-50"
         >
           หน้าก่อนหน้า
@@ -135,7 +145,7 @@ function CompressedPageView({ productId, userIdHash, tier }: { productId: string
         <button
           type="button"
           disabled={loading}
-          onClick={() => void load(page + 1, 'BROTLI')}
+          onClick={() => void load(page + 1)}
           className="min-h-[44px] rounded bg-emerald-600 px-4 py-2 text-white disabled:opacity-50"
         >
           หน้าถัดไป
