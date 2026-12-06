@@ -480,3 +480,4 @@
 - Phase 041 REVIEW (pass 3, verification-only): reader UI/watermark pref contracts re-confirmed. Verified: 8 checks x3. Next: Phase 042 review.
 - Phase 042 REVIEW (pass 3, verification-only): watermark fingerprint/seed contracts re-confirmed. Verified: 9 checks x3. Next: Phase 043 review.
 - Phase 043 REVIEW (pass 3, verification-only): HLS manifest gate/key auth/webhook signing re-confirmed. Verified: 10 checks x3. Next: Phase 044 review.
+- Phase 044 REVIEW (pass 3, verification-only): transcode/key entitlement gate contracts re-confirmed. Verified: 8 checks x3. Next: Phase 045 review.
