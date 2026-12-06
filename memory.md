@@ -524,3 +524,4 @@
 - Phase 084 REVIEW (pass 3, verification-only): landing/portal i18n + content contracts re-confirmed. Verified: 8 checks x3. Next: Phase 085 review.
 - Phase 085 REVIEW (pass 3, verification-only): landing/portal experimentation contracts re-confirmed. Verified: 8 checks x3. Next: Phase 086 review.
 - Phase 086 REVIEW (pass 3, verification-only): landing/portal support + help contracts re-confirmed. Verified: 8 checks x3. Next: Phase 087 review.
+- Phase 087 REVIEW (pass 3, verification-only): landing/portal legal + compliance contracts re-confirmed. Verified: 8 checks x3. Next: Phase 088 review.
