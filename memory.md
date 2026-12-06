@@ -520,3 +520,4 @@
 - Phase 080 REVIEW (pass 3, verification-only): landing/portal deployment + env contracts re-confirmed. Verified: 8 checks x3. Next: Phase 081 review.
 - Phase 081 REVIEW (pass 3, verification-only): landing/portal qa + release contracts re-confirmed. Verified: 8 checks x3. Next: Phase 082 review.
 - Phase 082 REVIEW (pass 3, verification-only): landing/portal hardening contracts re-confirmed. Verified: 8 checks x3. Next: Phase 083 review.
+- Phase 083 REVIEW (pass 3, verification-only): landing/portal observability contracts re-confirmed. Verified: 8 checks x3. Next: Phase 084 review.
