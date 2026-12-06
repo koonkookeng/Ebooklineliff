@@ -487,3 +487,4 @@
 - Phase 048 REVIEW (pass 3, verification-only): course completion/certificate handler contracts re-confirmed. Verified: 9 checks x3. Next: Phase 049 review.
 - Phase 049 REVIEW (pass 3, verification-only): anti-screenshot/violation audit contracts re-confirmed. Verified: 7 checks x3. Next: Phase 050 review.
 - Phase 050 REVIEW (pass 3, verification-only): rate-limit guard contracts re-confirmed. Verified: 8 groups x3. Next: Phase 051 review.
+- Phase 051 REVIEW (pass 3, verification-only): preview gatekeeper/token fence contracts re-confirmed. Verified: 10 groups x3. Next: Phase 052 review.
