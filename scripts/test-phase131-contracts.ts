@@ -30,15 +30,16 @@ function ok(name: string): void { passed++; console.log(`  ✓ ${name}`); }
   assert.equal(opts.role, 'SUPER_ADMIN');
   ok('parseBootstrapArgs normalises email and reads env fallbacks');
 
-  assert.throws(() => parseBootstrapArgs(['--bogus']), /Unknown argument/);
-  assert.throws(() => parseBootstrapArgs(['--email', 'not-an-email']), /not a valid address/);
-  assert.throws(() => parseBootstrapArgs(['--role', 'NOPE']), /Unknown role/);
-  assert.throws(() => parseBootstrapArgs(['--ttl', '10']), /between 60 and 86400/);
-  assert.throws(() => parseBootstrapArgs([]), /Provide --line-user-id/);
+  const emptyEnv = {} as NodeJS.ProcessEnv;
+  assert.throws(() => parseBootstrapArgs(['--bogus'], emptyEnv), /Unknown argument/);
+  assert.throws(() => parseBootstrapArgs(['--email', 'not-an-email'], emptyEnv), /not a valid address/);
+  assert.throws(() => parseBootstrapArgs(['--role', 'NOPE'], emptyEnv), /Unknown role/);
+  assert.throws(() => parseBootstrapArgs(['--ttl', '10'], emptyEnv), /between 60 and 86400/);
+  assert.throws(() => parseBootstrapArgs([], emptyEnv), /Provide --line-user-id/);
   ok('parseBootstrapArgs rejects malformed input');
 
   // --help throws a BootstrapUsageError carrying the usage text
-  try { parseBootstrapArgs(['--help']); assert.fail('expected throw'); }
+  try { parseBootstrapArgs(['--help'], emptyEnv); assert.fail('expected throw'); }
   catch (err) { assert.match(String(err), /bootstrap-admin —/); }
   ok('parseBootstrapArgs --help surfaces usage');
 }

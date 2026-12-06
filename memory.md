@@ -568,3 +568,5 @@
 - Phase 128 REVIEW (pass 3, verification-only): platform DR/backup contracts re-confirmed. Verified: 10 checks x3. Next: Phase 129 review.
 - Phase 129 REVIEW (pass 3, verification-only): platform compliance/privacy contracts re-confirmed. Verified: 10 checks x3. Next: Phase 130 review.
 - Phase 130 REVIEW (pass 3, verification-only): platform final closeout/contracts re-confirmed. Verified: 10 checks x3. Next: phase_adminfrontend review.
+- Phase adminfrontend REVIEW (pass 3, verification-only): admin/frontend route surfaces confirmed present (notifications/users/inspector/kyc/moderation/fulfillment/admin dashboard/tenants/storage/audit/reconciliation/analytics) and FE+BE typechecks pass (tsc --noEmit). No dedicated contract script. Pass 3 complete.
+- Post-pass3 sweep hardening: fixed scripts/test-phase131-contracts.ts to be hermetic (pass empty env) so it does not read ADMIN_LINE_USER_ID from local .env; full sweep 131/131 contract scripts pass after fix.
