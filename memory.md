@@ -495,3 +495,4 @@
 - Phase 056 REVIEW (pass 3, verification-only): adaptive router entitlement/RAM budget contracts re-confirmed. Verified: 12 checks x3. Next: Phase 057 review.
 - Phase 055 REVIEW (pass 3, hardening fix): fixed CanvasReaderEngine compressed-nav hardcoded BROTLI (broke Safari<18 gzip fallback) by persisting detected formatRef + stale-response guard; strengthened phase055 contract static parity. Verified: phase055 contracts x3 + phase054 regression + frontend/backend tsc clean. Next: continue Phase 057 (loop already advanced).
 - Phase 057 REVIEW (pass 3, verification-only): progress write-back/pubsub/SSE contracts re-confirmed. Verified: 10 groups x3. Next: Phase 058 review.
+- Phase 058 REVIEW (pass 3, verification-only): gamification/roadmap contracts re-confirmed. Verified: 12 checks x3. Next: Phase 059 review.
