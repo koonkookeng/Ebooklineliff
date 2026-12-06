@@ -471,3 +471,4 @@
 - Phase 032 REVIEW (pass 3, verification-only): permission audit/reverse-geocode guards re-confirmed. Verified: 8 checks x3. Next: Phase 033 review.
 - Phase 033 REVIEW (pass 3, verification-only): PWA versioning contracts re-confirmed. Verified: 7 checks x3. Next: Phase 034 review.
 - Phase 034 REVIEW (pass 3, verification-only): OA follow/guard contracts re-confirmed. Verified: 7 checks x3. Next: Phase 035 review.
+- Phase 035 REVIEW (pass 3, verification-only): sandbox audit/verifier contracts re-confirmed. Verified: 7 checks x3. Next: Phase 036 review.
