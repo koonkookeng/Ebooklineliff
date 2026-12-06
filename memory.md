@@ -472,3 +472,4 @@
 - Phase 033 REVIEW (pass 3, verification-only): PWA versioning contracts re-confirmed. Verified: 7 checks x3. Next: Phase 034 review.
 - Phase 034 REVIEW (pass 3, verification-only): OA follow/guard contracts re-confirmed. Verified: 7 checks x3. Next: Phase 035 review.
 - Phase 035 REVIEW (pass 3, verification-only): sandbox audit/verifier contracts re-confirmed. Verified: 7 checks x3. Next: Phase 036 review.
+- Phase 036 REVIEW (pass 3, verification-only): HLS vault/fetcher/player contracts re-confirmed. Verified: 7 checks x3. Next: Phase 037 review.
