@@ -528,3 +528,4 @@
 - Phase 088 REVIEW (pass 3, verification-only): landing/portal maintenance + ops contracts re-confirmed. Verified: 8 checks x3. Next: Phase 089 review.
 - Phase 089 REVIEW (pass 3, verification-only): landing/portal migration + handoff contracts re-confirmed. Verified: 8 checks x3. Next: Phase 090 review.
 - Phase 090 REVIEW (pass 3, verification-only): landing/portal final acceptance contracts re-confirmed. Verified: 8 checks x3. Next: Phase 091 review.
+- Phase 091 REVIEW (pass 3, verification-only): referral/reward contracts re-confirmed. Verified: 10 checks x3. Next: Phase 092 review.
