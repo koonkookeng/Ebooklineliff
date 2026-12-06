@@ -473,3 +473,4 @@
 - Phase 034 REVIEW (pass 3, verification-only): OA follow/guard contracts re-confirmed. Verified: 7 checks x3. Next: Phase 035 review.
 - Phase 035 REVIEW (pass 3, verification-only): sandbox audit/verifier contracts re-confirmed. Verified: 7 checks x3. Next: Phase 036 review.
 - Phase 036 REVIEW (pass 3, verification-only): HLS vault/fetcher/player contracts re-confirmed. Verified: 7 checks x3. Next: Phase 037 review.
+- Phase 037 REVIEW (pass 3, verification-only): course/hierarchy contracts re-confirmed. Verified: 6 checks x3. Next: Phase 038 review.
