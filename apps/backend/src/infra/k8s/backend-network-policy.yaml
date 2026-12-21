@@ -1,0 +1,62 @@
+# SSOT Phase 139 §5.1/§8.2 — API pod network segmentation (least privilege)
+# Canonical: apps/backend/src/infra/k8s/backend-network-policy.yaml
+# - Default-deny for the api pods: only the ingress controller may reach
+#   port 4000, and egress is limited to DNS, PostgreSQL, Redis and HTTPS
+#   (Cloudflare R2 / LINE / EasySlip / observability).
+# - Label selectors intentionally mirror backend-deployment.yaml and
+#   backend-pdb.yaml so a slot flip keeps the policy attached.
+# - No secrets here: the API reads them from the secretRef in the Deployment.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-green-netpol
+  labels:
+    app: omnichannel-api
+    slot: green
+spec:
+  podSelector:
+    matchLabels:
+      app: omnichannel-api
+      slot: green
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Only the cluster ingress controller may open the API port.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 4000
+  egress:
+    # Cluster DNS (CoreDNS) is required for every outbound dial.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Primary/replica PostgreSQL and the Redis cluster live in-cluster.
+    - to:
+        - podSelector:
+            matchLabels:
+              app: postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - podSelector:
+            matchLabels:
+              app: redis
+      ports:
+        - protocol: TCP
+          port: 6379
+    # External TLS only (R2 zero-egress vault, LINE, EasySlip, OTel/Sentry).
+    - ports:
+        - protocol: TCP
+          port: 443

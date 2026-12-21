@@ -1475,6 +1475,7 @@ CORS ฝั่ง backend ถูกจำกัดเฉพาะ origin ที�
 ### 11.14 Checklist ก่อน go-live
 
 - [x] CI quality gate: ทุก push/PR รัน `pnpm verify:all` (`.github/workflows/quality-gate.yml`, Phase 137)
+- [x] NetworkPolicy จำกัด ingress/egress ของ API pods (Phase 139: ingress-nginx→4000, egress DNS/PG/Redis/HTTPS เท่านั้น)
 - [x] DI module wiring (ยังต้องรัน `app.init()` กับ infra จริงอีกครั้ง)
 - [x] route prefix (global prefix แหล่งเดียว)
 - [x] หน้า `/login`
