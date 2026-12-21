@@ -97,9 +97,11 @@ function sectionDeployAssets(): void {
   }
   const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
   assert.ok(pkg.scripts['bootstrap:admin']?.includes('bootstrap-admin.ts'));
-  // Honest limit: the primary seed is still a placeholder (README §11.8).
-  assert.ok(read('packages/db/prisma/seed.ts').includes('placeholder'));
-  ok('Deploy assets: Dockerfiles + bootstrap-admin present, seed placeholder documented');
+  // Seed content is owned by Phase 134; 133 pins only that the file exists
+  // and the README documents its status honestly.
+  assert.ok(existsSync('packages/db/prisma/seed.ts'));
+  assert.ok(read('README.md').includes('seed engine มีแล้ว'));
+  ok('Deploy assets: Dockerfiles + bootstrap-admin + seed engine documented');
 }
 
 // ---------- 7. Compose env coherence with .env.example ----------

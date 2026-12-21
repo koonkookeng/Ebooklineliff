@@ -10,6 +10,7 @@
     "test": "turbo run test",
     "db:generate": "turbo run db:generate",
     "db:push": "turbo run db:push",
+    "db:seed": "tsx packages/db/prisma/seed.ts",
     "scaffold": "node scripts/scaffold-from-inventory.mjs",
     "scaffold:full-schema": "node scripts/scaffold-from-inventory.mjs --full-schema",
     "bootstrap:admin": "tsx scripts/bootstrap-admin.ts",

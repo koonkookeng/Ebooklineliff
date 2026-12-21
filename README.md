@@ -1434,7 +1434,7 @@ EDGE_REPLICA_ORIGINS = ""        # comma-separated read replicas
 
 - `Dockerfile` มีแล้ว: `apps/backend/Dockerfile`, `apps/frontend/Dockerfile`
 - admin bootstrap มีแล้ว: `scripts/bootstrap-admin.ts` (`pnpm bootstrap:admin`)
-- **ยังเหลือ:** `packages/db/prisma/seed.ts` ยังเป็น placeholder — implement ก่อนใช้ `prisma db seed`
+- seed engine มีแล้ว: `packages/db/prisma/seed.ts` (`pnpm db:seed`; production ต้อง `--allow-production`, demo catalog ด้วย `--demo`)
 
 ### 11.9 `.env` ไม่ถูกโหลดอัตโนมัติ (ยังเหลือ)
 
@@ -1483,7 +1483,7 @@ CORS ฝั่ง backend ถูกจำกัดเฉพาะ origin ที�
 - [ ] รัน k6 smoke และ full profile
 - [ ] ตรวจ audit chain และ alert
 - [ ] เตรียม incident runbook และทีม on-call
-- [ ] implement `packages/db/prisma/seed.ts`
+- [x] implement `packages/db/prisma/seed.ts` (Phase 134)
 
 ---
 
