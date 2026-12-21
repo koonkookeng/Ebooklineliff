@@ -4,7 +4,7 @@
 // Run: npx tsx scripts/test-phase122-contracts.ts (loop 3x before mark complete per skill.md)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import 'reflect-metadata';
+import './support/backend-reflect';
 import {
   CircuitStateEnum,
   IdempotencyHeaderSchema,

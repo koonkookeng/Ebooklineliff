@@ -7,8 +7,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { CanvasReaderEngine } from '../../../../components/reader/CanvasReaderEngine';
 import { OfflineCanvasReader } from '../../../../components/reader/OfflineCanvasReader';
 import { ReaderGestureMapper } from '../../../../components/reader/ReaderGestureMapper';
+import { ReaderKeyboardHandler } from '../../../../components/reader/ReaderKeyboardHandler';
 import { CrossDeviceHandoff } from '../../../../components/sync/CrossDeviceHandoff';
+import { HandshakeQrButton } from '../../../../components/sync/HandshakeQrButton';
 import { UniversalViewportRouter } from '../../../../components/viewport/UniversalViewportRouter';
+import { useViewportEnvironment } from '../../../../hooks/useViewportEnvironment';
 import { ReaderControlBar } from '../../../../components/reader/ReaderControlBar';
 import { BookmarkManager } from '../../../../components/reader/BookmarkManager';
 import { hydrateReaderPreferences, useReaderStore, type ReaderUiState } from '../../../../stores/useReaderStore';
@@ -17,6 +20,10 @@ import { useReadWatchTracker } from '../../../../hooks/useReadWatchTracker';
 function LiffReaderInner({ productId }: { productId: string }) {
   const params = useSearchParams();
   const router = useRouter();
+  const { capabilities } = useViewportEnvironment();
+  // Single canonical /reader/[productId] route serves LIFF and Web: Web gets
+  // keyboard shortcuts + desktop QR handoff issuer once the viewport is known.
+  const isWebEnvironment = capabilities !== null && !capabilities.isLiff;
   const [ui, setUi] = useState<ReaderUiState>('LIFF_INIT');
   const currentPage = useReaderStore((s) => s.currentPage);
   const totalPages = useReaderStore((s) => s.totalPages);
@@ -61,6 +68,9 @@ function LiffReaderInner({ productId }: { productId: string }) {
       style={{ '--reader-bg': '#ffffff', '--primary-color': color } as React.CSSProperties}
       data-ui-state={ui}
     >
+      {!isVideo && !offline && isWebEnvironment && (
+        <ReaderKeyboardHandler productId={productId} totalPages={totalPages || 1} />
+      )}
       {isVideo ? (
         <UniversalViewportRouter
           productId={productId}
@@ -80,17 +90,20 @@ function LiffReaderInner({ productId }: { productId: string }) {
           <CanvasReaderEngine productId={productId} userIdHash={userIdHash} />
         </ReaderGestureMapper>
       )}
-      <CrossDeviceHandoff
-        productId={productId}
-        contentType="EBOOK_PAGE"
-        contentId={productId}
-        deviceType="LINE_LIFF_MOBILE"
-        position={{ pageNumber: currentPage }}
-        onJump={(pos) => {
-          if (pos.pageNumber !== undefined) jump(pos.pageNumber);
-        }}
-        enableScan
-      />
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
+        <CrossDeviceHandoff
+          productId={productId}
+          contentType="EBOOK_PAGE"
+          contentId={productId}
+          deviceType="LINE_LIFF_MOBILE"
+          position={{ pageNumber: currentPage }}
+          onJump={(pos) => {
+            if (pos.pageNumber !== undefined) jump(pos.pageNumber);
+          }}
+          enableScan
+        />
+        {isWebEnvironment && <HandshakeQrButton productId={productId} />}
+      </div>
       <ReaderControlBar
         productId={productId}
         bookTitle={productId}

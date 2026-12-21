@@ -231,19 +231,19 @@ function sectionFrontendParity(): void {
   // Phase 059 retired the inline ArrowLeft keydown into the central
   // useReaderNavigation engine (store-bus; Web never double-fires). Assert the
   // bus wiring instead of the removed inline handler.
-  for (const t of ['AdaptiveCanvasReader', 'viewportSlidingWindowPages', 'revokeObjectURL', 'canvas.width = canvas.width', 'USER-VERIFIED', 'ก่อนหน้า', 'ถัดไป', 'useReaderStore']) {
+  for (const t of ['AdaptiveCanvasReader', 'viewportSlidingWindowPages', 'revokeObjectURL', 'canvas.width = 0', 'USER-VERIFIED', 'ก่อนหน้า', 'ถัดไป', 'useReaderStore']) {
     assert.ok(reader.includes(t), `reader missing: ${t}`);
   }
   const player = readFileSync('apps/frontend/components/player/AdaptiveHlsPlayer.tsx', 'utf8');
   for (const t of ['AdaptiveHlsPlayer', '70/30', 'USER-VERIFIED', 'รับชมแล้ว', 'removeAttribute']) {
     assert.ok(player.includes(t), `player missing: ${t}`);
   }
-  const page = readFileSync('apps/frontend/app/(web)/reader/[productId]/page.tsx', 'utf8');
-  assert.ok(page.includes('UniversalViewportRouter'));
+  // Single canonical /reader/[productId] route serves LIFF and Web (the
+  // duplicate (web) route was retired to resolve the Next.js route conflict).
   // The LIFF route must keep both surfaces: adaptive low-data canvas for
   // ebooks and the viewport router for video sessions.
   const liffPage = readFileSync('apps/frontend/app/(liff)/reader/[productId]/page.tsx', 'utf8');
-  assert.ok(liffPage.includes('CanvasReaderEngine') && liffPage.includes('UniversalViewportRouter'));
+  assert.ok(liffPage.includes('UniversalViewportRouter') && liffPage.includes('CanvasReaderEngine'));
   for (const p of ['apps/frontend/app/api/v1/viewport/config/route.ts', 'apps/frontend/app/api/v1/viewport/sync/route.ts', 'apps/frontend/app/api/v1/viewport/stream/route.ts']) {
     const src = readFileSync(p, 'utf8');
     assert.ok(src.includes('/api/v1/viewport') || src.includes('/api/v1/stream'), `${p} missing backend forward`);

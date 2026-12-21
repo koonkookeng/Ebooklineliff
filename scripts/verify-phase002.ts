@@ -75,7 +75,19 @@ if (fail > 0) {
 
 try {
   console.log('1. Docker compose config validation...');
-  execSync('docker compose -f docker-compose.yml config --quiet', { stdio: 'inherit' });
+  // Compose interpolation requires the documented env vars; hydrate defaults
+  // from .env.example so the check is hermetic on a clean checkout.
+  const exampleEnv: Record<string, string> = {};
+  for (const line of fs.readFileSync('.env.example', 'utf8').split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#') || !trimmed.includes('=')) continue;
+    const i = trimmed.indexOf('=');
+    exampleEnv[trimmed.slice(0, i)] = trimmed.slice(i + 1).replace(/^"|"$/g, '');
+  }
+  execSync('docker compose -f docker-compose.yml config --quiet', {
+    stdio: 'inherit',
+    env: { ...exampleEnv, ...process.env, REDIS_PASSWORD: process.env.REDIS_PASSWORD || exampleEnv.REDIS_PASSWORD },
+  });
   console.log('2. Backend typecheck (Phase 002 scope)...');
   execSync('npx tsc --noEmit -p apps/backend/tsconfig.phase002.json', { stdio: 'inherit' });
   console.log('3. Infra contract runtime tests...');

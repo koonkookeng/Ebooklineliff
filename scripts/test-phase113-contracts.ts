@@ -485,7 +485,7 @@ async function main(): Promise<void> {
     }
   };
   assert.equal(check(good, secret), true);
-  assert.equal(check(good.slice(0, -1) + '0', secret), false);
+  assert.equal(check(good.endsWith('0') ? good.slice(0, -1) + '1' : good.slice(0, -1) + '0', secret), false);
   assert.equal(check(good, 'wrong'), false);
   assert.equal(check(undefined, secret), false);
   ok('10. Webhook HMAC mint/verify/forgery/secret-mismatch taxonomy');

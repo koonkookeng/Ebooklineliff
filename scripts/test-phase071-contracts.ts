@@ -2,7 +2,12 @@
 // Run: npx tsx scripts/test-phase071-contracts.ts (loop 3x before mark complete per skill.md)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { of } from 'rxjs';
+import { backendRequire } from './support/backend-require';
+const { of } = backendRequire('rxjs') as {
+  of: (value: unknown) => {
+    subscribe: (observer: { next?: (value: unknown) => void; error?: (error: unknown) => void }) => void;
+  };
+};
 import {
   TenantStatusEnum,
   TenantBrandingSchema,

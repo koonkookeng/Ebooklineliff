@@ -334,7 +334,8 @@ async function main(): Promise<void> {
   assert.equal(t.ticket.split('.').length, 5);
   const v = signer.verify(t.ticket)!;
   assert.deepEqual([v.sessionToken, v.fingerprintHash, v.lessonId], [SESSION_TOKEN, HEX64, LESSON_ID]);
-  assert.equal(signer.verify(`${t.ticket.slice(0, -1)}0`), null);
+  const forgedTicket = t.ticket.endsWith('0') ? `${t.ticket.slice(0, -1)}1` : `${t.ticket.slice(0, -1)}0`;
+  assert.equal(signer.verify(forgedTicket), null);
   assert.equal(signer.verify('a.b.c'), null);
   const expired = signer.mint({ sessionToken: SESSION_TOKEN, fingerprintHash: HEX64, lessonId: LESSON_ID, ttlSec: -10 });
   assert.equal(signer.verify(expired.ticket), null);

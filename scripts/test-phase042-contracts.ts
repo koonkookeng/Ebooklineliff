@@ -129,7 +129,8 @@ async function main(): Promise<void> {
     const sig = crypto.generateHMACSignature('seed-1', hash, ts);
     assert.equal(sig, createHmac('sha256', SECRET).update(`seed-1:${hash}:${ts}`).digest('hex'));
     assert.equal(crypto.verifyHMACSignature('seed-1', hash, ts, sig), true);
-    assert.equal(crypto.verifyHMACSignature('seed-1', hash, ts, `${sig.slice(0, -1)}0`), false);
+    const forgedSig = `${sig.slice(0, -1)}${sig.endsWith('0') ? '1' : '0'}`;
+    assert.equal(crypto.verifyHMACSignature('seed-1', hash, ts, forgedSig), false);
     assert.equal(crypto.verifyHMACSignature('seed-1', hash, ts, 'short'), false);
     assert.ok(/^[0-9a-f-]{36}$/.test(crypto.newSeedId()));
     ok('sha256 identity + HMAC sign/verify (timing-safe, forgery rejected)');

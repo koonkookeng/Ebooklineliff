@@ -4,7 +4,12 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { UnauthorizedException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { backendRequire } from './support/backend-require';
+const { UnauthorizedException, ForbiddenException, BadRequestException } = backendRequire('@nestjs/common') as {
+  UnauthorizedException: new (message?: string) => Error;
+  ForbiddenException: new (message?: string) => Error;
+  BadRequestException: new (message?: string) => Error;
+};
 import {
   ConsentPurposeEnum,
   DSRTypeEnum,

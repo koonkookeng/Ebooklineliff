@@ -4,8 +4,13 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { ForbiddenException } from '@nestjs/common';
-import { GqlExecutionContext } from '@nestjs/graphql';
+import { backendRequire } from './support/backend-require';
+const { ForbiddenException } = backendRequire('@nestjs/common') as {
+  ForbiddenException: new (message?: string) => Error;
+};
+const { GqlExecutionContext } = backendRequire('@nestjs/graphql') as {
+  GqlExecutionContext: { create: (ctx: unknown) => unknown };
+};
 import {
   ThreatSeverityEnum,
   DisasterTypeEnum,

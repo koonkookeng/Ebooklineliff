@@ -469,7 +469,7 @@ async function main(): Promise<void> {
     }
   };
   assert.equal(check(good, secret), true);
-  assert.equal(check(good.slice(0, -1) + '0', secret), false);
+  assert.equal(check(good.endsWith('0') ? good.slice(0, -1) + '1' : good.slice(0, -1) + '0', secret), false);
   assert.equal(check(good, 'wrong'), false);
   assert.equal(check(undefined, secret), false);
   const hook = readFileSync('apps/backend/src/modules/reconciliation/controllers/bank-webhook.controller.ts', 'utf8');

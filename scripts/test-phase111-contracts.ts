@@ -306,7 +306,7 @@ async function main(): Promise<void> {
     return sig.length === c.length && (() => { try { return require('node:crypto').timingSafeEqual(Buffer.from(sig), Buffer.from(c)) as boolean; } catch { return false; } })();
   };
   assert.equal(check(good, secret), true);
-  assert.equal(check(good.slice(0, -1) + '0', secret), false);
+  assert.equal(check(good.endsWith('0') ? good.slice(0, -1) + '1' : good.slice(0, -1) + '0', secret), false);
   assert.equal(check(good, 'wrong'), false);
   assert.equal(check(undefined, secret), false);
   ok('9. Webhook HMAC mint/verify/forgery/secret-mismatch taxonomy');

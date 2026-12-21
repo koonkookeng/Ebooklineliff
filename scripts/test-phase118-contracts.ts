@@ -103,7 +103,8 @@ async function main(): Promise<void> {
   const sig = signAuditHash(h, SECRET);
   assert.match(sig, /^[0-9a-f]{64}$/);
   assert.equal(verifyAuditSignature(h, sig, SECRET), true);
-  assert.equal(verifyAuditSignature(h, `${sig.slice(0, -1)}0`, SECRET), false);
+  const forgedSig = sig.endsWith('0') ? `${sig.slice(0, -1)}1` : `${sig.slice(0, -1)}0`;
+  assert.equal(verifyAuditSignature(h, forgedSig, SECRET), false);
   assert.equal(verifyAuditSignature(h, sig, 'wrong-secret'), false);
   assert.equal(verifyAuditSignature(h, 'short', SECRET), false);
   assert.equal(resolveAuditSecret('explicit'), 'explicit');

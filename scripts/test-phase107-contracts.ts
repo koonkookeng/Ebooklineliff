@@ -2,7 +2,11 @@
 // Run: npx tsx scripts/test-phase107-contracts.ts (loop 3x before mark complete per skill.md)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { lastValueFrom, of } from 'rxjs';
+import { backendRequire } from './support/backend-require';
+const { lastValueFrom, of } = backendRequire('rxjs') as {
+  lastValueFrom: (observable: unknown) => Promise<unknown>;
+  of: (value: unknown) => unknown;
+};
 import {
   SensitiveFieldTypeEnum,
   DataScopeLevelEnum,

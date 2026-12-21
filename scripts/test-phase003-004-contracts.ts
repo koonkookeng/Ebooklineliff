@@ -1,8 +1,13 @@
 // SSOT Phase 003+004 — contract tests (happy + edge + failure)
 import assert from 'node:assert';
 import fs from 'node:fs';
-import { UnauthorizedException } from '@nestjs/common';
-import { GqlExecutionContext } from '@nestjs/graphql';
+import { backendRequire } from './support/backend-require';
+const { UnauthorizedException } = backendRequire('@nestjs/common') as {
+  UnauthorizedException: new (message?: string) => Error;
+};
+const { GqlExecutionContext } = backendRequire('@nestjs/graphql') as {
+  GqlExecutionContext: { create: (ctx: unknown) => unknown };
+};
 import { GqlAuthGuard } from '../apps/backend/src/modules/auth/guards/gql-auth.guard';
 import {
   UserRoleEnum,

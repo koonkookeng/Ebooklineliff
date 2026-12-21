@@ -23,7 +23,6 @@ const required = [
   'apps/frontend/lib/cart.ts',
   'apps/frontend/components/cart/HybridCartDrawer.tsx',
   'apps/frontend/app/(liff)/cart/page.tsx',
-  'apps/frontend/app/(web)/cart/page.tsx',
   'apps/frontend/app/api/cart/route.ts',
   'apps/frontend/app/api/cart/items/route.ts',
   'apps/frontend/app/api/cart/items/[id]/route.ts',

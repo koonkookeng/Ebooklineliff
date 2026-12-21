@@ -27,7 +27,6 @@ const required = [
   'apps/frontend/hooks/use-debounce.ts',
   'apps/frontend/lib/product-search.ts',
   'apps/frontend/app/(liff)/catalog/page.tsx',
-  'apps/frontend/app/(web)/catalog/page.tsx',
   'apps/frontend/app/api/search/predictive/route.ts',
   'apps/frontend/app/api/search/catalog/route.ts',
   'docs/adr/ADR-009-product-search.md',

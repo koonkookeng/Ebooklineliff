@@ -186,8 +186,7 @@ function sectionParity(): void {
   assert.ok(adaptive.includes('storePage') && !adaptive.includes('ArrowLeft'));
   const liff = readFileSync('apps/frontend/app/(liff)/reader/[productId]/page.tsx', 'utf8');
   assert.ok(liff.includes('ReaderGestureMapper'));
-  const web = readFileSync('apps/frontend/app/(web)/reader/[productId]/page.tsx', 'utf8');
-  assert.ok(web.includes('ReaderKeyboardHandler'));
+  assert.ok(liff.includes('ReaderKeyboardHandler'));
   const svc = readFileSync('apps/backend/src/modules/reader/application/reader-preference.service.ts', 'utf8');
   for (const t of ['ReaderPreferenceService', 'getUserPreference', 'updatePreference', 'upsert']) {
     assert.ok(svc.includes(t), `pref service missing: ${t}`);
