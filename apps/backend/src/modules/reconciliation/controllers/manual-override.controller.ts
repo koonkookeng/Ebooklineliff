@@ -6,6 +6,7 @@
 // - Zero new deps.
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
+import { AdminRbacGuard, RequireAdminRoles } from '../../admin/user-management/guards/admin-rbac.guard';
 import { TenantGuard } from '../../../common/guards/tenant.guard';
 import { ManualOverrideService } from '../services/manual-override.service';
 import { AutoReconciliationEngineService } from '../services/auto-reconciliation-engine.service';
@@ -35,6 +36,7 @@ function netOf(req: LooseReq): { ipAddress: string; userAgent: string; tenant: s
 }
 
 @Controller('admin/reconciliation')
+@RequireAdminRoles('SUPER_ADMIN', 'FINANCE_ADMIN')
 export class ManualOverrideController {
   constructor(
     private readonly overrides: ManualOverrideService,
@@ -43,7 +45,7 @@ export class ManualOverrideController {
   ) {}
 
   @Get('statements')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   statements(
     @Req() req: LooseReq,
     @Query('status') status: string | undefined,
@@ -57,7 +59,7 @@ export class ManualOverrideController {
   }
 
   @Get('kpi')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   async kpi(@Req() req: LooseReq) {
     adminOf(req);
     const counts = await this.repo.kpiCounts();
@@ -71,14 +73,14 @@ export class ManualOverrideController {
   }
 
   @Get('verify-chain')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   verifyChain(@Req() req: LooseReq) {
     adminOf(req);
     return this.overrides.verifyChain();
   }
 
   @Post('csv-import')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   async csvImport(@Req() req: LooseReq, @Body() body: unknown) {
     adminOf(req);
     const lines = (body as { lines?: unknown[] } | null)?.lines;
@@ -98,14 +100,14 @@ export class ManualOverrideController {
   }
 
   @Post('initiate')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   initiate(@Req() req: LooseReq, @Body() body: unknown) {
     const actor = adminOf(req);
     return this.overrides.initiateOverride(actor, body, netOf(req), netOf(req).tenant);
   }
 
   @Post('approve')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   approve(@Req() req: LooseReq, @Body() body: unknown) {
     const actor = adminOf(req);
     const b = (body ?? {}) as { overrideId?: string };

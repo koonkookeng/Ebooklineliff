@@ -6,6 +6,7 @@
 // - Admin roles only. Zero new deps.
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
+import { AdminRbacGuard, RequireAdminRoles } from '../../admin/user-management/guards/admin-rbac.guard';
 import { TenantGuard } from '../../../common/guards/tenant.guard';
 import { KycVerificationService } from '../services/kyc-verification.service';
 import { R2PrivateVaultClient } from '../infra/r2-private-vault.client';
@@ -33,6 +34,7 @@ function netOf(req: LooseReq): { ipAddress: string; userAgent: string } {
 }
 
 @Controller('admin/kyc')
+@RequireAdminRoles('SUPER_ADMIN', 'SUPPORT_STAFF')
 export class KycAdminController {
   constructor(
     private readonly kyc: KycVerificationService,
@@ -41,14 +43,14 @@ export class KycAdminController {
   ) {}
 
   @Get('queue')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   queue(@Req() req: LooseReq) {
     adminOf(req);
     return this.store.reviewQueue();
   }
 
   @Post('decide')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   decide(@Req() req: LooseReq, @Body() body: unknown) {
     const actor = adminOf(req);
     const b = (body ?? {}) as { kycId?: string; status?: string; rejectionReason?: string; adminNote?: string };
@@ -57,7 +59,7 @@ export class KycAdminController {
   }
 
   @Get('view-url')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   async viewUrl(@Req() req: LooseReq, @Query('kycId') kycId: string | undefined, @Query('key') key: string | undefined) {
     const actor = adminOf(req);
     if (!kycId || !key) throw new BadRequestException('Missing kycId/key');

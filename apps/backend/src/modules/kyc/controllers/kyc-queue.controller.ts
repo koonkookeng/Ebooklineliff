@@ -5,6 +5,7 @@
 // - Admin roles only. Zero new deps.
 import { Body, Controller, ForbiddenException, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
+import { AdminRbacGuard, RequireAdminRoles } from '../../admin/user-management/guards/admin-rbac.guard';
 import { TenantGuard } from '../../../common/guards/tenant.guard';
 import { KycQueueReviewService } from '../services/kyc-queue-review.service';
 
@@ -31,11 +32,12 @@ function netOf(req: LooseReq): { ipAddress: string; userAgent: string; tenantNam
 }
 
 @Controller('admin/kyc111')
+@RequireAdminRoles('SUPER_ADMIN', 'SUPPORT_STAFF')
 export class KycQueueController {
   constructor(private readonly review: KycQueueReviewService) {}
 
   @Get('queue')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   queue(
     @Req() req: LooseReq,
     @Query('status') status: string | undefined,
@@ -53,7 +55,7 @@ export class KycQueueController {
   }
 
   @Post('review')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   decide(@Req() req: LooseReq, @Body() body: unknown) {
     const actor = adminOf(req);
     return this.review.review(actor, body, netOf(req));

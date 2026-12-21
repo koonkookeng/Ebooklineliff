@@ -7,6 +7,7 @@ import { GetProductBySlugUseCase } from '../../application/queries/get-product-b
 import { ListCatalogUseCase } from '../../application/queries/list-catalog.query';
 import { PrismaCatalogRepository } from '../../infrastructure/repositories/prisma-catalog.repository';
 import { JwtAuthGuard } from '../../../../guards/jwt-auth.guard';
+import { AdminRbacGuard, RequireAdminRoles } from '../../../admin/user-management/guards/admin-rbac.guard';
 import type { CreateProduct } from '@repo/shared';
 
 interface AuthedReq {
@@ -22,6 +23,7 @@ function sellerOnly(req: AuthedReq): void {
 }
 
 @Controller('admin/catalog')
+@RequireAdminRoles('SUPER_ADMIN', 'SUPPORT_STAFF')
 export class CatalogAdminController {
   constructor(
     private readonly createProductCmd: CreateProductUseCase,
@@ -54,14 +56,14 @@ export class CatalogAdminController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminRbacGuard)
   async create(@Body() body: CreateProduct, @Req() req: AuthedReq) {
     sellerOnly(req);
     return this.createProductCmd.execute(body);
   }
 
   @Patch(':id/stock')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminRbacGuard)
   async stock(@Param('id') id: string, @Body() body: { deltaQty?: number }, @Req() req: AuthedReq) {
     sellerOnly(req);
     if (typeof body?.deltaQty !== 'number') throw new BadRequestException('Invalid stock delta');
@@ -69,7 +71,7 @@ export class CatalogAdminController {
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminRbacGuard)
   async remove(@Param('id') id: string, @Req() req: AuthedReq) {
     sellerOnly(req);
     return this.repo.softDelete(id);

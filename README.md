@@ -1430,6 +1430,9 @@ EDGE_REPLICA_ORIGINS = ""        # comma-separated read replicas
 
 `TenantOrchestrationController` ใช้ `@UseGuards(JwtAuthGuard, AdminRbacGuard)` + `@RequireAdminRoles('SUPER_ADMIN')`
 
+Phase 138: admin REST surface ทั้งหมด (`admin/*` + `super-admin/*`) มี `AdminRbacGuard` พร้อม role allow-list จาก `ADMIN_CONSOLE_ROLES` และ guard order JWT → RBAC (ตรวจด้วย `scripts/test-phase138-contracts.ts`)
+> หมายเหตุ: การกำหนด role ต่อ endpoint ต้องให้เจ้าของธุรกิจยืนยันก่อน production (§11.14)
+
 ### 11.8 Dockerfile / seed / admin seed
 
 - `Dockerfile` มีแล้ว: `apps/backend/Dockerfile`, `apps/frontend/Dockerfile`

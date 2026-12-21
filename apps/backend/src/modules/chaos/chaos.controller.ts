@@ -7,6 +7,7 @@
 // - Zero new deps.
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Optional, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../guards/jwt-auth.guard';
+import { AdminRbacGuard, RequireAdminRoles } from '../admin/user-management/guards/admin-rbac.guard';
 import { TenantGuard } from '../../common/guards/tenant.guard';
 import { ChaosInjectionPayloadSchema, type ChaosFaultType } from '@repo/shared';
 import { ChaosInjectorService } from './chaos-injector.service';
@@ -25,6 +26,7 @@ function superAdminOf(req: LooseReq): string {
 }
 
 @Controller('admin/chaos')
+@RequireAdminRoles('SUPER_ADMIN')
 export class ChaosController {
   constructor(
     private readonly chaos: ChaosInjectorService,
@@ -45,7 +47,7 @@ export class ChaosController {
   }
 
   @Post('inject')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   inject(@Req() req: LooseReq, @Body() body: Record<string, unknown>) {
     const userId = superAdminOf(req);
     const parsed = ChaosInjectionPayloadSchema.safeParse(body);
@@ -54,7 +56,7 @@ export class ChaosController {
   }
 
   @Post('reset')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   reset(@Req() req: LooseReq, @Body() body: { targetService?: string }) {
     superAdminOf(req);
     if (!body?.targetService) throw new BadRequestException('targetService required');
@@ -62,7 +64,7 @@ export class ChaosController {
   }
 
   @Get('faults')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   async faults(@Req() req: LooseReq, @Query('service') service: string | undefined) {
     superAdminOf(req);
     if (!service) throw new BadRequestException('service required');
@@ -70,7 +72,7 @@ export class ChaosController {
   }
 
   @Get('breaker-status')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   async breakerStatus(@Req() req: LooseReq, @Query('service') service: string | undefined) {
     superAdminOf(req);
     if (!service) throw new BadRequestException('service required');
@@ -78,7 +80,7 @@ export class ChaosController {
   }
 
   @Post('drain-outbox')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   async drainOutbox(@Req() req: LooseReq, @Query('orderId') orderId?: string) {
     superAdminOf(req);
     const worker = this.outbox();

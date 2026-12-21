@@ -6,13 +6,15 @@ import { Controller, ForbiddenException, Get, Query, Req, UseGuards } from '@nes
 import { z } from 'zod';
 import { LineServiceMessageService } from '../application/line-service-message.service';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
+import { AdminRbacGuard, RequireAdminRoles } from '../../admin/user-management/guards/admin-rbac.guard';
 
 interface AuthedReq { user?: { id: string; role?: string; tenantId?: string } }
 
 const TenantQuerySchema = z.object({ tenantId: z.string().min(1) });
 
 @Controller('admin/notifications')
-@UseGuards(JwtAuthGuard)
+@RequireAdminRoles('SUPER_ADMIN', 'SUPPORT_STAFF')
+@UseGuards(JwtAuthGuard, AdminRbacGuard)
 export class AdminNotificationsController {
   constructor(private readonly dispatch: LineServiceMessageService) {}
 

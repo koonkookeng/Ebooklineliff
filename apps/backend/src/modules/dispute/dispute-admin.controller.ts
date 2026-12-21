@@ -4,6 +4,7 @@
 //   POST begin (pull into arbitration) — admin roles only. Zero new deps.
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../guards/jwt-auth.guard';
+import { AdminRbacGuard, RequireAdminRoles } from '../admin/user-management/guards/admin-rbac.guard';
 import { TenantGuard } from '../../common/guards/tenant.guard';
 import { DisputeService } from './dispute.service';
 
@@ -25,11 +26,12 @@ function tenantOf(req: LooseReq): string {
 }
 
 @Controller('admin/disputes')
+@RequireAdminRoles('SUPER_ADMIN', 'SUPPORT_STAFF', 'FINANCE_ADMIN')
 export class DisputeAdminController {
   constructor(private readonly disputes: DisputeService) {}
 
   @Get('queue')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   queue(
     @Req() req: LooseReq,
     @Query('status') status: string | undefined,
@@ -45,7 +47,7 @@ export class DisputeAdminController {
   }
 
   @Post('begin')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   begin(@Req() req: LooseReq, @Body() body: unknown) {
     const actor = adminOf(req);
     const b = (body ?? {}) as { disputeId?: string };
@@ -54,7 +56,7 @@ export class DisputeAdminController {
   }
 
   @Post('resolve')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   resolve(@Req() req: LooseReq, @Body() body: unknown) {
     const actor = adminOf(req);
     return this.disputes.resolveArbitration(actor, body, tenantOf(req));

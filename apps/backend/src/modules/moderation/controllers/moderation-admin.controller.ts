@@ -5,6 +5,7 @@
 //   + adminNotes required). Admin roles only. Zero new deps.
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
+import { AdminRbacGuard, RequireAdminRoles } from '../../admin/user-management/guards/admin-rbac.guard';
 import { TenantGuard } from '../../../common/guards/tenant.guard';
 import { ModerationEngineService } from '../services/moderation-engine.service';
 import { AppealManagerService } from '../services/appeal-manager.service';
@@ -27,6 +28,7 @@ function tenantOf(req: LooseReq): string {
 }
 
 @Controller('admin/moderation')
+@RequireAdminRoles('SUPER_ADMIN', 'SUPPORT_STAFF')
 export class ModerationAdminController {
   constructor(
     private readonly engine: ModerationEngineService,
@@ -34,7 +36,7 @@ export class ModerationAdminController {
   ) {}
 
   @Get('queue')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   queue(
     @Req() req: LooseReq,
     @Query('status') status: string | undefined,
@@ -50,7 +52,7 @@ export class ModerationAdminController {
   }
 
   @Post('review')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   review(@Req() req: LooseReq, @Body() body: unknown) {
     const actor = adminOf(req);
     const b = (body ?? {}) as { productId?: string; approve?: boolean; adminNotes?: string };

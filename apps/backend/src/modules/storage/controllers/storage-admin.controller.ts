@@ -5,6 +5,7 @@
 // - Zero new deps.
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
+import { AdminRbacGuard, RequireAdminRoles } from '../../admin/user-management/guards/admin-rbac.guard';
 import { TenantGuard } from '../../../common/guards/tenant.guard';
 import { R2LifecycleService } from '../services/r2-lifecycle.service';
 import { StorageBudgetService } from '../services/storage-budget.service';
@@ -28,6 +29,7 @@ function adminOf(req: LooseReq): StorageUser {
 }
 
 @Controller('admin/storage')
+@RequireAdminRoles('SUPER_ADMIN', 'SUPPORT_STAFF')
 export class StorageAdminController {
   constructor(
     private readonly lifecycle: R2LifecycleService,
@@ -36,7 +38,7 @@ export class StorageAdminController {
   ) {}
 
   @Get('metrics')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   metrics(@Req() req: LooseReq, @Query('tenantId') tenantId: string | undefined) {
     const user = adminOf(req);
     if (!tenantId) throw new BadRequestException('tenantId required');
@@ -44,7 +46,7 @@ export class StorageAdminController {
   }
 
   @Get('rules')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   rules(@Req() req: LooseReq, @Query('bucketName') bucketName: string | undefined) {
     const user = adminOf(req);
     if (!bucketName) throw new BadRequestException('bucketName required');
@@ -52,7 +54,7 @@ export class StorageAdminController {
   }
 
   @Get('budget')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   budgetConfig(@Req() req: LooseReq, @Query('tenantId') tenantId: string | undefined) {
     const user = adminOf(req);
     if (!tenantId) throw new BadRequestException('tenantId required');
@@ -60,7 +62,7 @@ export class StorageAdminController {
   }
 
   @Post('rules')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   updateRules(@Req() req: LooseReq, @Body() body: { bucketName?: string; rules?: LifecycleRuleInput[] }) {
     const user = adminOf(req);
     if (!body?.bucketName) throw new BadRequestException('bucketName required');
@@ -68,21 +70,21 @@ export class StorageAdminController {
   }
 
   @Post('budget')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   updateBudget(@Req() req: LooseReq, @Body() body: BudgetConfigInput) {
     const user = adminOf(req);
     return this.handler.updateStorageBudgetConfig(body, user);
   }
 
   @Post('sweep')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   sweep(@Req() req: LooseReq) {
     adminOf(req);
     return this.budget.evaluateAll();
   }
 
   @Post('sync')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   sync(@Req() req: LooseReq, @Body() body: { bucketName?: string }) {
     adminOf(req);
     if (!body?.bucketName) throw new BadRequestException('bucketName required');

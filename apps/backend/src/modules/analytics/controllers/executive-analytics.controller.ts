@@ -7,6 +7,7 @@
 // - Zero new deps.
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
+import { AdminRbacGuard, RequireAdminRoles } from '../../admin/user-management/guards/admin-rbac.guard';
 import { TenantGuard } from '../../../common/guards/tenant.guard';
 import { ExecutiveAnalyticsService } from '../services/executive-analytics.service';
 import { DailySnapshotWorker } from '../workers/daily-snapshot.worker';
@@ -30,6 +31,7 @@ function tenantOf(req: LooseReq): string {
 }
 
 @Controller('admin/analytics')
+@RequireAdminRoles('SUPER_ADMIN', 'FINANCE_ADMIN')
 export class ExecutiveAnalyticsController {
   constructor(
     private readonly bi: ExecutiveAnalyticsService,
@@ -37,28 +39,28 @@ export class ExecutiveAnalyticsController {
   ) {}
 
   @Get('summary')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   summary(@Req() req: LooseReq, @Query('timeRange') timeRange: string | undefined) {
     financeOf(req);
     return this.bi.getExecutiveKpiSummary(tenantOf(req), timeRange ?? 'LAST_30_DAYS');
   }
 
   @Get('cohort')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   cohort(@Req() req: LooseReq, @Query('months') months: string | undefined) {
     financeOf(req);
     return this.bi.getCohortMatrix(tenantOf(req), months ? Number(months) : 6);
   }
 
   @Get('breakdown')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   breakdown(@Req() req: LooseReq, @Query('timeRange') timeRange: string | undefined) {
     financeOf(req);
     return this.bi.getRevenueBreakdown(tenantOf(req), timeRange ?? 'LAST_30_DAYS');
   }
 
   @Post('snapshot-run')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   snapshotRun(@Req() req: LooseReq, @Body() body: unknown) {
     financeOf(req);
     const b = (body ?? {}) as { date?: string };

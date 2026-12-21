@@ -7,6 +7,7 @@
 // - Zero new deps.
 import { Body, Controller, ForbiddenException, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
+import { AdminRbacGuard, RequireAdminRoles } from '../../admin/user-management/guards/admin-rbac.guard';
 import { TenantGuard } from '../../../common/guards/tenant.guard';
 import { assertAuditViewer, type AuditActorContext } from '../domain/audit-log.entity';
 import { AuditLogService } from '../application/audit-log.service';
@@ -30,11 +31,12 @@ function actorOf(req: LooseReq): AuditActorContext {
 }
 
 @Controller('admin/audit')
+@RequireAdminRoles('SUPER_ADMIN', 'FINANCE_ADMIN')
 export class AuditLogController {
   constructor(private readonly audit: AuditLogService) {}
 
   @Get('logs')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   async logs(
     @Req() req: LooseReq,
     @Query('actorId') actorId: string | undefined,
@@ -59,7 +61,7 @@ export class AuditLogController {
   }
 
   @Get('verify')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   verify(@Req() req: LooseReq, @Query('take') take: string | undefined) {
     const actor = actorOf(req);
     assertAuditViewer(actor.role);
@@ -67,7 +69,7 @@ export class AuditLogController {
   }
 
   @Post('append')
-  @UseGuards(JwtAuthGuard, TenantGuard)
+  @UseGuards(JwtAuthGuard, TenantGuard, AdminRbacGuard)
   append(@Req() req: LooseReq, @Body() body: unknown) {
     const actor = actorOf(req);
     const b = (body ?? {}) as { actionCategory?: string; actionName?: string; targetEntity?: string; targetEntityId?: string; payloadBefore?: unknown; payloadAfter?: unknown };
