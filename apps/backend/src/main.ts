@@ -4,6 +4,7 @@ import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { AppConfigSchema } from '@repo/shared';
+import { loadEnvFiles } from './infra/config/env-loader';
 import { R2_CORS_RULES } from './infra/security/cloudflare-cors.config';
 import helmet from '@fastify/helmet';
 import cors, { type OriginFunction } from '@fastify/cors';
@@ -21,6 +22,12 @@ function allowedOrigins(): Set<string> {
 
 async function bootstrap() {
   const logger = new Logger('NestJS-Fastify-Core');
+  // Phase 135 §11.9: hydrate .env.local/.env for local dev before any
+  // AppConfigSchema read. Real env wins; production is skipped.
+  const envLoad = loadEnvFiles();
+  if (envLoad.skippedProduction) logger.log('Env loader skipped (production uses injected env).');
+  else if (envLoad.loaded.length > 0)
+    logger.log(`Env loaded from: ${envLoad.loaded.map((file) => file.path).join(', ')}`);
   // Phase 121 Task 1: bootstrap-owned OTel init (fail-open, idempotent).
   try {
     const { initTelemetry } = await import('./infra/observability/open-telemetry.sdk');

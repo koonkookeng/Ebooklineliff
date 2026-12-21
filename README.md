@@ -1436,18 +1436,20 @@ EDGE_REPLICA_ORIGINS = ""        # comma-separated read replicas
 - admin bootstrap มีแล้ว: `scripts/bootstrap-admin.ts` (`pnpm bootstrap:admin`)
 - seed engine มีแล้ว: `packages/db/prisma/seed.ts` (`pnpm db:seed`; production ต้อง `--allow-production`, demo catalog ด้วย `--demo`)
 
-### 11.9 `.env` ไม่ถูกโหลดอัตโนมัติ (ยังเหลือ)
+### 11.9 `.env` โหลดอัตโนมัติ — แก้แล้ว
 
-NestJS ไม่มี `dotenv`/`ConfigModule` การรัน `pnpm dev` เฉย ๆ อาจทำให้ `DATABASE_URL`, `JWT_SECRET` ไม่ถูกอ่าน
-แนวทาง: `set -a; source .env; set +a` หรือ `node --env-file=.env` / เพิ่ม ConfigModule (ต้องพิจารณา dependency)
+`apps/backend/src/infra/config/env-loader.ts` (zero-dep) โหลด `.env.local` → `.env` ก่อน `AppConfigSchema.parse`:
 
-### 11.10 Redis ต้องเป็น cluster (ยังเหลือ — ops constraint)
+- process env จริงชนะเสมอ (ไม่ override ค่าที่มีอยู่)
+- production ข้ามโดยค่าเริ่มต้น (container/secret manager inject) — override ด้วย `ENV_LOADER_FORCE=true`
+- ตั้งใน docker ได้ตามปกติ; ไม่เพิ่ม dependency `dotenv`
 
-`RedisClusterService` ใช้ `new Redis.Cluster(...)` เสมอ:
+### 11.10 Redis topology: cluster (production) / standalone (dev)
 
-- Redis standalone โหนดเดียวจะได้ `CLUSTERDOWN`
-- ต้องมี cluster slot ครบ 16,384 slots
-- `REDIS_URL` ถูกบังคับโดย `AppConfigSchema` แต่โค้ดจริงใช้ `REDIS_CLUSTER_NODES`
+- production/CI: Redis Cluster 6 nodes (16,384 slots) ตาม `docker-compose.yml`
+- local dev/test: `REDIS_MODE=standalone` ใช้ `REDIS_URL` (หรือ node แรกจาก `REDIS_CLUSTER_NODES`) ผ่าน `apps/backend/src/infra/redis/redis-mode.ts`
+- `REDIS_CLUSTER_NODES` คือแหล่ง node list จริง; `REDIS_URL` ยังถูกบังคับโดย `AppConfigSchema` และใช้เป็น standalone dial string
+- ค่าเริ่มต้นเป็น cluster เสมอ (ไม่เปลี่ยน production shape โดยไม่ตั้งใจ)
 
 ### 11.11 Frontend/backend origin และ cookie (ยังเหลือ — design constraint)
 

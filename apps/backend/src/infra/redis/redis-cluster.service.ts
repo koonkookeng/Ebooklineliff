@@ -7,6 +7,7 @@ import {
   videoRequestStreamKey,
   videoRiskScoreKey,
 } from '@repo/shared';
+import { parseRedisNodes, resolveRedisMode, standaloneRedisUrl } from './redis-mode';
 
 @Injectable()
 export class RedisClusterService implements OnModuleInit, OnModuleDestroy {
@@ -14,16 +15,17 @@ export class RedisClusterService implements OnModuleInit, OnModuleDestroy {
   private client!: Cluster;
 
   onModuleInit() {
-    const rawNodes = (process.env.REDIS_CLUSTER_NODES || '172.28.0.11:6379')
-      .split(',')
-      .map((node) => node.trim())
-      .filter((node) => node.length > 0);
-    if (rawNodes.length === 0) rawNodes.push('172.28.0.11:6379');
-    const nodes = rawNodes.map((node) => {
-      const [host, portRaw] = node.split(':');
-      const port = Number.parseInt(portRaw ?? '6379', 10);
-      return { host, port: Number.isNaN(port) ? 6379 : port };
-    });
+    const nodes = parseRedisNodes(process.env.REDIS_CLUSTER_NODES);
+    const mode = resolveRedisMode(process.env.REDIS_MODE);
+    if (mode === 'standalone') {
+      // Phase 135 §11.10: single-node dev/test topology (production = cluster).
+      this.client = new Redis(standaloneRedisUrl(nodes, process.env.REDIS_URL), {
+        password: process.env.REDIS_PASSWORD,
+      }) as unknown as Cluster;
+      this.client.on('connect', () => this.logger.log('Redis (standalone) Connected Successfully.'));
+      this.client.on('error', (err) => this.logger.error('Redis Error:', err));
+      return;
+    }
 
     this.client = new Redis.Cluster(nodes, {
       redisOptions: {
