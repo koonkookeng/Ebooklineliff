@@ -35,3 +35,7 @@ pnpm-debug.log*
 
 # temp
 gitupload.md
+
+# playwright
+playwright-report/
+test-results/
