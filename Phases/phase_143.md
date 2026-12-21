@@ -5,7 +5,7 @@
 
 * **PHASE_ID:** PHASE-143-RBAC-MATRIX
 * **PHASE_NAME:** Code-Derived Admin Role Matrix with Drift Check and Business Sign-off Table
-* **STATUS:** DONE (documented retrospectively 2026-12-22; business sign-off pending)
+* **STATUS:** DONE (documented retrospectively 2026-12-22; business sign-off CONFIRMED 2026-12-22)
 * **BUSINESS_GOAL:** ทำให้ permission ของทุก admin REST surface ตรวจสอบได้จากเอกสารเดียวที่ generate จากโค้ดจริง และมีช่องให้เจ้าของธุรกิจยืนยันก่อน go-live
 
 ## **2. Intent & Scope**
@@ -53,7 +53,7 @@ Feature: The role matrix never drifts from the code
 * `--check`: เปรียบเทียบกับ `docs/admin-role-matrix.md` แล้ว exit 1 เมื่อ stale
 * รันเฉพาะเมื่อ execute ตรง (import แล้วไม่เขียนไฟล์)
 
-`docs/admin-role-matrix.md`: 13 routes, สถานะ DRAFT, guard order `JwtAuthGuard → AdminRbacGuard`, ตาราง sign-off 5 กลุ่ม (catalog/content, KYC/moderation, finance/payouts/reconciliation, analytics/audit, chaos/storage/notifications)
+`docs/admin-role-matrix.md`: 13 routes, สถานะ CONFIRMED โดยเจ้าของธุรกิจ (2026-12-22), guard order `JwtAuthGuard → AdminRbacGuard`, ตาราง sign-off 5 กลุ่ม (catalog/content, KYC/moderation, finance/payouts/reconciliation, analytics/audit, chaos/storage/notifications)
 
 ## **5. Security**
 

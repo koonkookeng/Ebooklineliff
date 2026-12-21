@@ -46,7 +46,7 @@ function sectionRoles(): void {
   for (const m of doc.matchAll(/\b([A-Z][A-Z_]{3,})\b/g)) {
     const token = m[1];
     if (token.startsWith('SEV') || token.startsWith('GET') || token.startsWith('POST')) continue;
-    if (['DRAFT', 'SSOT', 'ADR', 'REST', 'HMAC', 'JWT'].includes(token)) continue;
+    if (['SSOT', 'ADR', 'REST', 'HMAC', 'JWT'].includes(token)) continue;
     if (allowed.has(token)) declared.add(token);
   }
   assert.deepEqual([...declared].sort(), [...allowed].sort(), 'matrix should exercise the full allow-list');
@@ -60,10 +60,11 @@ function sectionRoles(): void {
 // ---------- 4. Review status is honest ----------
 function sectionStatus(): void {
   const doc = read(MATRIX_PATH);
-  assert.ok(doc.includes('DRAFT — pending business-owner confirmation'));
+  assert.ok(doc.includes('CONFIRMED by the business owner (2026-12-22)'));
   assert.ok(doc.includes('## Sign-off'));
   assert.ok(doc.includes('JwtAuthGuard` → `AdminRbacGuard'));
-  ok('Status: DRAFT pending business sign-off + guard-order documented');
+  assert.ok(!doc.includes('DRAFT'), 'confirmed matrix must not keep the draft marker');
+  ok('Status: business-confirmed + guard-order documented');
 }
 
 // ---------- 5. Generator discipline ----------

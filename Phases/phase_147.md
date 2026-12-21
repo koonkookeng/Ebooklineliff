@@ -5,7 +5,7 @@
 
 * **PHASE_ID:** PHASE-147-SEED-CONTENT
 * **PHASE_NAME:** Seed Data Moved to a Validated Content File with Inline SVG Assets
-* **STATUS:** DONE (documented retrospectively 2026-12-22; content values need owner review)
+* **STATUS:** DONE (documented retrospectively 2026-12-22; current values approved by the owner as production defaults)
 * **BUSINESS_GOAL:** ให้ฝ่ายเนื้อหาแก้ badge/reward/category ได้โดยไม่แตะโค้ด และไม่มี path รูปที่ชี้ไปยังไฟล์ที่ไม่มีอยู่
 
 ## **2. Intent & Scope**
