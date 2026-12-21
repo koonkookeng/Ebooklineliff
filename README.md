@@ -1375,113 +1375,33 @@ R2:
 ## 11. Known limits / สิ่งที่ต้องแก้ก่อน production
 
 > ส่วนนี้สำคัญมาก เอกสารนี้ไม่ pretending ว่าทุกอย่างพร้อมใช้งานจริง
+> ปรับปรุงล่าสุด: Phase 133 (reconcile กับโค้ดจริง) — รายการที่แก้แล้วมีหลักฐานระบุไว้
 
-### 11.1 Backend boot ไม่ขึ้น (DI error)
+### 11.1 Backend boot (DI error) — แก้แล้ว (module wiring)
 
-จากการตรวจ boot ของ `AppModule` ด้วย environment จำลอง พบ error อย่างน้อย:
+ทุกจุดที่เคยรายงาน DI error ถูกแก้ที่ module wiring แล้ว:
 
-```text
-Nest can't resolve dependencies of the HlsSecurityService (?).
-Please make sure that the argument R2StorageService at index [0] is available
-in the VideoSecurityModule module.
-```
+- `VideoSecurityModule` (`apps/backend/src/modules/stream/video-security.module.ts`) → `imports: [R2StorageModule]`
+- `ProductBuilderModule` → `imports: [R2StorageModule]`
+- `AiBotModule` → `imports: [VectorSearchModule]` (มี `EmbeddingGeneratorService` ให้ `RAGSearchService`)
 
-```text
-Nest can't resolve dependencies of the R2AssetPipelineService (?).
-... R2StorageService ... ProductBuilderModule
-```
+ยังต้องรัน `app.init()` กับ infra จริง (PostgreSQL/Redis cluster) ใน environment ก่อน production อีกครั้ง
 
-```text
-Nest can't resolve dependencies of the RAGSearchService (?, PrismaService).
-... EmbeddingGeneratorService ... AiBotModule
-```
+### 11.2 Global prefix ซ้ำกับ controller path — แก้แล้ว
 
-แนวทางแก้:
+ไม่เหลือ `@Controller('api/v1...')` ใน repo แล้ว (grep = 0) — `main.ts` ตั้ง `app.setGlobalPrefix('api/v1')` เป็นแหล่งเดียว และ BFF/probes เรียก `/api/v1/...` ตรงกัน
 
-1. `VideoSecurityModule` ต้อง `imports: [R2StorageModule]`
-2. `ProductBuilderModule` ต้อง import module ที่ export `R2StorageService`
-3. `AiBotModule` ต้อง import `VectorSearchModule` (หรือ provide `EmbeddingGeneratorService`)
-4. ทางเลือกระยะสั้น: ทำ `R2StorageModule` เป็น `@Global()` เพื่อให้ทุก module ใช้ `R2StorageService` ได้ (แต่ต้อง review architectural impact)
+### 11.3 k8s probe path — แก้แล้ว
 
-หลังแก้แล้วให้รัน:
+`GoLiveController` ประกาศ `@Controller('healthz')` → `/api/v1/healthz/live` และ `/api/v1/healthz/readiness` ตรงกับ `apps/backend/src/infra/k8s/backend-deployment.yaml` (readiness ตอบ 503 เมื่อ `CRITICAL_FAILURE`)
 
-```bash
-npx tsx scripts/tmp-route-dump.ts   # หรือสคริปต์ที่ printRoutes()
-```
+### 11.4 หน้า `/login` — มีแล้ว
 
-จนกว่า `app.init()` จะผ่าน
+`apps/frontend/app/login/page.tsx` (+ `login/success`, logout button) และ public bypass ใน middleware
 
-### 11.2 Global prefix ซ้ำกับ controller path
+### 11.5 BFF `/api/graphql` — มีแล้ว
 
-`main.ts` ตั้ง:
-
-```ts
-app.setGlobalPrefix('api/v1');
-```
-
-แต่ controller จำนวนมากประกาศ path ที่มี `api/v1` อยู่แล้ว เช่น:
-
-```ts
-@Controller('api/v1/admin/users')
-```
-
-Nest จะรวมเป็น:
-
-```text
-/api/v1/api/v1/admin/users
-```
-
-ในขณะที่ BFF เรียก:
-
-```text
-${BACKEND_URL}/api/v1/admin/users
-```
-
-ผลคืออาจได้ 404 ทั้งที่ route ถูก implement แล้ว
-
-แนวทางแก้ (เลือกอย่างใดอย่างหนึ่ง):
-
-- ลบ `api/v1/` ออกจาก `@Controller(...)` ทั้ง repo (113+ จุด) แล้วพึ่ง global prefix
-- หรือไม่ใช้ global prefix และให้ controller ประกาศ path เต็มเอง
-- ต้องอัปเดต BFF, k8s probes, docs และ tests ให้ตรงกัน
-
-### 11.3 k8s probe path ไม่ตรง
-
-Manifest ใช้ `/healthz/live` และ `/healthz/readiness` แต่ actual path คือ `/api/v1/healthz/*` (ถ้าไม่ exclude)
-
-แก้ที่:
-
-```text
-apps/backend/src/infra/k8s/backend-deployment.yaml
-```
-
-หรือเพิ่ม exclusion ใน `setGlobalPrefix`
-
-### 11.4 หน้า `/login` ยังไม่มี
-
-`apps/frontend/middleware.ts` redirect ไป `/login` เมื่อไม่มี session แต่ไม่มี route นี้ใน `app/`
-
-ผลลัพธ์: ผู้ใช้ที่ยังไม่ล็อกอินและเปิดหน้า protected จะเจอ 404
-
-แนวทางแก้:
-
-- สร้าง `app/(public)/login/page.tsx` ที่เริ่ม LINE Login/LIFF flow
-- หรือเพิ่ม `/auth` และ `/auth/qr-login` เข้า public bypass แล้ว redirect ไปหน้าที่เหมาะสม
-
-### 11.5 BFF `/api/graphql` ยังไม่มี
-
-`LiffAuthProvider` เรียก:
-
-```text
-POST /api/graphql
-```
-
-แต่ repo ไม่มี `apps/frontend/app/api/graphql/route.ts` และ `next.config` ไม่มี rewrite ไป backend
-
-แนวทางแก้:
-
-- สร้าง BFF route ที่ proxy ไป `${BACKEND_URL}/graphql`
-- หรือเปลี่ยน provider ให้เรียก backend GraphQL โดยตรง (ต้องจัดการ CORS/cookie ให้ถูก)
+`apps/frontend/app/api/graphql/route.ts` proxy ไป `BACKEND_URL` / `NEXT_PUBLIC_API_URL`
 
 ### 11.6 Cloudflare backend Worker = Edge API Proxy
 
@@ -1506,38 +1426,22 @@ EDGE_REPLICA_ORIGINS = ""        # comma-separated read replicas
 
 > **หมายเหตุ:** Worker นี้เป็น HTTP-only (ไม่รับ WebSocket upgrade) — realtime ของระบบใช้ SSE ซึ่ง stream ผ่าน proxy ได้
 
-### 11.7 Super-admin API ขาด role guard
+### 11.7 Super-admin API role guard — แก้แล้ว
 
-`TenantOrchestrationController` ใช้:
+`TenantOrchestrationController` ใช้ `@UseGuards(JwtAuthGuard, AdminRbacGuard)` + `@RequireAdminRoles('SUPER_ADMIN')`
 
-```ts
-@UseGuards(JwtAuthGuard)
-```
+### 11.8 Dockerfile / seed / admin seed
 
-แต่ไม่ได้ตรวจ `SUPER_ADMIN` ทำให้ user ที่ล็อกอินคนใดก็เรียกได้ (ถ้ามี token)
+- `Dockerfile` มีแล้ว: `apps/backend/Dockerfile`, `apps/frontend/Dockerfile`
+- admin bootstrap มีแล้ว: `scripts/bootstrap-admin.ts` (`pnpm bootstrap:admin`)
+- **ยังเหลือ:** `packages/db/prisma/seed.ts` ยังเป็น placeholder — implement ก่อนใช้ `prisma db seed`
 
-ต้องเพิ่ม `AdminRbacGuard` + `@RequireAdminRoles('SUPER_ADMIN')` หรือ guard เฉพาะทางก่อน production
-
-### 11.8 ไม่มี Dockerfile / seed / admin seed
-
-- repo ไม่มี `Dockerfile` — image build อยู่ external pipeline
-- `packages/db/prisma/seed.ts` เป็น placeholder
-- ไม่มีคำสั่ง seed แอดมิน ต้อง bootstrap เองตาม §7.3
-
-### 11.9 `.env` ไม่ถูกโหลดอัตโนมัติ
+### 11.9 `.env` ไม่ถูกโหลดอัตโนมัติ (ยังเหลือ)
 
 NestJS ไม่มี `dotenv`/`ConfigModule` การรัน `pnpm dev` เฉย ๆ อาจทำให้ `DATABASE_URL`, `JWT_SECRET` ไม่ถูกอ่าน
+แนวทาง: `set -a; source .env; set +a` หรือ `node --env-file=.env` / เพิ่ม ConfigModule (ต้องพิจารณา dependency)
 
-แก้โดย:
-
-```bash
-set -a; source .env; set +a
-pnpm dev
-```
-
-หรือเพิ่ม `dotenv`/`ConfigModule` ใน backend (เป็นการเพิ่ม dependency ต้องพิจารณานโยบาย zero-new-deps)
-
-### 11.10 Redis ต้องเป็น cluster
+### 11.10 Redis ต้องเป็น cluster (ยังเหลือ — ops constraint)
 
 `RedisClusterService` ใช้ `new Redis.Cluster(...)` เสมอ:
 
@@ -1545,35 +1449,31 @@ pnpm dev
 - ต้องมี cluster slot ครบ 16,384 slots
 - `REDIS_URL` ถูกบังคับโดย `AppConfigSchema` แต่โค้ดจริงใช้ `REDIS_CLUSTER_NODES`
 
-### 11.11 Frontend/backend origin และ cookie
+### 11.11 Frontend/backend origin และ cookie (ยังเหลือ — design constraint)
 
-Cookie เป็น `__Host-` ซึ่ง:
-
-- ต้อง `Secure`
-- ต้อง `Path=/`
-- ห้ามมี `Domain`
-
+Cookie เป็น `__Host-` ซึ่งต้อง `Secure`, `Path=/`, ห้ามมี `Domain`
 ดังนั้น production ต้องให้ frontend/backend อยู่ origin เดียวกัน (reverse proxy) หรือใช้ Bearer token แทน cookie
+CORS ฝั่ง backend ถูกจำกัดเฉพาะ origin ที่อนุญาตแล้ว (ไม่ reflect arbitrary origin)
 
-### 11.12 E2E และ load test
+### 11.12 E2E และ load test (มีโค้ดแล้ว ยังไม่วัดจริง)
 
-- `e2e/` มี Playwright spec แต่ `@playwright/test` ไม่ได้อยู่ใน package.json และ CI ไม่ได้รัน E2E
+- `e2e/` มี Playwright spec (`checkout-flow`, `low-network-throttling`) แต่ `@playwright/test` ไม่ได้อยู่ใน package.json และ CI ไม่ได้รัน E2E
 - `test/k6/` มีสคริปต์ แต่ตัวเลข 50,000 VUs, p95, p99, 30MB, 0 บาท egress เป็น **budget/gate** ยังไม่ได้วัดกับ production จริง
 
-### 11.13 `.env.example` ไม่ตรงกับ compose ในบางค่า
+### 11.13 `.env.example` (ปรับปรุงแล้ว)
 
-- `DATABASE_URL` ใช้รหัส `ebook` แต่ `POSTGRES_PASSWORD` เป็น `changeme-8chars-min`
-- `REDIS_CLUSTER_NODES=localhost:6379` ไม่ใช่ IP ของ cluster ใน compose
-- `NEXT_PUBLIC_API_URL` ถูกประกาศแต่โค้ดไม่ได้ใช้ (โค้ดใช้ `BACKEND_URL` / `NEXT_PUBLIC_BACKEND_URL`)
+- `docker compose config` ผ่านเมื่อ hydrate จาก `.env.example` (Phase 133 ตรวจแล้ว)
+- **ยังเหลือ:** `DATABASE_URL` ใช้รหัส `ebook` แต่ default `POSTGRES_PASSWORD` เป็น `changeme-8chars-min`; `REDIS_CLUSTER_NODES=localhost:6379` ไม่ใช่ IP ของ cluster ใน compose (container ถูก override ผ่าน compose env)
+- `NEXT_PUBLIC_API_URL` ถูกใช้งานจริงแล้ว (BFF, auth-cookies, LINE webhook)
 
 ### 11.14 Checklist ก่อน go-live
 
-- [ ] แก้ DI errors ทั้งหมดจน backend boot ได้
-- [ ] แก้ route prefix duplication และอัปเดต BFF/probes
-- [ ] สร้างหน้า `/login` หรือปรับ public bypass
-- [ ] สร้าง BFF `/api/graphql`
-- [ ] เพิ่ม role guard ให้ super-admin API
-- [ ] เปลี่ยน backend Worker เป็น adapter จริง หรือย้าย API ไป container
+- [x] DI module wiring (ยังต้องรัน `app.init()` กับ infra จริงอีกครั้ง)
+- [x] route prefix (global prefix แหล่งเดียว)
+- [x] หน้า `/login`
+- [x] BFF `/api/graphql`
+- [x] role guard ให้ super-admin API
+- [x] backend Worker = edge proxy (ADR-132)
 - [ ] ตั้ง secrets ทั้งหมดใน secret manager (ไม่ใช่ `.env` ใน repo)
 - [ ] ทดสอบ LINE Login/LIFF บน HTTPS จริง
 - [ ] ทดสอบ EasySlip sandbox + slip flow
@@ -1583,6 +1483,7 @@ Cookie เป็น `__Host-` ซึ่ง:
 - [ ] รัน k6 smoke และ full profile
 - [ ] ตรวจ audit chain และ alert
 - [ ] เตรียม incident runbook และทีม on-call
+- [ ] implement `packages/db/prisma/seed.ts`
 
 ---
 
