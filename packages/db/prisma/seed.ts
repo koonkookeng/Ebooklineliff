@@ -14,6 +14,8 @@
  *   scripts/test-phase134-contracts.ts and run without a database.
  * - Zero new deps (@prisma/client only).
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 
 // ---------------------------------------------------------------------------
@@ -28,89 +30,106 @@ export const SEED_TENANT = {
   isActive: true,
 } as const;
 
-export const SEED_CATEGORIES = [
-  { slug: 'books', name: 'หนังสือ', description: 'หนังสือเล่มจริงและสิ่งพิมพ์' },
-  { slug: 'ebooks', name: 'อีบุ๊ก', description: 'หนังสืออิเล็กทรอนิกส์ (E-Book)' },
-  { slug: 'courses', name: 'คอร์สเรียน', description: 'คอร์สเรียนออนไลน์และวิดีโอบทเรียน' },
-  { slug: 'live-classes', name: 'ไลฟ์คลาส', description: 'คลาสเรียนสดแบบอินเทอร์แอกทีฟ' },
+export interface SeedCategory {
+  slug: string;
+  name: string;
+  description: string;
+}
+export interface SeedBadge {
+  code: string;
+  name: string;
+  description: string;
+  iconUrl: string;
+  category: string;
+  criteriaType: string;
+  criteriaThreshold: number;
+  pointsReward: number;
+}
+export interface SeedRewardItem {
+  id: string;
+  title: string;
+  description: string;
+  imageUrl: string;
+  rewardType: string;
+  pointsRequired: number;
+  stockQty: number;
+  discountAmount: string | null;
+}
+export interface SeedContent {
+  categories: SeedCategory[];
+  badges: SeedBadge[];
+  rewardItems: SeedRewardItem[];
+}
+
+/** Mirrors the Prisma enums; the loader rejects anything else. */
+export const BADGE_CATEGORIES = [
+  'READING_MILESTONE',
+  'LEARNING_STREAK',
+  'PURCHASE_COMMUNITY',
+  'SOCIAL_AFFILIATE',
+  'SPECIAL_EVENT',
+] as const;
+export const REWARD_TYPES = [
+  'EBOOK_UNLOCK',
+  'COURSE_UNLOCK',
+  'DISCOUNT_COUPON',
+  'PHYSICAL_ITEM',
+  'STREAK_FREEZE_ITEM',
 ] as const;
 
-export const SEED_BADGES = [
-  {
-    code: 'FIRST_READ',
-    name: 'นักอ่านหน้าแรก',
-    description: 'เปิดอ่านหนังสือเล่มแรกสำเร็จ',
-    iconUrl: '/badges/first-read.svg',
-    category: 'READING_MILESTONE',
-    criteriaType: 'PAGES_READ',
-    criteriaThreshold: 1,
-    pointsReward: 50,
-  },
-  {
-    code: 'STREAK_7',
-    name: 'อ่านต่อเนื่อง 7 วัน',
-    description: 'เช็กอินต่อเนื่อง 7 วัน',
-    iconUrl: '/badges/streak-7.svg',
-    category: 'LEARNING_STREAK',
-    criteriaType: 'STREAK_DAYS',
-    criteriaThreshold: 7,
-    pointsReward: 100,
-  },
-  {
-    code: 'STREAK_30',
-    name: 'อ่านต่อเนื่อง 30 วัน',
-    description: 'เช็กอินต่อเนื่อง 30 วัน',
-    iconUrl: '/badges/streak-30.svg',
-    category: 'LEARNING_STREAK',
-    criteriaType: 'STREAK_DAYS',
-    criteriaThreshold: 30,
-    pointsReward: 300,
-  },
-  {
-    code: 'COURSE_COMPLETE',
-    name: 'เรียนจบคอร์สแรก',
-    description: 'เรียนจบคอร์สเรียนครบหลักสูตร',
-    iconUrl: '/badges/course-complete.svg',
-    category: 'READING_MILESTONE',
-    criteriaType: 'COURSES_COMPLETED',
-    criteriaThreshold: 1,
-    pointsReward: 200,
-  },
-] as const;
+const SEED_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-/** Demo catalog (business data): fixed UUIDs keep reruns idempotent. */
-export const SEED_REWARD_ITEMS = [
-  {
-    id: '00000000-0000-4000-8000-000000000001',
-    title: 'ส่วนลด 50 บาท',
-    description: 'คูปองส่วนลด 50 บาทสำหรับคำสั่งซื้อครั้งถัดไป',
-    imageUrl: '/rewards/discount-50.svg',
-    rewardType: 'DISCOUNT_COUPON',
-    pointsRequired: 500,
-    stockQty: 100,
-    discountAmount: '50.00',
-  },
-  {
-    id: '00000000-0000-4000-8000-000000000002',
-    title: 'ปลดล็อกอีบุ๊ก 1 เล่ม',
-    description: 'แลกสิทธิ์อ่านอีบุ๊กที่ร่วมรายการ 1 เล่ม',
-    imageUrl: '/rewards/ebook-unlock.svg',
-    rewardType: 'EBOOK_UNLOCK',
-    pointsRequired: 1500,
-    stockQty: 20,
-    discountAmount: null,
-  },
-  {
-    id: '00000000-0000-4000-8000-000000000003',
-    title: 'Streak Freeze 1 ครั้ง',
-    description: 'ปกป้องสตรีคการอ่าน 1 วันเมื่อพลาดเช็กอิน',
-    imageUrl: '/rewards/streak-freeze.svg',
-    rewardType: 'STREAK_FREEZE_ITEM',
-    pointsRequired: 300,
-    stockQty: 50,
-    discountAmount: null,
-  },
-] as const;
+/**
+ * Parse + validate the production content file. Fail-fast: a malformed file
+ * must never seed half-valid reference data.
+ */
+export function parseSeedContent(raw: string): SeedContent {
+  const parsed = JSON.parse(raw) as Partial<SeedContent>;
+  const categories = parsed.categories ?? [];
+  const badges = parsed.badges ?? [];
+  const rewardItems = parsed.rewardItems ?? [];
+  if (!Array.isArray(categories) || !Array.isArray(badges) || !Array.isArray(rewardItems)) {
+    throw new Error('seed content: categories/badges/rewardItems must be arrays');
+  }
+  if (categories.length === 0 || badges.length === 0 || rewardItems.length === 0) {
+    throw new Error('seed content: categories/badges/rewardItems must not be empty');
+  }
+  const unique = (values: string[], label: string): void => {
+    if (new Set(values).size !== values.length) throw new Error(`seed content: duplicate ${label}`);
+  };
+  unique(categories.map((c) => c.slug), 'category slug');
+  unique(badges.map((b) => b.code), 'badge code');
+  unique(rewardItems.map((r) => r.id), 'reward id');
+  for (const badge of badges) {
+    if (!(BADGE_CATEGORIES as readonly string[]).includes(badge.category)) {
+      throw new Error(`seed content: unknown badge category ${badge.category}`);
+    }
+    if (!badge.iconUrl.startsWith('/')) throw new Error(`seed content: badge icon must be a public path (${badge.iconUrl})`);
+    if (!(badge.criteriaThreshold > 0) || !(badge.pointsReward > 0)) {
+      throw new Error(`seed content: badge ${badge.code} needs positive threshold/points`);
+    }
+  }
+  for (const item of rewardItems) {
+    if (!SEED_UUID_RE.test(item.id)) throw new Error(`seed content: reward id must be a UUIDv4 (${item.id})`);
+    if (!(REWARD_TYPES as readonly string[]).includes(item.rewardType)) {
+      throw new Error(`seed content: unknown reward type ${item.rewardType}`);
+    }
+    if (!(item.pointsRequired > 0)) throw new Error(`seed content: reward ${item.id} needs positive points`);
+    if (!item.imageUrl.startsWith('/')) throw new Error('seed content: reward image must be a public path');
+  }
+  return { categories, badges, rewardItems };
+}
+
+/** Production content lives in seed-data/content.json (reviewable, no code). */
+export const SEED_CONTENT_PATH = join(__dirname, 'seed-data', 'content.json');
+export function loadSeedContent(path = SEED_CONTENT_PATH): SeedContent {
+  return parseSeedContent(readFileSync(path, 'utf8'));
+}
+
+export const SEED_CONTENT = loadSeedContent();
+export const SEED_CATEGORIES = SEED_CONTENT.categories;
+export const SEED_BADGES = SEED_CONTENT.badges;
+export const SEED_REWARD_ITEMS = SEED_CONTENT.rewardItems;
 
 // ---------------------------------------------------------------------------
 // Options + guards

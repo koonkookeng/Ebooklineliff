@@ -1,0 +1,82 @@
+{
+  "categories": [
+    { "slug": "books", "name": "หนังสือ", "description": "หนังสือเล่มจริงและสิ่งพิมพ์" },
+    { "slug": "ebooks", "name": "อีบุ๊ก", "description": "หนังสืออิเล็กทรอนิกส์ (E-Book)" },
+    { "slug": "courses", "name": "คอร์สเรียน", "description": "คอร์สเรียนออนไลน์และวิดีโอบทเรียน" },
+    { "slug": "live-classes", "name": "ไลฟ์คลาส", "description": "คลาสเรียนสดแบบอินเทอร์แอกทีฟ" }
+  ],
+  "badges": [
+    {
+      "code": "FIRST_READ",
+      "name": "นักอ่านหน้าแรก",
+      "description": "เปิดอ่านหนังสือเล่มแรกสำเร็จ",
+      "iconUrl": "/badges/first-read.svg",
+      "category": "READING_MILESTONE",
+      "criteriaType": "PAGES_READ",
+      "criteriaThreshold": 1,
+      "pointsReward": 50
+    },
+    {
+      "code": "STREAK_7",
+      "name": "อ่านต่อเนื่อง 7 วัน",
+      "description": "เช็กอินต่อเนื่อง 7 วัน",
+      "iconUrl": "/badges/streak-7.svg",
+      "category": "LEARNING_STREAK",
+      "criteriaType": "STREAK_DAYS",
+      "criteriaThreshold": 7,
+      "pointsReward": 100
+    },
+    {
+      "code": "STREAK_30",
+      "name": "อ่านต่อเนื่อง 30 วัน",
+      "description": "เช็กอินต่อเนื่อง 30 วัน",
+      "iconUrl": "/badges/streak-30.svg",
+      "category": "LEARNING_STREAK",
+      "criteriaType": "STREAK_DAYS",
+      "criteriaThreshold": 30,
+      "pointsReward": 300
+    },
+    {
+      "code": "COURSE_COMPLETE",
+      "name": "เรียนจบคอร์สแรก",
+      "description": "เรียนจบคอร์สเรียนครบหลักสูตร",
+      "iconUrl": "/badges/course-complete.svg",
+      "category": "READING_MILESTONE",
+      "criteriaType": "COURSES_COMPLETED",
+      "criteriaThreshold": 1,
+      "pointsReward": 200
+    }
+  ],
+  "rewardItems": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "title": "ส่วนลด 50 บาท",
+      "description": "คูปองส่วนลด 50 บาทสำหรับคำสั่งซื้อครั้งถัดไป",
+      "imageUrl": "/rewards/discount-50.svg",
+      "rewardType": "DISCOUNT_COUPON",
+      "pointsRequired": 500,
+      "stockQty": 100,
+      "discountAmount": "50.00"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "title": "ปลดล็อกอีบุ๊ก 1 เล่ม",
+      "description": "แลกสิทธิ์อ่านอีบุ๊กที่ร่วมรายการ 1 เล่ม",
+      "imageUrl": "/rewards/ebook-unlock.svg",
+      "rewardType": "EBOOK_UNLOCK",
+      "pointsRequired": 1500,
+      "stockQty": 20,
+      "discountAmount": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "title": "Streak Freeze 1 ครั้ง",
+      "description": "ปกป้องสตรีคการอ่าน 1 วันเมื่อพลาดเช็กอิน",
+      "imageUrl": "/rewards/streak-freeze.svg",
+      "rewardType": "STREAK_FREEZE_ITEM",
+      "pointsRequired": 300,
+      "stockQty": 50,
+      "discountAmount": null
+    }
+  ]
+}
