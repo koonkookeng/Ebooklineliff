@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { HealthController } from './health.controller';
+import { ApiRootController } from './api-root.controller';
 import { HealthService } from './health.service';
 // Phase 130 additive lane: readiness + go-live audit (001 lane untouched).
 import { GoLiveController } from './go-live.controller';
@@ -8,7 +9,7 @@ import { PrismaService } from '../../infra/database/prisma.service';
 import { RedisClusterService } from '../../infra/redis/redis-cluster.service';
 
 @Module({
-  controllers: [HealthController, GoLiveController],
+  controllers: [HealthController, ApiRootController, GoLiveController],
   providers: [
     HealthService,
     {

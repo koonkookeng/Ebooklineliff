@@ -2,6 +2,8 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { TenantProvider } from '@/components/providers/tenant-provider';
+// Phase 140 (WLF): capability context shared by the LIFF and Web shells.
+import { PlatformProvider } from '../platform/presentation/platform-provider';
 // Phase 062: single PWA offline host (SW registration + offline banner).
 import { PwaOfflineHost } from '@/components/pwa/PwaOfflineHost';
 
@@ -19,8 +21,10 @@ export default function RootLayout({
     <html lang="th" suppressHydrationWarning>
       <body className="antialiased min-h-screen bg-background text-foreground">
         <TenantProvider>
-          <PwaOfflineHost />
-          {children}
+          <PlatformProvider>
+            <PwaOfflineHost />
+            {children}
+          </PlatformProvider>
         </TenantProvider>
       </body>
     </html>

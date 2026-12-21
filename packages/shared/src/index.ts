@@ -1084,6 +1084,14 @@ export type {
   ViewportConfigPayload,
 } from './schemas/viewport-contract';
 export {
+  PlatformKindEnum,
+  CapabilityFlagsSchema,
+  PlatformContextSchema,
+  FRONTEND_INITIAL_JS_BUDGET_KB,
+  platformKindForEnvironment,
+} from './schemas/frontend-platform.schema';
+export type { PlatformKind, CapabilityFlags, PlatformContext } from './schemas/frontend-platform.schema';
+export {
   ThumbnailCueSchema,
   VideoSpriteManifestSchema,
   VideoScrubbingPayloadSchema,

@@ -4,8 +4,8 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { StorefrontHome, type StorefrontUiState } from '../../components/storefront/StorefrontHome';
-import { fetchStorefrontFeed, type StorefrontFeed } from '../../lib/storefront';
+import { StorefrontHome, type StorefrontUiState } from '../../../components/storefront/StorefrontHome';
+import { fetchStorefrontFeed, type StorefrontFeed } from '../../../lib/storefront';
 
 const EMPTY_FEED: StorefrontFeed = {
   banners: [],

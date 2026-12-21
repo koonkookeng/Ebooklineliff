@@ -17,7 +17,7 @@ const required = [
   'apps/frontend/components/storefront/StorefrontHome.tsx',
   'apps/frontend/components/pdp/ProductDetailPage.tsx',
   'apps/frontend/components/pdp/PreviewModal.tsx',
-  'apps/frontend/app/(liff)/page.tsx',
+  'apps/frontend/app/(liff)/storefront/page.tsx',
   'apps/frontend/app/(liff)/pdp/[slug]/page.tsx',
   'apps/frontend/app/api/storefront/feed/route.ts',
   'apps/frontend/app/api/storefront/pdp/[slug]/route.ts',

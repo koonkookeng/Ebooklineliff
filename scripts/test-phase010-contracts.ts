@@ -208,7 +208,7 @@ async function main(): Promise<void> {
   }
 
   // IN_SCOPE LIFF routes must exist and use the shared 5-state components.
-  const liffHome = fs.readFileSync('apps/frontend/app/(liff)/page.tsx', 'utf8');
+  const liffHome = fs.readFileSync('apps/frontend/app/(liff)/storefront/page.tsx', 'utf8');
   const liffPdp = fs.readFileSync('apps/frontend/app/(liff)/pdp/[slug]/page.tsx', 'utf8');
   assert.ok(liffHome.includes('StorefrontHome') && liffHome.includes("'LIFF_INIT'"));
   assert.ok(liffPdp.includes('ProductDetailPage') && liffPdp.includes("'LIFF_INIT'"));

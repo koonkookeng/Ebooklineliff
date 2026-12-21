@@ -10,6 +10,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Liff } from '@line/liff';
+import { detectIsLiff } from '../platform/infrastructure/platform-detector';
 
 export type LiffEnvironment = 'LINE_IN_APP' | 'LINE_MINI_APP_SUBWINDOW' | 'EXTERNAL_BROWSER' | 'DESKTOP_MOCK';
 
@@ -72,6 +73,13 @@ export function useLiff({ liffId, tenantId, autoAuth = true }: UseLiffOptions): 
     const boot = async () => {
       setError(null);
       setIsReady(false);
+      // Phase 140 (WLF): outside LINE there is nothing to init. Skip the SDK
+      // import entirely (web shell) instead of retrying a doomed liff.init().
+      if (!detectIsLiff()) {
+        setEnvironment('EXTERNAL_BROWSER');
+        setIsReady(true);
+        return;
+      }
       let lastErr: unknown = null;
 
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
