@@ -1462,14 +1462,16 @@ CORS ฝั่ง backend ถูกจำกัดเฉพาะ origin ที�
 - `e2e/` มี Playwright spec (`checkout-flow`, `low-network-throttling`) แต่ `@playwright/test` ไม่ได้อยู่ใน package.json และ CI ไม่ได้รัน E2E
 - `test/k6/` มีสคริปต์ แต่ตัวเลข 50,000 VUs, p95, p99, 30MB, 0 บาท egress เป็น **budget/gate** ยังไม่ได้วัดกับ production จริง
 
-### 11.13 `.env.example` (ปรับปรุงแล้ว)
+### 11.13 `.env.example` — แก้แล้ว
 
 - `docker compose config` ผ่านเมื่อ hydrate จาก `.env.example` (Phase 133 ตรวจแล้ว)
-- **ยังเหลือ:** `DATABASE_URL` ใช้รหัส `ebook` แต่ default `POSTGRES_PASSWORD` เป็น `changeme-8chars-min`; `REDIS_CLUSTER_NODES=localhost:6379` ไม่ใช่ IP ของ cluster ใน compose (container ถูก override ผ่าน compose env)
+- `DATABASE_URL` ใช้รหัสเดียวกับ default `POSTGRES_PASSWORD` แล้ว (Phase 137)
+- `REDIS_CLUSTER_NODES=localhost:6379` เป็นค่าสำหรับ dev/standalone; container ถูก override ด้วย cluster IPs ผ่าน compose env (มี comment กำกับในไฟล์)
 - `NEXT_PUBLIC_API_URL` ถูกใช้งานจริงแล้ว (BFF, auth-cookies, LINE webhook)
 
 ### 11.14 Checklist ก่อน go-live
 
+- [x] CI quality gate: ทุก push/PR รัน `pnpm verify:all` (`.github/workflows/quality-gate.yml`, Phase 137)
 - [x] DI module wiring (ยังต้องรัน `app.init()` กับ infra จริงอีกครั้ง)
 - [x] route prefix (global prefix แหล่งเดียว)
 - [x] หน้า `/login`
