@@ -28,6 +28,22 @@ export function evaluateRateLimit(
   return { allowed: false, retryAfterSec: rule.blockDurationSeconds };
 }
 
+/**
+ * Health surfaces must never be throttled: kubelet probes (startup every 2s,
+ * readiness 10s, liveness 20s) share the node IP counter and would otherwise
+ * be 429'd into a crash-loop / traffic cutoff. They are unauthenticated,
+ * read-only and cheap.
+ */
+const RATE_LIMIT_EXEMPT_PREFIXES = ['/healthz', '/health'] as const;
+
+export function isRateLimitExemptPath(pathname: string | undefined | null): boolean {
+  if (!pathname) return false;
+  const path = (pathname.split('?')[0] || '').replace(/^\/api\/v\d+/, '');
+  return RATE_LIMIT_EXEMPT_PREFIXES.some(
+    (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+  );
+}
+
 @Injectable()
 export class RateLimiterGuard implements CanActivate {
   constructor(
@@ -48,6 +64,8 @@ export class RateLimiterGuard implements CanActivate {
     };
     const clientIp =
       req.headers?.['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || 'unknown';
+    // Health probes bypass both the block-list and the counter (see helper).
+    if (isRateLimitExemptPath(req.route?.path ?? req.url)) return true;
     try {
       const blocked = await this.redis.get(attackerBlockKey(clientIp));
       if (blocked) {
