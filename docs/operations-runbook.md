@@ -110,6 +110,13 @@ Backups: `apps/backend/src/infra/scripts/backup-r2-vault.sh` archives WAL every
 
 Drill quarterly on staging; record RTO/RPO actuals.
 
+Automated drill (real Docker infra): `scripts/ops/db-restore-drill.sh` dumps the
+source database, restores into a throwaway pgvector container and compares an
+exact per-table row fingerprint. Latest evidence:
+`docs/dr-drill-2026-12-22.md` — measured RTO **109 s** (target 300 s),
+275/275 tables and identical row counts. WAL replay/PITR and standby promotion
+are still unmeasured (need the real R2 vault and a standby pair).
+
 ### 5.5 Redis degraded
 
 - Webhook/session/entitlement checks fail-open where designed, but the app
@@ -192,6 +199,8 @@ Drill quarterly on staging; record RTO/RPO actuals.
 ## 10. Drills & verification
 
 - Quarterly: PITR restore drill on staging (record RTO/RPO).
+- Database restore drill (real Docker infra): `scripts/ops/db-restore-drill.sh`
+  → latest evidence `docs/dr-drill-2026-12-22.md` (RTO 109 s, fingerprint match).
 - Semi-annual: DB failover drill (`dr-failover.sh` against a scratch standby).
 - Every release: `pnpm verify:all` (CI quality gate) must be green.
 - Static checks on the DR scripts are pinned by
