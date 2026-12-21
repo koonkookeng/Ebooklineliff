@@ -41,7 +41,7 @@ function sectionPipeline(): void {
   assert.ok(yml.includes('pnpm db:generate'));
   assert.ok(yml.includes('pnpm verify:all'));
   const runLines = yml.split('\n').filter((l) => l.trim().startsWith('- run:') || l.trim().startsWith('run:'));
-  assert.equal(runLines.length, 3, 'exactly install + generate + verify:all');
+  assert.equal(runLines.length, 4, 'exactly install + generate + verify:all + e2e spec listing');
   assert.ok(!yml.includes('secrets.'), 'quality gate must not consume secrets');
   for (const forbidden of ['wrangler', 'pages deploy', 'docker push', 'kubectl', 'terraform apply']) {
     assert.ok(!yml.includes(forbidden), `quality gate must not deploy (${forbidden})`);
@@ -55,12 +55,12 @@ function sectionYamlHygiene(): void {
   const yml = read(WORKFLOW);
   assert.ok(!yml.includes('\t'), 'YAML must not contain tabs');
   const stepLines = yml.split('\n').filter((l) => /^\s+- (uses|run):/.test(l));
-  assert.equal(stepLines.length, 6, 'checkout + pnpm + node + 3 run steps');
+  assert.equal(stepLines.length, 7, 'checkout + pnpm + node + 4 run steps');
   assert.deepEqual(
     stepLines.map((l) => l.trim().split(':')[0]),
-    ['- uses', '- uses', '- uses', '- run', '- run', '- run'],
+    ['- uses', '- uses', '- uses', '- run', '- run', '- run', '- run'],
   );
-  ok('YAML: no tabs, 6 well-formed steps (3 actions + 3 commands)');
+  ok('YAML: no tabs, 7 well-formed steps (3 actions + 4 commands)');
 }
 
 // ---------- 4. .env.example coherence ----------

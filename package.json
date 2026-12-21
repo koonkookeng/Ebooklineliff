@@ -13,6 +13,8 @@
     "db:seed": "tsx packages/db/prisma/seed.ts",
     "seed:demo": "tsx scripts/seed-demo-catalog.ts",
     "verify:all": "tsx scripts/verify-all.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:list": "playwright test --list",
     "scaffold": "node scripts/scaffold-from-inventory.mjs",
     "scaffold:full-schema": "node scripts/scaffold-from-inventory.mjs --full-schema",
     "bootstrap:admin": "tsx scripts/bootstrap-admin.ts",
@@ -21,6 +23,7 @@
     "check:bundle": "tsx scripts/check-bundle-size.ts"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@prisma/client": "^5.22.0",
     "@types/node": "^20.0.0",
     "prettier": "^3.2.5",

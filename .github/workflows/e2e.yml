@@ -1,0 +1,85 @@
+name: E2E (Playwright)
+
+# Phase 149: the full browser suite needs a seeded database, a running
+# frontend+backend and the EasySlip sandbox key, so it runs on demand (or on a
+# PR labelled `e2e`) instead of on every push. Spec compilation is still
+# enforced on every push by `pnpm test:e2e:list` in the Quality Gate workflow.
+on:
+  workflow_dispatch: {}
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'e2e'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: ebook
+          POSTGRES_PASSWORD: ebook
+          POSTGRES_DB: ebook_liff
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ebook -d ebook_liff"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ebook:ebook@localhost:5432/ebook_liff?schema=public
+      REDIS_URL: redis://localhost:6379
+      REDIS_CLUSTER_NODES: localhost:6379
+      REDIS_MODE: standalone
+      JWT_SECRET: ci-e2e-jwt-secret-at-least-32-characters
+      FRONTEND_URL: http://localhost:3000
+      BACKEND_URL: http://localhost:4000
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      E2E_BASE_URL: http://localhost:3000
+      # Required repository secrets/vars (guarded below, never echoed).
+      E2E_USER_JWT: ${{ secrets.E2E_USER_JWT }}
+      E2E_ORDER_ID: ${{ secrets.E2E_ORDER_ID }}
+      TEST_PRODUCT_SLUG: ${{ vars.TEST_PRODUCT_SLUG }}
+      EASYSLIP_API_KEY: ${{ secrets.EASYSLIP_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.0.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - name: Check E2E prerequisites
+        run: |
+          test -n "$E2E_USER_JWT" || { echo "E2E_USER_JWT secret is required"; exit 1; }
+          test -n "$E2E_ORDER_ID" || { echo "E2E_ORDER_ID secret is required"; exit 1; }
+          test -n "$TEST_PRODUCT_SLUG" || { echo "TEST_PRODUCT_SLUG variable is required"; exit 1; }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - run: pnpm exec prisma db push --schema packages/db/prisma/schema.prisma --skip-generate
+      - run: pnpm db:seed -- --demo
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e --project=chromium
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
