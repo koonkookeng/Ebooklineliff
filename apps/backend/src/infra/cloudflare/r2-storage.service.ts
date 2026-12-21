@@ -69,6 +69,12 @@ export class R2StorageService {
     return `https://${accountId}.r2.cloudflarestorage.com`;
   }
 
+  /** Presigned URLs must keep the endpoint scheme (https on R2, http on local S3 mocks). */
+  private presignHost(cfg: R2Config): { host: string; baseUrl: string } {
+    const url = new URL(this.endpointFor(cfg.accountId));
+    return { host: url.host, baseUrl: `${url.protocol}//${url.host}` };
+  }
+
   private signingKey(secret: string, dateStamp: string): Buffer {
     const kDate = hmacHex(`AWS4${secret}`, dateStamp);
     const kRegion = hmacHex(kDate, 'auto');
@@ -79,7 +85,7 @@ export class R2StorageService {
   /** SigV4 presigned GET URL (short-lived bearer, BDD Scenario 2: 60s HLS). */
   presignedGetUrl(objectKey: string, expiresInSeconds: number, contentType?: string): string {
     const cfg = this.config();
-    const host = new URL(this.endpointFor(cfg.accountId)).host;
+    const { host, baseUrl } = this.presignHost(cfg);
     const { amzDate, dateStamp } = amzDates();
     const credential = `${cfg.accessKeyId}/${dateStamp}/auto/s3/aws4_request`;
     const params: Array<[string, string]> = [
@@ -105,13 +111,13 @@ export class R2StorageService {
     const scope = `${dateStamp}/auto/s3/aws4_request`;
     const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonicalRequest)].join('\n');
     const signature = hmacHex(this.signingKey(cfg.secretAccessKey, dateStamp), stringToSign).toString('hex');
-    return `https://${host}/${cfg.bucket}/${objectKey}?${canonicalQuery}&X-Amz-Signature=${signature}`;
+    return `${baseUrl}/${cfg.bucket}/${objectKey}?${canonicalQuery}&X-Amz-Signature=${signature}`;
   }
 
   /** SigV4 presigned PUT URL (creator direct upload, §3.2 mutation). */
   presignedPutUrl(objectKey: string, contentType: string, expiresInSeconds: number): string {
     const cfg = this.config();
-    const host = new URL(this.endpointFor(cfg.accountId)).host;
+    const { host, baseUrl } = this.presignHost(cfg);
     const { amzDate, dateStamp } = amzDates();
     const credential = `${cfg.accessKeyId}/${dateStamp}/auto/s3/aws4_request`;
     const params: Array<[string, string]> = [
@@ -136,7 +142,7 @@ export class R2StorageService {
     const scope = `${dateStamp}/auto/s3/aws4_request`;
     const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonicalRequest)].join('\n');
     const signature = hmacHex(this.signingKey(cfg.secretAccessKey, dateStamp), stringToSign).toString('hex');
-    return `https://${host}/${cfg.bucket}/${objectKey}?${canonicalQuery}&X-Amz-Signature=${signature}`;
+    return `${baseUrl}/${cfg.bucket}/${objectKey}?${canonicalQuery}&X-Amz-Signature=${signature}`;
   }
 
   private authHeader(

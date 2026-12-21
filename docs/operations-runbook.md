@@ -133,6 +133,9 @@ are still unmeasured (need the real R2 vault and a standby pair).
   gatekeeper (`hls-auth-gatekeeper`) for `INVALID_OR_EXPIRED_HLS_TOKEN`.
 - Zero egress means cost is not the emergency; serving is. Fall back to the
   Redis edge chunk cache while R2 recovers.
+- Transport drill (real S3-compatible Docker server): `scripts/ops/r2-signed-url-drill.ts`
+  → latest evidence `docs/r2-signed-url-drill-2026-12-22.md` (signed PUT/GET +
+  presigned GET/PUT, 157 ms).
 
 ### 5.7 Payment & slip verification
 
@@ -205,6 +208,9 @@ are still unmeasured (need the real R2 vault and a standby pair).
   `scripts/ops/audit-chain-drill.ts` → latest evidence
   `docs/audit-chain-drill-2026-12-22.md` (append → verify → tamper → detected;
   two real hashing bugs found and fixed).
+- R2 signed-URL drill (S3-compatible Docker server):
+  `scripts/ops/r2-signed-url-drill.ts` → latest evidence
+  `docs/r2-signed-url-drill-2026-12-22.md` (scheme bug found and fixed).
 - Semi-annual: DB failover drill (`dr-failover.sh` against a scratch standby).
 - Every release: `pnpm verify:all` (CI quality gate) must be green.
 - Static checks on the DR scripts are pinned by
