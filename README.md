@@ -1528,6 +1528,7 @@ pnpm check:bundle
 pnpm verify:all                # prisma validate + tsc x2 + bundle + ทุก contract suite
 pnpm test:e2e:list             # ตรวจว่า e2e specs compile (ไม่โหลด browser)
 pnpm test:e2e                 # รัน Playwright (ต้องมี browser + seeded env)
+# legacy phase verifiers (archival): scripts/legacy/ — ดู scripts/legacy/README.md
 npx tsx scripts/test-phase130-contracts.ts
 
 # production tag

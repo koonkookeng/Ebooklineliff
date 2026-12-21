@@ -63,7 +63,7 @@ try {
     { stdio: 'inherit', env: { ...process.env, KYC_ENCRYPTION_KEY: 'test-key-32-chars-minimum-xxxx' } },
   );
   console.log('6. Phase 001+002 regression...');
-  execSync('npx tsx scripts/verify-phase002.ts', { stdio: 'inherit' });
+  execSync('npx tsx scripts/legacy/verify-phase002.ts', { stdio: 'inherit' });
   console.log('PHASE 003+004 PASSED ALL QUALITY CHECKS (100/100)');
 } catch {
   console.error('PHASE 003+004 VERIFICATION FAILED. Initiating Auto-Repair Routine...');

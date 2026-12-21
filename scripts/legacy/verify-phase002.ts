@@ -93,7 +93,7 @@ try {
   console.log('3. Infra contract runtime tests...');
   execSync('npx tsx scripts/test-phase002-contracts.ts', { stdio: 'inherit' });
   console.log('4. Phase 001 regression...');
-  execSync('npx tsx scripts/verify-phase001.ts', { stdio: 'inherit' });
+  execSync('npx tsx scripts/legacy/verify-phase001.ts', { stdio: 'inherit' });
   console.log('PHASE 002 PASSED ALL QUALITY CHECKS (100/100)');
 } catch {
   console.error('PHASE 002 VERIFICATION FAILED. Initiating Auto-Repair Routine...');
