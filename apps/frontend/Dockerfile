@@ -33,7 +33,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 RUN apk add --no-cache libc6-compat
 
-# outputFileTracingRoot is the monorepo root, so .next/standalone mirrors the
+# Next auto-detects the pnpm workspace root, so .next/standalone mirrors the
 # repo layout: server.js is at standalone/apps/frontend/server.js. Runtime
 # static/public assets must sit next to it.
 COPY --from=builder /app/apps/frontend/.next/standalone ./

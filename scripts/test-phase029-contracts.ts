@@ -1,7 +1,7 @@
 // SSOT Phase 029 §10 — contract tests (Zod, domain, adapter, repo, services, wiring, UI)
 // Run: npx tsx scripts/test-phase029-contracts.ts (loop 3x before mark complete per skill.md)
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -302,8 +302,9 @@ async function main(): Promise<void> {
     assert.ok(next.includes(t), `next.config missing ${t}`);
   }
   assert.ok(!/require\(['"][^'"]*bundle-analyzer|from ['"][^'"]*bundle-analyzer|withBundleAnalyzer\(/.test(next), 'zero new deps: no bundle-analyzer import');
-  const mjs = readFileSync('apps/frontend/next.config.mjs', 'utf8');
-  assert.ok(mjs.includes('next.config.ts') && !mjs.includes('export default {') && !/splitChunks\s*[:=]/.test(mjs));
+  // Single Next config: a pointer-only next.config.mjs silently shadows
+  // next.config.ts (Next loads one file), which disabled `output: standalone`.
+  assert.ok(!existsSync('apps/frontend/next.config.mjs'), 'no shadowing next.config.mjs');
 
   const sw = readFileSync('apps/frontend/public/sw-prefetch.js', 'utf8');
   for (const t of ['zene-prefetch-v1', 'PREFETCH_URLS', 'skipWaiting', 'clients.claim', 'slice(0, 5)', 'https://cdn.omnichannel.com', 'https://videocdn.omnichannel.com']) {
