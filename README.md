@@ -1486,7 +1486,7 @@ CORS ฝั่ง backend ถูกจำกัดเฉพาะ origin ที�
 - [ ] ทดสอบ LINE Login/LIFF บน HTTPS จริง
 - [ ] ทดสอบ EasySlip sandbox + slip flow
 - [ ] ทดสอบ R2 signed URL + CORS
-- [ ] ทดสอบ admin ทุก role ตาม permission matrix
+- [ ] ทดสอบ admin ทุก role ตาม permission matrix (`docs/admin-role-matrix.md` — รอเจ้าของธุรกิจยืนยัน)
 - [ ] ทดสอบ backup/restore
 - [ ] รัน k6 smoke และ full profile
 - [ ] ตรวจ audit chain และ alert
