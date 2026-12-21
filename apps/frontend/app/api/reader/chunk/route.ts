@@ -1,7 +1,7 @@
 // SSOT Phase 039 Task 39.5 — Reader chunk proxy (public LIFF read, edge-first)
 // Canonical: apps/frontend/app/api/reader/chunk/route.ts
 // - Forwards tenantId/productId/page to the NestJS edge gateway
-//   (GET /api/reader/chunk); no auth round-trip so canvas renders <10ms.
+//   (GET /api/v1/reader/edge/chunk); no auth round-trip so canvas renders <10ms.
 // - ADR-040 compat: tenantId optional (backend Zod defaults to 'default'),
 //   keeping the Phase 000 CanvasReader path working.
 // - 404/503 pass through so the hook can enter ERROR + IndexedDB fallback.
@@ -20,7 +20,7 @@ export async function GET(req: Request) {
     const qs =
       `${tenantId ? `tenantId=${encodeURIComponent(tenantId)}&` : ''}` +
       `productId=${encodeURIComponent(productId)}&page=${encodeURIComponent(page)}`;
-    const res = await fetch(`${backend}/api/reader/chunk?${qs}`);
+    const res = await fetch(`${backend}/api/v1/reader/edge/chunk?${qs}`);
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });
   } catch {

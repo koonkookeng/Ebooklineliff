@@ -255,8 +255,8 @@ function sectionParity(): void {
     'apps/frontend/lib/certificate/certificate-verify-client.ts',
     'apps/frontend/hooks/useCertificateVerification.ts',
     'apps/frontend/components/certificate/CertificateVerifyView.tsx',
-    'apps/frontend/app/(public)/verify/cert/[certificateNo]/page.tsx',
-    'apps/frontend/app/(public)/verify/cert/[certificateNo]/verify-client.tsx',
+    'apps/frontend/app/(public)/verify/certificate/[certificateNo]/page.tsx',
+    'apps/frontend/app/(public)/verify/certificate/[certificateNo]/verify-client.tsx',
   ]) {
     assert.ok(readFileSync(p, 'utf8').length > 200, `frontend missing: ${p}`);
   }

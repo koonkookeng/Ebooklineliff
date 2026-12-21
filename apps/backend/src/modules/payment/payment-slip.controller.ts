@@ -48,8 +48,12 @@ export class PaymentSlipController {
     return this.receipts.getReceiptForOrder(orderId, actor(req));
   }
 
-  /** HMAC-gated PDF download → 302 zero-egress R2 object. */
-  @Get('download')
+  /**
+   * Authenticated variant of the receipt download. The public HMAC link
+   * (`/api/v1/receipts/download`) is owned by ReceiptsDownloadController, so
+   * this buyer-scoped route lives under `/download/me`.
+   */
+  @Get('download/me')
   async download(
     @Query('logId') logId: string,
     @Query('exp') exp: string,

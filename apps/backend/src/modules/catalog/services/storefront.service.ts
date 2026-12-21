@@ -105,9 +105,26 @@ export class StorefrontService {
     return `storefront:feed:${tenantId}`;
   }
 
+  /**
+   * Public storefront callers pass the tenant slug (`default`) while catalog
+   * rows store the tenant UUID. Accept either identifier; unknown values are
+   * passed through unchanged (legacy behaviour).
+   */
+  private async resolveTenantId(identifier: string): Promise<string> {
+    const tenantApi = (this.prisma as unknown as {
+      tenant?: { findUnique: (args: unknown) => Promise<{ id: string } | null> };
+    }).tenant;
+    if (!tenantApi) return identifier;
+    const byId = await tenantApi.findUnique({ where: { id: identifier } }).catch(() => null);
+    if (byId) return byId.id;
+    const bySlug = await tenantApi.findUnique({ where: { slug: identifier } }).catch(() => null);
+    return bySlug?.id ?? identifier;
+  }
+
   /** Tenant feed: banners + categories + featured/bestsellers/new releases (parallel, cached 5 min). */
   async getFeedByTenant(tenantId: string): Promise<StorefrontFeed> {
     if (!tenantId?.trim()) throw new BadRequestException('Missing tenant id');
+    tenantId = await this.resolveTenantId(tenantId);
     const cached = await this.redis.get(this.feedKey(tenantId)).catch(() => null);
     if (cached) return JSON.parse(cached) as StorefrontFeed;
 
@@ -210,7 +227,8 @@ export class StorefrontService {
   /** Full PDP by slug with format-specific details + seller card (cached per tenant+slug). */
   async getProductBySlug(slug: string, tenantId?: string): Promise<ProductDetail> {
     if (!slug?.trim()) throw new BadRequestException('Missing product slug');
-    const key = this.pdpKey(slug, tenantId);
+    const tenantKey = tenantId ? await this.resolveTenantId(tenantId) : undefined;
+    const key = this.pdpKey(slug, tenantKey);
     const cached = await this.redis.get(key).catch(() => null);
     if (cached) return JSON.parse(cached) as ProductDetail;
 
@@ -231,7 +249,7 @@ export class StorefrontService {
     if (!product || !product.isPublished || product.deletedAt) {
       throw new NotFoundException('Product not found or unavailable');
     }
-    if (tenantId && product.tenantId && product.tenantId !== tenantId) {
+    if (tenantKey && product.tenantId && product.tenantId !== tenantKey) {
       throw new NotFoundException('Product not found or unavailable');
     }
 

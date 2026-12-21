@@ -82,6 +82,9 @@ async function withR2Env<T>(fn: () => T | Promise<T>): Promise<T> {
 }
 
 async function main(): Promise<void> {
+  // An ambient root .env may carry an R2_ENDPOINT placeholder; this suite
+  // derives the endpoint from the account id it sets itself.
+  delete process.env.R2_ENDPOINT;
 // ---------- 2. SigV4 transport: presigned shapes + signed round-trip + 503 ----------
 {
   const svc = new R2StorageService();

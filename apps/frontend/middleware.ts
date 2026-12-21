@@ -149,9 +149,17 @@ export async function middleware(req: NextRequest) {
     return applyCsp(res, nonce, isDev, allowInsecure);
   }
 
+  // Static files served from `public/` (covers, banners, icons, fonts, service
+  // workers) carry no session. API responses are excluded so JSON/XML routes
+  // still go through auth.
+  const isPublicAsset =
+    !pathname.startsWith('/api/') &&
+    /\.(?:svg|png|jpe?g|webp|gif|ico|css|js|map|woff2?|ttf|otf)$/i.test(pathname);
+
   // Public routes bypass (branding only) — Phase 010: storefront home, PDP and
   // catalog discovery stay public (BDD: user opens LIFF storefront unauthenticated).
   if (
+    isPublicAsset ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api/public') ||
     // Phase 131: hybrid web identity BFF (start/callback/email/refresh/me).

@@ -1,14 +1,16 @@
 // SSOT Phase 039 Task 39.5 — Fastify edge chunk controller
 // Canonical: apps/backend/src/modules/reader/controllers/reader-chunk.controller.ts
 // (legacy src/backend/modules/reader/controllers/reader-chunk.controller.ts)
-// - Route marker: controller prefix `reader/chunk` + global `api/v1` →
-//   /api/v1/reader/chunk (legacy api/reader/chunk prefix retired, no double).
-// - GET /api/v1/reader/chunk?tenantId=&productId=&page= — public LIFF read path
-//   (canvas must render without an auth round-trip); Zod-gated boundary.
+// - Route marker: controller prefix `reader/edge/chunk` + global `api/v1` →
+//   /api/v1/reader/edge/chunk. The Phase 040 entitled route keeps
+//   /api/v1/reader/chunk (JWT-guarded) to avoid a duplicate Fastify route.
+// - GET /api/v1/reader/edge/chunk?tenantId=&productId=&page= — public LIFF read
+//   path (canvas must render without an auth round-trip); Zod-gated boundary.
 //   HIT → 200 payload; MISS → R2 warm → 200; total miss → 404 (client falls
 //   back to IndexedDB per the 5-state machine).
-// - DELETE /api/v1/reader/chunk?tenantId=&productId= — JWT-guarded author/admin
-//   publish path; instant cluster-wide invalidation (BDD-3, <100ms budget).
+// - DELETE /api/v1/reader/edge/chunk?tenantId=&productId= — JWT-guarded
+//   author/admin publish path; instant cluster-wide invalidation
+//   (BDD-3, <100ms budget).
 // - Zero new deps.
 import { BadRequestException, Controller, Delete, Get, NotFoundException, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
@@ -26,7 +28,7 @@ function parseChunkQuery(query: Record<string, unknown>, fallbackPage = Number.N
   return parsed.data;
 }
 
-@Controller('reader/chunk')
+@Controller('reader/edge/chunk')
 export class ReaderChunkController {
   constructor(
     private readonly edge: RedisEdgeService,

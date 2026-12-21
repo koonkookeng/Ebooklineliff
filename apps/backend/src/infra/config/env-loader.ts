@@ -8,9 +8,24 @@
 //   ENV_LOADER_FORCE=true overrides.
 // - Pure parser/apply helpers are exported for contract tests. Zero new deps.
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 
 export const DEFAULT_ENV_FILES = ['.env.local', '.env'] as const;
+
+/**
+ * Monorepo-friendly lookup: tasks run with cwd = workspace package
+ * (apps/backend), while the shared .env lives at the repo root. Walk up
+ * until a candidate file is found; fall back to the original directory.
+ */
+function findEnvDir(start: string, files: readonly string[]): string {
+  let dir = resolve(start);
+  for (;;) {
+    if (files.some((file) => existsSync(resolve(dir, file)))) return dir;
+    const parent = dirname(dir);
+    if (parent === dir) return resolve(start);
+    dir = parent;
+  }
+}
 
 /** Minimal dotenv grammar: comments, blank lines, `export KEY=`, quotes. */
 export function parseDotEnv(content: string): Record<string, string> {
@@ -75,8 +90,8 @@ export interface LoadEnvOptions {
 
 /** Read the candidate files (in precedence order) into the target env. */
 export function loadEnvFiles(options: LoadEnvOptions = {}): LoadEnvResult {
-  const baseDir = options.baseDir ?? process.cwd();
   const files = options.files ?? DEFAULT_ENV_FILES;
+  const baseDir = options.baseDir ?? findEnvDir(process.cwd(), files);
   const target = options.target ?? process.env;
   const nodeEnv = options.nodeEnv ?? target.NODE_ENV ?? 'development';
   const force = options.force ?? target.ENV_LOADER_FORCE === 'true';

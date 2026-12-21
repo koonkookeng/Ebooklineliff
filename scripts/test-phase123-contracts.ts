@@ -316,6 +316,8 @@ async function main(): Promise<void> {
     seen.push({ url: String(url), init });
     return { ok: true, status: 200 } as Response;
   }) as typeof fetch;
+  // Isolate from an ambient root .env R2_ENDPOINT placeholder.
+  delete process.env['R2_ENDPOINT'];
   const svc = new R2StorageService();
   const prev = { R2_ACCOUNT_ID: process.env['R2_ACCOUNT_ID'], R2_ACCESS_KEY_ID: process.env['R2_ACCESS_KEY_ID'], R2_SECRET_ACCESS_KEY: process.env['R2_SECRET_ACCESS_KEY'] };
   process.env['R2_ACCOUNT_ID'] = 'acct123';
@@ -351,6 +353,10 @@ async function main(): Promise<void> {
     (globalThis as Record<string, unknown>)['fetch'] = realFetch;
   }
   // unconfigured credentials fail explicit (Gate 4).
+  // Clear ambient .env credentials so the assertion is hermetic.
+  delete process.env['R2_ACCOUNT_ID'];
+  delete process.env['R2_ACCESS_KEY_ID'];
+  delete process.env['R2_SECRET_ACCESS_KEY'];
   await assert.rejects(svc.putBucketLifecycle('vault', '<x/>'), /not configured/);
   ok('8. Lifecycle PUT signing + error lanes');
 }

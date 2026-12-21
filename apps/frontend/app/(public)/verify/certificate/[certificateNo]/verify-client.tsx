@@ -1,5 +1,5 @@
 // SSOT Phase 105 Task 7 — Verify client island (5-state, retry, PDF busy)
-// Canonical: apps/frontend/app/(public)/verify/cert/[certificateNo]/verify-client.tsx
+// Canonical: apps/frontend/app/(public)/verify/certificate/[certificateNo]/verify-client.tsx
 'use client';
 
 import React from 'react';

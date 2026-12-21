@@ -293,7 +293,7 @@ async function main(): Promise<void> {
     }
     assert.ok(readFileSync('apps/backend/src/app.module.ts', 'utf8').includes('ChunkCacheModule'));
     const ctlSrc = readFileSync('apps/backend/src/modules/reader/controllers/reader-chunk.controller.ts', 'utf8');
-    for (const t of ['api/reader/chunk', '@Get()', '@Delete()', 'JwtAuthGuard', 'ChunkCacheKeyParamsSchema', 'ChunkWarmerService']) {
+    for (const t of ['api/v1/reader/edge/chunk', '@Get()', '@Delete()', 'JwtAuthGuard', 'ChunkCacheKeyParamsSchema', 'ChunkWarmerService']) {
       assert.ok(ctlSrc.includes(t), `controller missing ${t}`);
     }
     const aliasCtl = readFileSync('apps/backend/src/modules/reader/cache/controllers/reader-chunk.controller.ts', 'utf8');
@@ -309,7 +309,7 @@ async function main(): Promise<void> {
       assert.ok(hook.includes(t), `hook missing ${t}`);
     }
     const proxy = readFileSync('apps/frontend/app/api/reader/chunk/route.ts', 'utf8');
-    for (const t of ['/api/reader/chunk', 'tenantId', 'productId', 'BACKEND_URL']) {
+    for (const t of ['/api/v1/reader/edge/chunk', 'tenantId', 'productId', 'BACKEND_URL']) {
       assert.ok(proxy.includes(t), `proxy missing ${t}`);
     }
     assert.ok(!hook.includes('new Map()') || hook.includes('new Map<number, string>()'), 'hook keeps typed window map');

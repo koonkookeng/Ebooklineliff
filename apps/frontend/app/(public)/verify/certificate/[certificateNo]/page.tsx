@@ -1,5 +1,7 @@
 // SSOT Phase 105 Task 6 — Public certificate verify page (no auth, QR entry)
-// Canonical: apps/frontend/app/(public)/verify/cert/[certificateNo]/page.tsx
+// Canonical: apps/frontend/app/(public)/verify/certificate/[certificateNo]/page.tsx
+// URL /verify/certificate/:certificateNo is separate from the LIFF page at
+// /verify/cert/:id (which is what buildVerifyUrl/QR codes point to).
 // - Server fetch (no-store) for instant verified paint + metadata cards.
 // - Client VerifyClient handles retry/skeleton (5-state) without refetch flash.
 import React from 'react';
