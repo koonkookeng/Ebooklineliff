@@ -17,5 +17,6 @@
 
 ## Scripts & Docs
 - `scripts/scaffold-from-inventory.mjs` — reads filefolder.md + schema.md, creates tree
-- `scripts/verify-phase000.ts`, `scripts/check-bundle-size.ts`
+- `scripts/legacy/verify-phase000.ts` (archived Phase 150; run via `pnpm verify:phase000`), `scripts/check-bundle-size.ts`
+- `scripts/verify-all.ts` — single quality gate (`pnpm verify:all`)
 - `docs/phase-roadmap-130.md`

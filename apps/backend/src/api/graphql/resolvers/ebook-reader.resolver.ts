@@ -31,8 +31,14 @@ export class EbookReaderResolver {
     const entitlementKey = `user:entitlement:${userId}:${pid}`;
     const cached = await this.redis.getEntitlementFlag(entitlementKey);
     if (!cached) {
-      const entitlement = await this.prisma.entitlement.findUnique({
-        where: { userId_productId: { userId, productId: pid } },
+      // Expiry matters: a lapsed TIME_LIMITED_RENTAL / SUBSCRIPTION row still
+      // exists in the table, so a plain findUnique would keep unlocking content.
+      const entitlement = await this.prisma.entitlement.findFirst({
+        where: {
+          userId,
+          productId: pid,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        },
       });
       if (!entitlement) {
         throw new ForbiddenException('User does not hold entitlement for this product.');

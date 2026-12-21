@@ -6,6 +6,7 @@
 // (fractional-cent matching); the txn flips it PAID; failures feed the
 // PromptPay fraud guard (optional — keeps Phase-012 constructions compiling).
 import { Injectable, BadRequestException, ConflictException, NotFoundException, Optional } from '@nestjs/common';
+import { timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../../../infra/database/prisma.service';
 import { RedisClusterService } from '../../../infra/redis/redis-cluster.service';
 // Phase 014: Redis transRef anti-replay (SLIP_ALREADY_USED, 30-day lock,
@@ -108,7 +109,12 @@ export class SlipVerifyService {
         throw new BadRequestException(`Payment amount (${slip.amount}) does not match order amount (${expectedAmount})`);
       }
       const expectedAccount = (process.env.COMPANY_PROMPTPAY_ACCOUNT ?? '').replace(/\D/g, '');
-      if (expectedAccount && slip.receiverAccount !== expectedAccount) {
+      const slipAccount = String(slip.receiverAccount ?? '').replace(/\D/g, '');
+      const accountMatch =
+        expectedAccount.length > 0 &&
+        expectedAccount.length === slipAccount.length &&
+        timingSafeEqual(Buffer.from(expectedAccount), Buffer.from(slipAccount));
+      if (expectedAccount && !accountMatch) {
         await this.markFailed(orderId, 'FAILED');
         await this.guard?.recordSlipFailure(actorUserId).catch(() => undefined);
         throw new BadRequestException('Recipient account does not match enterprise account');

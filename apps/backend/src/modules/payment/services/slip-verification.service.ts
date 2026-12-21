@@ -3,6 +3,7 @@
  * BDD: PENDING_PAYMENT -> COMPLETED + Entitlement grant within 1 second.
  */
 import { Injectable, Optional } from '@nestjs/common';
+import { timingSafeEqual } from 'node:crypto';
 import { SlipVerificationPayloadSchema } from '@repo/shared';
 
 export interface EasySlipResult {
@@ -29,8 +30,19 @@ export class SlipVerificationService {
   async verifyAndGrant(orderId: string, slipImageUrl: string, expectedAmount: number, expectedAccount: string) {
     const t0 = Date.now();
     const slip = await this.easyslip.verify(slipImageUrl);
-    if (slip.amount !== expectedAmount) throw new Error(`AMOUNT_MISMATCH ${slip.amount} != ${expectedAmount}`);
-    if (slip.receiverAccount !== expectedAccount) throw new Error('ACCOUNT_MISMATCH');
+    // Same 0.01 THB band as the canonical order SlipVerifyService: it only
+    // absorbs fractional-satang QR allocation, never a real underpayment.
+    if (Math.abs(slip.amount - expectedAmount) > 0.01) throw new Error(`AMOUNT_MISMATCH ${slip.amount} != ${expectedAmount}`);
+    // Digit-normalised, timing-safe account match. Unlike the env-driven order
+    // service this one takes the account explicitly, so an empty expectation is
+    // a caller bug and fails closed instead of silently skipping the check.
+    const slipAccount = String(slip.receiverAccount ?? '').replace(/\D/g, '');
+    const expAccount = String(expectedAccount ?? '').replace(/\D/g, '');
+    const accountOk =
+      expAccount.length > 0 &&
+      expAccount.length === slipAccount.length &&
+      timingSafeEqual(Buffer.from(expAccount), Buffer.from(slipAccount));
+    if (!accountOk) throw new Error('ACCOUNT_MISMATCH');
 
     const result = await this.prisma.$transaction(async (tx: never) => {
       const db = tx as unknown as {

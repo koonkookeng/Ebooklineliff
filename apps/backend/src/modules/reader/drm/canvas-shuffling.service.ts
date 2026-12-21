@@ -27,7 +27,7 @@ export interface DrmShuffleTables {
     create(args: unknown): Promise<{ id: string }>;
   };
   entitlement: {
-    findUnique(args: unknown): Promise<{ userId: string } | null>;
+    findUnique(args: unknown): Promise<{ userId: string; expiresAt?: Date | string | null } | null>;
   };
   user: {
     findUnique(args: unknown): Promise<{ displayName: string | null } | null>;
@@ -65,10 +65,14 @@ export class CanvasShufflingService {
   }
 
   private async entitled(userId: string, productId: string): Promise<boolean> {
+    // Expired rentals/subscriptions keep their row; only a live entitlement
+    // (no expiry or a future expiry) unlocks DRM chunks.
     const row = await this.tables?.entitlement
       .findUnique({ where: { userId_productId: { userId, productId } } })
       .catch(() => null);
-    return row !== null;
+    if (row === null || row === undefined) return false;
+    if (row.expiresAt === null || row.expiresAt === undefined) return true;
+    return new Date(row.expiresAt).getTime() > Date.now();
   }
 
   async getDrmChunk(

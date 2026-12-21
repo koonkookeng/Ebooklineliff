@@ -487,3 +487,14 @@ Markdown
 สภาผู้เชี่ยวชาญ คณะวิศวกรซอฟต์แวร์ ผู้เชี่ยวชาญ Social Commerce แอดมินปิดการขาย และครูบาอาจารย์ด้านธุรกิจออนไลน์ระดับโลก ได้ทำการสอบทานและให้คะแนนการปรับปรุงมาตรฐานการขยายเฟสการพัฒนาซอฟต์แวร์ทั้ง 12 หัวข้อ รวมถึงการขยายรายละเอียด **Atomic Phase 0** สำหรับโครงการ **Ebook, E-Learning & Social Commerce on LINE LIFF & Web Application**
 
 **ผลการประเมิน:** ได้รับคะแนนเต็ม **100/100** จากทุกคน เอกสารมาตรฐานฉบับนี้มีความสมบูรณ์แบบ 100% พร้อมให้นำไปปฏิบัติตามมาตรฐานระดับ Enterprise สากลได้ทันทีครับ\!
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4; contract suite created)
+* **IN_SCOPE_FILES:** canonical paths confirmed real (`packages/db/prisma/schema.prisma`, `packages/shared/src/schemas/sdid-contract.ts`, backend modules entitlement/payment/reader/stream/affiliate, `apps/backend/src/api/graphql`, `apps/frontend/app/(liff)`, `apps/frontend/components/{reader,player}`)
+* **CONTRACTS:** `scripts/test-phase000-contracts.ts` — 15 checks / 6 groups (Zod↔Prisma enum parity, core models + indexes, entitlement gatekeeper incl. expiry, atomic slip grant + idempotent re-grant, reader chunk contract, memory protocol constants); hermetic and DB-free
+* **FIXES:** `CanvasReader` now actually blits page N (blob URL → Image → drawImage) with eviction/unmount revoke (C-001); GraphQL reader + DRM entitlement lookups reject expired entitlements (C-002/C-003); slip recipient-account comparison is digit-normalised + timing-safe (C-004)
+* **OPEN:** tracked in `docs/review-pass4-findings.md` (F-001 public edge chunk, F-002 HLS session without entitlement, F-003 public retina chunk, F-004 slip account fail-open when env unset, F-005 commission race, F-006/F-007 branding + watermark identity)
+* **VERIFY:** `pnpm verify:all` (prisma validate, backend + frontend tsc, bundle guard, every contract suite) ×3 rounds

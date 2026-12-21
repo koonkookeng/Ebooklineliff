@@ -70,6 +70,33 @@ export default function CanvasReader({ productId, userIdHash }: { productId: str
     },
   });
 
+  const drawPage = useCallback((pageNumber: number, svg: string, isActive: () => boolean) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    // One blob URL per window page: kept for N-1/N/N+1, revoked on eviction.
+    let url = blobUrls.current.get(pageNumber);
+    if (!url) {
+      url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+      blobUrls.current.set(pageNumber, url);
+    }
+    const img = new Image();
+    img.onload = () => {
+      // Staleness guard: never paint a page the reader already left.
+      if (!isActive() || pageRef.current !== pageNumber) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    };
+    img.onerror = () => {
+      if (blobUrls.current.get(pageNumber) === url) {
+        URL.revokeObjectURL(url);
+        blobUrls.current.delete(pageNumber);
+      }
+    };
+    img.src = url;
+  }, []);
+
   const loadSlidingWindow = useCallback(
     async (currentPage: number, isActive: () => boolean = () => true) => {
       setUi('LOADING');
@@ -112,9 +139,9 @@ export default function CanvasReader({ productId, userIdHash }: { productId: str
             blobUrls.current.delete(p);
           }
         }
-        const ctx = canvasRef.current?.getContext('2d');
-        ctx?.clearRect(0, 0, canvasRef.current!.width, canvasRef.current!.height);
         cache.current = next;
+        const currentSvg = next.get(currentPage);
+        if (currentSvg) drawPage(currentPage, currentSvg, isActive);
         setUi('SUCCESS');
       } catch (e) {
         if (!isActive() || pageRef.current !== currentPage) return;
@@ -122,7 +149,7 @@ export default function CanvasReader({ productId, userIdHash }: { productId: str
         setUi('ERROR');
       }
     },
-    [productId],
+    [productId, drawPage],
   );
 
   useEffect(() => {
@@ -132,6 +159,15 @@ export default function CanvasReader({ productId, userIdHash }: { productId: str
       active = false;
     };
   }, [page, loadSlidingWindow]);
+
+  // Unmount sweep: release every window blob URL + cached SVG (RAM < 30MB).
+  useEffect(
+    () => () => {
+      releaseBlobUrls(blobUrls.current);
+      cache.current.clear();
+    },
+    [],
+  );
 
   return (
     <div>
@@ -155,7 +191,7 @@ export default function CanvasReader({ productId, userIdHash }: { productId: str
       <div
         aria-hidden
         style={{ pointerEvents: 'none' }}
-        data-watermark={`${userIdHash}-${Date.now()}`}
+        data-watermark={userIdHash}
       />
       <nav>
         <button disabled={page <= 1} onClick={() => turnTo(Math.max(1, page - 1))}>Prev</button>
