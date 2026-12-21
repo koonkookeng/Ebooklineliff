@@ -18,6 +18,9 @@
 Escalation ladder: on-call → platform lead (15 min no progress on SEV1) →
 CTO (30 min) → security/legal (any suspected data exposure, immediately).
 
+Rotation template: `docs/on-call-rotation.md` (roles, weekly schedule,
+handoff checklist, access checklist, no PII in repo).
+
 ## 2. Severity matrix
 
 | Level | Definition | Examples | Ack | Update cadence |
