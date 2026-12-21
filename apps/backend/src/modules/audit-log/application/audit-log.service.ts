@@ -130,6 +130,10 @@ export class AuditLogService {
         currentHash: provisional,
         signature,
         integrityStatus: 'PENDING_VAULT_SYNC',
+        // Phase 145: persist the exact timestamp that was hashed. verifyChain
+        // replays with createdAt; letting the DB default now() mint a
+        // different millisecond made every real chain fail verification.
+        createdAt: new Date(timestamp),
       })) as { id: string; sequenceNumber: number | bigint };
       return { row, provisional };
     });

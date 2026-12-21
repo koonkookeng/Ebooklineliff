@@ -201,6 +201,10 @@ are still unmeasured (need the real R2 vault and a standby pair).
 - Quarterly: PITR restore drill on staging (record RTO/RPO).
 - Database restore drill (real Docker infra): `scripts/ops/db-restore-drill.sh`
   → latest evidence `docs/dr-drill-2026-12-22.md` (RTO 109 s, fingerprint match).
+- Audit chain drill (real PostgreSQL + Redis, scratch DB):
+  `scripts/ops/audit-chain-drill.ts` → latest evidence
+  `docs/audit-chain-drill-2026-12-22.md` (append → verify → tamper → detected;
+  two real hashing bugs found and fixed).
 - Semi-annual: DB failover drill (`dr-failover.sh` against a scratch standby).
 - Every release: `pnpm verify:all` (CI quality gate) must be green.
 - Static checks on the DR scripts are pinned by

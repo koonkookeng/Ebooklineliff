@@ -95,7 +95,21 @@ export const AUDIT_EVENT_STREAM = 'stream:audit:events';
 
 export const AUDIT_GENESIS_HASH = '0'.repeat(64);
 
-const stable = (v: unknown): string => JSON.stringify(v ?? {});
+const canonical = (v: unknown): string => {
+  if (v === null) return 'null';
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
+  if (typeof v === 'object') {
+    const entries = Object.entries(v as Record<string, unknown>)
+      .filter(([, val]) => val !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([k, val]) => `${JSON.stringify(k)}:${canonical(val)}`).join(',')}}`;
+  }
+  return JSON.stringify(v) ?? 'null';
+};
+// Phase 145: key-order-independent. JSONB (PostgreSQL) reorders object keys on
+// read, so hashing raw JSON.stringify made every persisted chain unverifiable.
+// Top-level null/undefined keeps the legacy "{}" form.
+const stable = (v: unknown): string => (v === null || v === undefined ? '{}' : canonical(v));
 
 /**
  * Spec §5.2 block formula:
