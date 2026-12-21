@@ -88,6 +88,64 @@ export interface LoadEnvOptions {
   force?: boolean;
 }
 
+// ---------------------------------------------------------------------------
+// Phase 146: container-native secrets (*_FILE convention)
+// ---------------------------------------------------------------------------
+
+export const SECRET_FILE_SUFFIX = '_FILE';
+/** Hard cap for a mounted secret (defensive; real secrets are tiny). */
+export const SECRET_FILE_MAX_BYTES = 64 * 1024;
+
+export interface FileSecretsResult {
+  loaded: string[];
+  skipped: string[];
+}
+
+/** `JWT_SECRET_FILE` -> `JWT_SECRET`; null when the key is not a secret file. */
+export function secretBaseKey(key: string): string | null {
+  if (!key.endsWith(SECRET_FILE_SUFFIX)) return null;
+  const base = key.slice(0, -SECRET_FILE_SUFFIX.length);
+  return base.length > 0 ? base : null;
+}
+
+/**
+ * Docker secrets / Kubernetes secret volumes mount values as files and expose
+ * `<NAME>_FILE=/run/secrets/<name>`. This hydrates `<NAME>` without ever
+ * putting the value in the process environment of the orchestrator.
+ * - an already-set non-empty base value wins (explicit env > file),
+ * - only the trailing newline is trimmed (the value stays byte-exact),
+ * - a configured but unreadable file fails closed (never silently unset),
+ * - files larger than the cap fail closed.
+ */
+export function loadFileSecrets(
+  target: Record<string, string | undefined> = process.env,
+  readFile: (path: string, encoding: 'utf8') => string = (path, encoding) =>
+    readFileSync(path, encoding),
+): FileSecretsResult {
+  const loaded: string[] = [];
+  const skipped: string[] = [];
+  for (const [key, path] of Object.entries(target)) {
+    if (!path) continue;
+    const base = secretBaseKey(key);
+    if (!base) continue;
+    if (target[base]) {
+      skipped.push(base);
+      continue;
+    }
+    const raw = readFile(path, 'utf8');
+    if (Buffer.byteLength(raw, 'utf8') > SECRET_FILE_MAX_BYTES) {
+      throw new Error(`Secret file for ${key} exceeds ${SECRET_FILE_MAX_BYTES} bytes`);
+    }
+    const value = raw.replace(/\r?\n$/, '');
+    if (!value) {
+      throw new Error(`Secret file for ${key} is empty`);
+    }
+    target[base] = value;
+    loaded.push(base);
+  }
+  return { loaded, skipped };
+}
+
 /** Read the candidate files (in precedence order) into the target env. */
 export function loadEnvFiles(options: LoadEnvOptions = {}): LoadEnvResult {
   const files = options.files ?? DEFAULT_ENV_FILES;

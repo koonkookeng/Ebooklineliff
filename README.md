@@ -1445,6 +1445,7 @@ Phase 138: admin REST surface ทั้งหมด (`admin/*` + `super-admin/*`
 
 - process env จริงชนะเสมอ (ไม่ override ค่าที่มีอยู่)
 - production ข้ามโดยค่าเริ่มต้น (container/secret manager inject) — override ด้วย `ENV_LOADER_FORCE=true`
+- รองรับ container secrets แบบ `<NAME>_FILE=/run/secrets/<name>` (Docker secrets / k8s secret volume): hydrate `<NAME>` แบบ fail-closed (ไฟล์หาย/ว่าง/ใหญ่เกิน → error) โดย explicit env ชนะเสมอ (Phase 146)
 - ตั้งใน docker ได้ตามปกติ; ไม่เพิ่ม dependency `dotenv`
 
 ### 11.10 Redis topology: cluster (production) / standalone (dev)

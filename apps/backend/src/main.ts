@@ -4,7 +4,7 @@ import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { AppConfigSchema } from '@repo/shared';
-import { loadEnvFiles } from './infra/config/env-loader';
+import { loadEnvFiles, loadFileSecrets } from './infra/config/env-loader';
 import { R2_CORS_RULES } from './infra/security/cloudflare-cors.config';
 import helmet from '@fastify/helmet';
 import cors, { type OriginFunction } from '@fastify/cors';
@@ -28,6 +28,9 @@ async function bootstrap() {
   if (envLoad.skippedProduction) logger.log('Env loader skipped (production uses injected env).');
   else if (envLoad.loaded.length > 0)
     logger.log(`Env loaded from: ${envLoad.loaded.map((file) => file.path).join(', ')}`);
+  // Phase 146: Docker/K8s secret files (*_FILE) hydrate the matching env key.
+  const fileSecrets = loadFileSecrets();
+  if (fileSecrets.loaded.length > 0) logger.log(`Secret files loaded for: ${fileSecrets.loaded.join(', ')}`);
   // Phase 121 Task 1: bootstrap-owned OTel init (fail-open, idempotent).
   try {
     const { initTelemetry } = await import('./infra/observability/open-telemetry.sdk');
