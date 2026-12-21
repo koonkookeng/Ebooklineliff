@@ -2932,6 +2932,35 @@ export type {
   EdgeNode,
 } from './schemas/edge-infrastructure.schema';
 export {
+  EDGE_REQUEST_ID_HEADER,
+  EDGE_REGION_HEADER,
+  EDGE_PROXY_ATTEMPT_TIMEOUT_MS,
+  EDGE_PROXY_TOTAL_BUDGET_MS,
+  EDGE_HEALTH_CACHE_SEC,
+  EDGE_REQUEST_ID_MAX,
+  EdgeWorkerEnvSchema,
+  EdgeHealthPayloadSchema,
+  EdgeErrorCodeEnum,
+  EdgeErrorPayloadSchema,
+  isHopByHopHeader,
+  isEdgeOwnedHeader,
+  isHealthPath,
+  parseOriginList,
+  failoverOrigins,
+  buildUpstreamUrl,
+  edgeRequestId,
+  sanitizeForwardHeaders,
+  shouldFailoverStatus,
+  edgeHealthPayload,
+} from './schemas/edge-worker.schema';
+export type {
+  EdgeWorkerEnv,
+  EdgeHealthPayload,
+  EdgeErrorCode,
+  EdgeErrorPayload,
+  ForwardHeaderOptions,
+} from './schemas/edge-worker.schema';
+export {
   LoadTestScenarioEnum,
   PerformanceMetricReportSchema,
   SlipVerifyQueuePayloadSchema,

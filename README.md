@@ -90,7 +90,7 @@ pnpm dev                      # backend :4000, frontend :3000
 | Backend module wiring | ⚠️ | มี DI error ตอน boot (ดู §11.1) |
 | API path consistency | ⚠️ | controller หลายตัวมี `api/v1` ซ้ำกับ global prefix (ดู §11.2) |
 | Admin login ผ่าน LINE | 🟡 | โค้ด auth มี แต่หน้า `/login` และ BFF `/api/graphql` ยังขาด |
-| Cloudflare production lane | 🟡 | workflow พร้อม แต่ backend Worker เป็น stub |
+| Cloudflare production lane | 🟡 | workflow พร้อม; backend Worker เป็น edge API proxy (ADR-132) |
 | Kubernetes blue/green | 🟡 | manifest เป็น contract; ต้องมี cluster + image registry จริง |
 
 ---
@@ -1218,7 +1218,7 @@ git push origin main
 1. `frontend-pages` — `pnpm install --no-frozen-lockfile`, `next-on-pages`, `wrangler pages deploy`
 2. `backend-worker` — `wrangler deploy --config wrangler.toml`
 
-> **ข้อจำกัด:** `apps/backend/src/worker.ts` เป็น stub ตอบ `{ ok: true }` เท่านั้น ยังไม่ได้รัน NestJS จริง บน Cloudflare Worker ต้องมี adapter หรือรัน API บน container/k8s แยก
+> **หมายเหตุ:** `apps/backend/src/worker.ts` เป็น edge router/proxy (ADR-132) ด้านหน้า NestJS API ที่รันบน container/k8s ไม่ใช่ตัว API เอง
 
 ### 9.4 Production promotion ด้วย tag
 
@@ -1483,22 +1483,28 @@ POST /api/graphql
 - สร้าง BFF route ที่ proxy ไป `${BACKEND_URL}/graphql`
 - หรือเปลี่ยน provider ให้เรียก backend GraphQL โดยตรง (ต้องจัดการ CORS/cookie ให้ถูก)
 
-### 11.6 Cloudflare backend Worker เป็น stub
+### 11.6 Cloudflare backend Worker = Edge API Proxy
 
-`apps/backend/src/worker.ts`:
+`apps/backend/src/worker.ts` เป็น edge entry (thin wiring) ที่ส่งต่อไปยัง
+`apps/backend/src/edge/cloudflare-workers/api-edge-proxy.ts`:
 
-```ts
-export default {
-  async fetch(request) {
-    return Response.json({ ok: true, path: new URL(request.url).pathname });
-  },
-};
+- `/health` (liveness 200) และ `/ready` (readiness 200 เมื่อตั้ง `API_ORIGIN` แล้ว) ตอบที่ edge ทันที
+- request อื่นทั้งหมด proxy ไป `API_ORIGIN` พร้อม failover ไป `EDGE_REPLICA_ORIGINS`
+  (5xx/408/network/timeout → origin ถัดไป; 4xx ส่งกลับตามเดิม)
+- งบเวลา: 800ms ต่อ attempt, 2000ms รวมทั้ง walk; หมดทางได้ envelope
+  `EDGE_ORIGIN_UNCONFIGURED` (503) / `EDGE_UPSTREAM_UNAVAILABLE` (502) / `EDGE_UPSTREAM_TIMEOUT` (502)
+- Header hygiene: ตัด hop-by-hop, ไม่เชื่อ `x-forwarded-*` ขาเข้า, stamp จาก `CF-Connecting-IP`
+  พร้อม `x-request-id` (validate หรือ mint) และ echo กลับ
+
+NestJS/Fastify core รันบน container/k8s (Workers ไม่มี Node APIs ครบ) และ Worker ทำหน้าที่
+edge router ด้านหน้า ตาม ADR-132. ตั้งค่าใน `wrangler.toml`:
+
+```toml
+API_ORIGIN = ""                 # origin ของ NestJS API ต่อ environment
+EDGE_REPLICA_ORIGINS = ""        # comma-separated read replicas
 ```
 
-ยังไม่ได้รัน NestJS จึงใช้เป็น API จริงไม่ได้ ต้องมี:
-
-- NestJS adapter สำหรับ Workers, หรือ
-- รัน API บน container/k8s และใช้ Worker เป็น edge proxy/router
+> **หมายเหตุ:** Worker นี้เป็น HTTP-only (ไม่รับ WebSocket upgrade) — realtime ของระบบใช้ SSE ซึ่ง stream ผ่าน proxy ได้
 
 ### 11.7 Super-admin API ขาด role guard
 
