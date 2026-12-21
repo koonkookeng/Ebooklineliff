@@ -1490,7 +1490,7 @@ CORS ฝั่ง backend ถูกจำกัดเฉพาะ origin ที�
 - [ ] ทดสอบ backup/restore
 - [ ] รัน k6 smoke และ full profile
 - [ ] ตรวจ audit chain และ alert
-- [ ] เตรียม incident runbook และทีม on-call
+- [x] เตรียม incident runbook (`docs/operations-runbook.md`, Phase 140) — ทีม on-call ต้องยืนยัน rotation จริงก่อน launch
 - [x] implement `packages/db/prisma/seed.ts` (Phase 134)
 
 ---
