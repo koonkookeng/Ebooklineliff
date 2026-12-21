@@ -1518,6 +1518,7 @@ pnpm typecheck
 pnpm lint
 pnpm test
 pnpm check:bundle
+pnpm verify:all                # prisma validate + tsc x2 + bundle + ทุก contract suite
 npx tsx scripts/test-phase130-contracts.ts
 
 # production tag
