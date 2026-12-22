@@ -496,3 +496,13 @@ export function DesktopQrLoginContainer({ tenantLogo }: { tenantLogo?: string })
 
 มาตรฐานการขยายเฟส **Atomic Phase 007: Cross-Platform QR Code Login System** ฉบับนี้ ได้รับการออกแบบ ปรับปรุง และตรวจสอบอย่างพิถีพิถันผ่านสภาผู้เชี่ยวชาญทั้ง 220 ชีวิต บรรลุคะแนนเต็ม 100/100 พร้อมให้นำไปปฏิบัติตามมาตรฐาน SDID เพื่อเนรมิตระบบซอฟต์แวร์ระดับโลกได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** `apps/backend/src/modules/auth/qr-sync/**` (use-cases, Redis cache repository, gateway, webhook controller), `apps/backend/src/modules/auth/gateways/qr-auth.gateway.ts`, `apps/frontend/app/(web)/auth/qr-login/page.tsx`, `apps/frontend/app/(liff)/scan-login/page.tsx`, `apps/frontend/components/auth/qr-code-scanner.tsx`, `apps/frontend/components/auth/qr-code-display.tsx` — all present. `src/backend/api/graphql/auth/**` maps to the qr-sync GraphQL/webhook intents under `modules/auth` (no separate directory).
+* **FIXES:** none required. Reviewed line-by-line: sealed ephemeral nonce envelope (tamper/expiry rejected), single-use + device-bound session claim, 6-digit PIN step-up for high-risk logins, reject path invalidates the session, production refuses the dev QR signing secret.
+* **DOCS:** `docs/adr/ADR-007-qr-sync-auth.md` already existed and matches the implementation.
+* **CONTRACTS:** `scripts/test-phase007-contracts.ts` 8 groups (Zod contracts, envelope/PIN hashing, state guards/risk, end-to-end single-use, PIN step-up, reject, expiry/tamper, prod secret) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
