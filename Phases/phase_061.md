@@ -444,3 +444,13 @@ export const DualDrmCanvasReader: React.FC\<DualDrmCanvasReaderProps\> \= ({
 
 มาตรฐานการขยายเฟส **Atomic Phase 061: พัฒนาระบบ Dual DRM Canvas Shuffling** ฉบับนี้ ได้รับการออกแบบอย่างสมบูรณ์แบบสูงสุด ไร้ช่องโหว่ พร้อมนำไปปฏิบัติตามมาตรฐานสากลและขยายระบบสู่โปรเจกต์จริงได้ทันทีครับ อัครมหาสถาปนิก\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** dual-DRM shuffle service/generator, REST/GQL/SDL, `apps/frontend` dual reader + trap surfaces, ADR-061, wiring — present as real implementation.
+* **FIXES:** none required. Reviewed: entitlement gate before key material, ephemeral key generation, 60s URL lifetime, ≤500ms audit write, and generator/service/transport/reader/trap parity.
+* **DOCS:** `docs/adr/ADR-061-dual-drm-shuffling.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase061-contracts.ts` 10 checks (service gate/key/URL/audit, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
