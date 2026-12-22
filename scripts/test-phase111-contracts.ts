@@ -166,7 +166,7 @@ async function main(): Promise<void> {
     const txLog = calls.tx;
     const shared = {
       creatorKYC: {
-        findUnique: async () => ({ id: KYC_ID, userId: USER_ID, status: kycStatus, firstNameTh: 'สมชาย', lastNameTh: 'ใจดี', bankAccountName: 'สมชาย ใจดี' }),
+        findUnique: async () => ({ id: KYC_ID, userId: USER_ID, status: kycStatus, firstNameTh: 'สมชาย', lastNameTh: 'ใจดี', bankAccountName: 'สมชาย ใจดี', user: { tenantId: 'tenant-acme' } }),
         updateMany: async (a: { where: { status?: { in?: string[] } }; data: unknown }) => { txLog.push(`kyc:${JSON.stringify((a as { data: unknown }).data)}`); return { count: a.where.status?.in?.includes(kycStatus) ? 1 : 0 }; },
         findMany: async () => [],
         count: async () => 0,
@@ -214,7 +214,7 @@ async function main(): Promise<void> {
   calls.tx.length = 0; calls.published.length = 0;
   const svcReject = new KycQueueReviewService(mockPrisma('MEMBER') as never, vault as never, pii, queue as never, notify as never);
   assert.equal(
-    await svcReject.review({ id: ADMIN_ID, role: 'CONTENT_MODERATOR' }, { kycId: KYC_ID, status: 'REJECTED', rejectionReason: 'ภาพเบลอ' }, NET),
+    await svcReject.review({ id: ADMIN_ID, role: 'CONTENT_MODERATOR', tenantId: 'tenant-acme' }, { kycId: KYC_ID, status: 'REJECTED', rejectionReason: 'ภาพเบลอ' }, NET),
     true,
   );
   assert.ok(calls.tx.some((t) => t.includes('SUSPENDED')), 'payout suspended');
@@ -227,6 +227,8 @@ async function main(): Promise<void> {
   const svcDone = new KycQueueReviewService(mockPrisma('MEMBER', 'VERIFIED') as never, vault as never, pii, queue as never, notify as never);
   await assert.rejects(() => svcDone.review({ id: ADMIN_ID, role: 'SUPER_ADMIN' }, { kycId: KYC_ID, status: 'VERIFIED' }, NET), /no longer reviewable|cannot be decided/);
   await assert.rejects(() => svcGuard.review({ id: ADMIN_ID, role: 'SUPER_ADMIN' }, { kycId: '', status: 'VERIFIED' }, NET), /Invalid KYC review/);
+  await assert.rejects(() => svcGuard.review({ id: ADMIN_ID, role: 'CONTENT_MODERATOR' }, { kycId: KYC_ID, status: 'VERIFIED' }, NET), /tenant scope/);
+  await assert.rejects(() => svcGuard.review({ id: ADMIN_ID, role: 'CONTENT_MODERATOR', tenantId: 'other-tenant' }, { kycId: KYC_ID, status: 'VERIFIED' }, NET), /tenant scope/);
   ok('6. Atomic verdict: SELLER promotion/keep, reject suspend, 4 guards');
 }
 
@@ -268,6 +270,9 @@ async function main(): Promise<void> {
   assert.ok(out.items[0]!.bankBookImageUrlSigned.startsWith('https://vault.test/k/bb.jpg'), '300s signed bank url');
   assert.deepEqual([out.totalCount, out.pendingCount, out.highRiskCount], [1, 1, 1]);
   await assert.rejects(() => svc.getQueue('MEMBER', {}), /admin role/);
+  await assert.rejects(() => svc.getQueue('CONTENT_MODERATOR', { page: 1, limit: 20 }), /tenant scope/);
+  const scoped = await svc.getQueue('CONTENT_MODERATOR', { page: 1, limit: 20, tenantId: 'tenant-acme' });
+  assert.equal(scoped.items.length, 1);
   ok('7. Queue listing masked + signed URLs + counters + admin guard');
 }
 

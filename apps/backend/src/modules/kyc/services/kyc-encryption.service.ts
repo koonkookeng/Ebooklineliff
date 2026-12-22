@@ -4,10 +4,10 @@
 //   Key: KYC_ENC_KEY (64-hex) env-first, phase fallback documented.
 // - Port-based (ctor key) for DB-free tests. Zero new deps (node:crypto).
 import { Injectable, Optional } from '@nestjs/common';
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:crypto';
 
 export function resolveKycKey(explicit?: string): Buffer {
-  const raw = (explicit ?? process.env['KYC_ENC_KEY'] ?? '').trim();
+  const raw = (explicit ?? process.env['KYC_ENC_KEY'] ?? process.env['KYC_ENCRYPTION_KEY'] ?? '').trim();
   if (/^[0-9a-fA-F]{64}$/.test(raw)) return Buffer.from(raw, 'hex');
   if (raw) {
     try {
@@ -54,5 +54,10 @@ export class KycEncryptionService {
     const decipher = createDecipheriv('aes-256-gcm', this.key, Buffer.from(ivB64, 'base64'));
     decipher.setAuthTag(Buffer.from(tagB64, 'base64'));
     return Buffer.concat([decipher.update(Buffer.from(ctB64, 'base64')), decipher.final()]).toString('utf8');
+  }
+
+  /** Keyed blind index (HMAC-SHA256) — unsalted SHA-256 of a 13-digit ID is brute-forceable. */
+  fingerprint(plaintext: string): string {
+    return createHmac('sha256', this.key).update(`kyc-id:${plaintext}`, 'utf8').digest('hex');
   }
 }

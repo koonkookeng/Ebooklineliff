@@ -19,7 +19,7 @@ import { KycQueueService } from './kyc-queue.service';
 import { KycNotificationService } from './kyc-notification.service';
 import { buildKycVerdictFlex, kycFlexByteSize, KYC_FLEX_BUDGET_BYTES } from './kyc-flex-message.builder';
 
-const ADMIN_ROLES = new Set(['SUPER_ADMIN', 'FINANCE_ADMIN', 'CONTENT_MODERATOR']);
+const ADMIN_ROLES = new Set(['SUPER_ADMIN', 'FINANCE_ADMIN', 'SUPPORT_STAFF', 'CONTENT_MODERATOR']);
 const REVIEWABLE = ['PENDING', 'ACTION_REQUIRED'];
 
 type PrismaAny = {
@@ -71,20 +71,45 @@ export class KycQueueReviewService {
     return full || (row.bankAccountName ?? '');
   }
 
+  /** Mask a bank account that may be a canonical encrypted envelope or legacy plaintext. */
+  private maskedAccount(value: unknown): string {
+    let raw = String(value ?? '');
+    if (!raw) return '';
+    if (raw.split(':').length === 3) {
+      try {
+        raw = this.pii.decrypt(raw);
+      } catch {
+        // Legacy/undecryptable value — mask as-is, never expose it raw.
+      }
+    }
+    return maskBankAccountNumber(raw);
+  }
+
   /** Paginated admin queue with masked PII + short-lived doc URLs. */
-  async getQueue(actorRole: string | undefined, args: { status?: string; riskLevel?: string; page?: number; limit?: number }): Promise<{ items: KycQueueItem[]; totalCount: number; pendingCount: number; highRiskCount: number }> {
+  async getQueue(actorRole: string | undefined, args: { status?: string; riskLevel?: string; page?: number; limit?: number; tenantId?: string }): Promise<{ items: KycQueueItem[]; totalCount: number; pendingCount: number; highRiskCount: number }> {
     this.assertAdmin(actorRole);
-    const page = Math.max(1, args.page ?? 1);
-    const limit = Math.min(100, Math.max(1, args.limit ?? KYC_QUEUE_PAGE_SIZE));
+    // Non-global admin roles are pinned to their JWT tenant (same matrix as the
+    // central admin console: SUPER_ADMIN / FINANCE_ADMIN are global).
+    const globalRole = actorRole === 'SUPER_ADMIN' || actorRole === 'FINANCE_ADMIN';
+    let tenantId: string | null = null;
+    if (!globalRole) {
+      if (!args.tenantId) throw new ForbiddenException('Missing tenant scope');
+      tenantId = args.tenantId;
+    }
+    const page = Number.isInteger(args.page) && (args.page as number) > 0 ? (args.page as number) : 1;
+    const limitRaw = Number.isInteger(args.limit) && (args.limit as number) > 0 ? (args.limit as number) : KYC_QUEUE_PAGE_SIZE;
+    const limit = Math.min(100, limitRaw);
     const statusIn = args.status && REVIEWABLE.concat(['VERIFIED', 'REJECTED']).includes(args.status) ? [args.status] : REVIEWABLE;
     const where: Record<string, unknown> = { status: { in: statusIn } };
+    if (tenantId) where['user'] = { tenantId };
     if (args.riskLevel && ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].includes(args.riskLevel)) where['riskLevel'] = args.riskLevel;
+    const scope = tenantId ? { user: { tenantId } } : {};
 
     const [rows, totalCount, pendingCount, highRiskCount] = await Promise.all([
       this.db.creatorKYC.findMany({ where, orderBy: { createdAt: 'asc' }, skip: (page - 1) * limit, take: limit }),
       this.db.creatorKYC.count({ where }),
-      this.db.creatorKYC.count({ where: { status: { in: REVIEWABLE } } }),
-      this.db.creatorKYC.count({ where: { status: { in: REVIEWABLE }, riskLevel: { in: ['HIGH', 'CRITICAL'] } } }),
+      this.db.creatorKYC.count({ where: { status: { in: REVIEWABLE }, ...scope } }),
+      this.db.creatorKYC.count({ where: { status: { in: REVIEWABLE }, riskLevel: { in: ['HIGH', 'CRITICAL'] }, ...scope } }),
     ]);
     const items = (rows as Array<Record<string, unknown>>).map((r) => {
       const idCardKey = typeof r['idCardImageUrl'] === 'string' && r['idCardImageUrl'] ? String(r['idCardImageUrl']) : '';
@@ -103,7 +128,7 @@ export class KycQueueReviewService {
         idCardNumberMasked: idMasked,
         fullNameTh: this.maskedName(r as { firstNameTh?: string | null; lastNameTh?: string | null; bankAccountName?: string }),
         bankName: String(r['bankName'] ?? ''),
-        bankAccountNumberMasked: maskBankAccountNumber(String(r['bankAccountNumber'] ?? '')),
+        bankAccountNumberMasked: this.maskedAccount(r['bankAccountNumber']),
         bankAccountName: String(r['bankAccountName'] ?? ''),
         idCardImageUrlSigned: idCardKey ? this.vault.docViewUrl(idCardKey).url : '',
         bankBookImageUrlSigned: bookKey ? this.vault.docViewUrl(bookKey).url : '',
@@ -121,17 +146,27 @@ export class KycQueueReviewService {
    * Atomic verdict: KYC + role SELLER + payout + audit in ONE transaction,
    * then Flex notify (500ms budget, fail-open) + approved stream event.
    */
-  async review(actor: { id: string; role: string | undefined }, input: unknown, net: { ipAddress: string; userAgent: string; tenantName?: string }): Promise<boolean> {
+  async review(actor: { id: string; role: string | undefined; tenantId?: string }, input: unknown, net: { ipAddress: string; userAgent: string; tenantName?: string }): Promise<boolean> {
     this.assertAdmin(actor.role);
     const parsed = KycReviewPayloadSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException('Invalid KYC review payload');
     const { kycId, status, rejectionReason, adminNotes } = parsed.data;
     if (status === 'REJECTED' && !rejectionReason?.trim()) throw new BadRequestException('Rejection requires a reason');
 
-    const existing = (await this.db.creatorKYC.findUnique({ where: { id: kycId } }).catch(() => null)) as {
+    const existing = (await this.db.creatorKYC.findUnique({
+      where: { id: kycId },
+      include: { user: { select: { tenantId: true } } },
+    }).catch(() => null)) as {
       id: string; userId: string; status: string; firstNameTh?: string | null; lastNameTh?: string | null; bankAccountName?: string;
+      user?: { tenantId?: string | null } | null;
     } | null;
     if (!existing) throw new BadRequestException('KYC record not found');
+    const globalRole = actor.role === 'SUPER_ADMIN' || actor.role === 'FINANCE_ADMIN';
+    if (!globalRole) {
+      if (!actor.tenantId || existing.user?.tenantId !== actor.tenantId) {
+        throw new ForbiddenException('KYC record is outside your tenant scope');
+      }
+    }
 
     const user = (await this.db.user.findUnique({ where: { id: existing.userId } }).catch(() => null)) as {
       id: string; role: string; lineUserId?: string | null;

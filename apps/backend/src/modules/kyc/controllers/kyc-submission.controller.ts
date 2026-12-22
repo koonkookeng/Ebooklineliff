@@ -3,7 +3,7 @@
 // (legacy class name KycSubmissionControllerController renamed — no importers.)
 // - POST submit (JWT, <3s PENDING path) / GET status / POST presign (R2 PUT).
 // - Zero new deps.
-import { BadRequestException, Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
 import { TenantGuard } from '../../../common/guards/tenant.guard';
 import { KycVerificationService } from '../services/kyc-verification.service';
@@ -58,7 +58,13 @@ export class KycSubmissionController {
   @Get('view-url')
   @UseGuards(JwtAuthGuard, TenantGuard)
   viewUrl(@Req() req: LooseReq, @Query('key') key: string | undefined) {
-    if (!key) throw new BadRequestException('Missing key');
+    const actor = actorOf(req);
+    // Only the caller's own KYC uploads may be presigned — keys are
+    // `tenants/kyc/{userId}/{kind}-{ts}.jpg`. A raw caller-supplied key from
+    // another user would otherwise expose their ID card / selfie / book bank.
+    if (!key || key.includes('..') || !key.startsWith(`tenants/kyc/${actor}/`)) {
+      throw new ForbiddenException('Document key is not owned by the caller');
+    }
     return this.vault.viewUrl(key);
   }
 }

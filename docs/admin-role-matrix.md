@@ -15,8 +15,8 @@ Guards always run in order `JwtAuthGuard` → `AdminRbacGuard` (Phase 138).
 | `/admin/catalog` | `apps/backend/src/modules/catalog/presentation/rest/catalog-admin.controller.ts` | SUPER_ADMIN, SUPPORT_STAFF | — |
 | `/admin/chaos` | `apps/backend/src/modules/chaos/chaos.controller.ts` | SUPER_ADMIN | — |
 | `/admin/disputes` | `apps/backend/src/modules/dispute/dispute-admin.controller.ts` | SUPER_ADMIN, SUPPORT_STAFF, FINANCE_ADMIN | — |
-| `/admin/kyc` | `apps/backend/src/modules/kyc/controllers/kyc-admin.controller.ts` | SUPER_ADMIN, SUPPORT_STAFF | — |
-| `/admin/kyc111` | `apps/backend/src/modules/kyc/controllers/kyc-queue.controller.ts` | SUPER_ADMIN, SUPPORT_STAFF | — |
+| `/admin/kyc` | `apps/backend/src/modules/kyc/controllers/kyc-admin.controller.ts` | SUPER_ADMIN, FINANCE_ADMIN, SUPPORT_STAFF | — |
+| `/admin/kyc111` | `apps/backend/src/modules/kyc/controllers/kyc-queue.controller.ts` | SUPER_ADMIN, FINANCE_ADMIN, SUPPORT_STAFF | — |
 | `/admin/moderation` | `apps/backend/src/modules/moderation/controllers/moderation-admin.controller.ts` | SUPER_ADMIN, SUPPORT_STAFF | — |
 | `/admin/notifications` | `apps/backend/src/modules/line-service-message/webhooks/admin-notifications.controller.ts` | SUPER_ADMIN, SUPPORT_STAFF | — |
 | `/admin/reconciliation` | `apps/backend/src/modules/reconciliation/controllers/manual-override.controller.ts` | SUPER_ADMIN, FINANCE_ADMIN | — |

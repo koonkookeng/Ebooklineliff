@@ -19,7 +19,10 @@ export class LogOnlyKycNotify implements KycNotifyPort {
 
   async sendVerdict(lineUserId: string, verdict: 'VERIFIED' | 'REJECTED' | 'ACTION_REQUIRED', detail: string): Promise<{ messageId: string }> {
     const messageId = `kyc-${Date.now().toString(36)}`;
-    this.logger.log(`KYC ${verdict} for ${lineUserId}: ${detail.slice(0, 64)}`);
+    // Never log the raw Flex detail: it carries the Thai full name and
+    // rejection reason, and the LINE user id is personally identifying.
+    void detail;
+    this.logger.log(`KYC ${verdict} verdict queued (${messageId})`);
     await this.queue.publish('kyc.verdict.queued', { lineUserId, verdict, messageId });
     return { messageId };
   }

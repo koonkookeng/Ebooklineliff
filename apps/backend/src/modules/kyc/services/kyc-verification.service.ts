@@ -5,7 +5,7 @@
 //   REJECT→400) -> AES encrypt -> ONE $transaction: KYC upsert + payout
 //   account upsert + user kycStatus + audit row (Gate 7, <1s) -> stream.
 // - Port-based for DB-free tests. Zero new deps.
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { CreatorKYCInputSchema, KYCApprovalActionSchema } from '@repo/shared';
 import { PrismaService } from '../../../infra/database/prisma.service';
 import { assertDecidable, assertRejection, assertSubmittable } from '../domain/kyc-verification.aggregate';
@@ -22,6 +22,9 @@ export interface KycStore {
     firstNameTh: string; lastNameTh: string; birthDate: Date;
     idCardImageUrl: string; selfieImageUrl: string; bookbankImageUrl: string;
     ocrConfidence: number; status: string;
+    // Legacy 003 columns (NOT NULL in schema). bankAccountNumber carries the
+    // encrypted envelope — never plaintext.
+    bankName: string; bankAccountNumber: string; bankAccountName: string;
   }): Promise<{ id: string }>;
   upsertPayoutAccount(args: {
     kycId: string; userId: string; bankCode: string; bankAccountNumberEnc: string;
@@ -29,9 +32,9 @@ export interface KycStore {
   }): Promise<void>;
   setUserKycStatus(userId: string, status: string): Promise<void>;
   audit(args: { kycId: string; actorUserId: string; action: string; ipAddress: string; userAgent: string }): Promise<void>;
-  findKyc(kycId: string): Promise<{ id: string; userId: string; status: string } | null>;
+  findKyc(kycId: string): Promise<{ id: string; userId: string; status: string; tenantId?: string | null; idCardImageUrl?: string | null; selfieImageUrl?: string | null; bookbankImageUrl?: string | null } | null>;
   findKycByUser(userId: string): Promise<{ id: string; status: string; payoutStatus: string | null; rejectionReason: string | null } | null>;
-  reviewQueue(): Promise<Array<{ id: string; userId: string; status: string; createdAt: Date }>>;
+  reviewQueue(tenantId?: string): Promise<Array<{ id: string; userId: string; status: string; createdAt: Date }>>;
   decideKyc(kycId: string, args: { status: string; rejectionReason?: string; actorUserId: string }): Promise<void>;
   setPayoutStatus(userId: string, status: string): Promise<void>;
 }
@@ -76,6 +79,7 @@ export class KycVerificationService {
       throw new BadRequestException('ชื่อบัญชีธนาคารไม่ตรงกับชื่อบนบัตรประชาชน');
     }
 
+    const bankAccountNumberEnc = this.encryption.encrypt(data.data.bankAccountNumber);
     const kycId = await this.tx.run(async () => {
       const row = await this.store.upsertKyc({
         userId,
@@ -89,12 +93,15 @@ export class KycVerificationService {
         bookbankImageUrl: data.data.bookbankImageUrl,
         ocrConfidence: merged.ocrConfidence,
         status: tier === 'AUTO' ? 'PENDING' : 'ACTION_REQUIRED',
+        bankName: data.data.bankCode,
+        bankAccountNumber: bankAccountNumberEnc,
+        bankAccountName: data.data.bankAccountName,
       });
       await this.store.upsertPayoutAccount({
         kycId: row.id,
         userId,
         bankCode: data.data.bankCode,
-        bankAccountNumberEnc: this.encryption.encrypt(data.data.bankAccountNumber),
+        bankAccountNumberEnc,
         bankAccountName: data.data.bankAccountName,
         nameMatchScore: score,
         ...(data.data.taxId ? { taxId: data.data.taxId } : {}),
@@ -133,14 +140,19 @@ export class KycVerificationService {
     };
   }
 
-  async decideKyc(actorUserId: string, actorRole: string | undefined, action: { kycId: string; status: string; rejectionReason?: string }, net: { ipAddress: string; userAgent: string }): Promise<{ kycId: string; status: string }> {
-    if (actorRole !== 'SUPER_ADMIN' && actorRole !== 'FINANCE_ADMIN' && actorRole !== 'CONTENT_MODERATOR') {
+  async decideKyc(actorUserId: string, actorRole: string | undefined, action: { kycId: string; status: string; rejectionReason?: string }, net: { ipAddress: string; userAgent: string; tenantId?: string }): Promise<{ kycId: string; status: string }> {
+    if (actorRole !== 'SUPER_ADMIN' && actorRole !== 'FINANCE_ADMIN' && actorRole !== 'SUPPORT_STAFF' && actorRole !== 'CONTENT_MODERATOR') {
       throw new BadRequestException('KYC decisions require an admin role');
     }
     const parsed = KYCApprovalActionSchema.safeParse(action);
     if (!parsed.success) throw new BadRequestException('Invalid approval action');
     const row = await this.store.findKyc(parsed.data.kycId);
     if (!row) throw new BadRequestException('KYC record not found');
+    // TenantAdmin roles may only decide rows inside their own tenant.
+    const globalRole = actorRole === 'SUPER_ADMIN' || actorRole === 'FINANCE_ADMIN';
+    if (!globalRole && (!net.tenantId || row.tenantId !== net.tenantId)) {
+      throw new ForbiddenException('KYC record is outside your tenant scope');
+    }
     assertDecidable(row.status);
     assertRejection({ status: parsed.data.status, rejectionReason: parsed.data.rejectionReason });
 
@@ -191,6 +203,7 @@ export class PrismaKycStore implements KycStore {
     firstNameTh: string; lastNameTh: string; birthDate: Date;
     idCardImageUrl: string; selfieImageUrl: string; bookbankImageUrl: string;
     ocrConfidence: number; status: string;
+    bankName: string; bankAccountNumber: string; bankAccountName: string;
   }): Promise<{ id: string }> {
     return (await this.db['creatorKYC'].upsert({
       where: { userId: args.userId },
@@ -203,10 +216,13 @@ export class PrismaKycStore implements KycStore {
     kycId: string; userId: string; bankCode: string; bankAccountNumberEnc: string;
     bankAccountName: string; nameMatchScore: number; taxId?: string;
   }): Promise<void> {
+    const { kycId, ...data } = args;
     await this.db['creatorPayoutAccount'].upsert({
-      where: { creatorKycId: args.kycId },
-      update: { ...args },
-      create: { ...args },
+      where: { creatorKycId: kycId },
+      // The schema field is creatorKycId; passing `kycId` inside update/create
+      // made every first-time submission throw Prisma Unknown argument.
+      update: { ...data },
+      create: { creatorKycId: kycId, ...data },
     });
   }
 
@@ -219,10 +235,24 @@ export class PrismaKycStore implements KycStore {
     await this.db['kYCAuditLog'].create({ data: { ...args } });
   }
 
-  async findKyc(kycId: string): Promise<{ id: string; userId: string; status: string } | null> {
-    return ((await this.db['creatorKYC'].findUnique({ where: { id: kycId } }).catch(() => null)) as {
-      id: string; userId: string; status: string;
-    } | null) ?? null;
+  async findKyc(kycId: string): Promise<{ id: string; userId: string; status: string; tenantId?: string | null; idCardImageUrl?: string | null; selfieImageUrl?: string | null; bookbankImageUrl?: string | null } | null> {
+    const row = (await this.db['creatorKYC'].findUnique({
+      where: { id: kycId },
+      include: { user: { select: { tenantId: true } } },
+    }).catch(() => null)) as {
+      id: string; userId: string; status: string; tenantId?: string | null; user?: { tenantId?: string | null } | null;
+      idCardImageUrl?: string | null; selfieImageUrl?: string | null; bookbankImageUrl?: string | null;
+    } | null;
+    if (!row) return null;
+    return {
+      id: row.id,
+      userId: row.userId,
+      status: row.status,
+      tenantId: row.tenantId ?? row.user?.tenantId ?? null,
+      ...(row.idCardImageUrl ? { idCardImageUrl: row.idCardImageUrl } : {}),
+      ...(row.selfieImageUrl ? { selfieImageUrl: row.selfieImageUrl } : {}),
+      ...(row.bookbankImageUrl ? { bookbankImageUrl: row.bookbankImageUrl } : {}),
+    };
   }
 
   async findKycByUser(userId: string): Promise<{ id: string; status: string; payoutStatus: string | null; rejectionReason: string | null } | null> {
@@ -262,9 +292,9 @@ export class PrismaKycStore implements KycStore {
     }
   }
 
-  async reviewQueue(): Promise<Array<{ id: string; userId: string; status: string; createdAt: Date }>> {
+  async reviewQueue(tenantId?: string): Promise<Array<{ id: string; userId: string; status: string; createdAt: Date }>> {
     return (await this.db['creatorKYC'].findMany({
-      where: { status: { in: ['PENDING', 'ACTION_REQUIRED'] } },
+      where: { status: { in: ['PENDING', 'ACTION_REQUIRED'] }, ...(tenantId ? { user: { tenantId } } : {}) },
       orderBy: { createdAt: 'asc' },
       take: 100,
     }).catch(() => [])) as Array<{ id: string; userId: string; status: string; createdAt: Date }>;

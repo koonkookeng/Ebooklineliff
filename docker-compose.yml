@@ -192,6 +192,8 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
       REDIS_CLUSTER_NODES: 172.28.0.11:6379,172.28.0.12:6379,172.28.0.13:6379,172.28.0.14:6379,172.28.0.15:6379,172.28.0.16:6379
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      # Phase 085/003 PII envelope key (32 bytes hex/base64); production fails closed.
+      KYC_ENC_KEY: ${KYC_ENC_KEY:?KYC_ENC_KEY is required (64-hex)}
       # LINE MINI App + Messaging API (webhook signature / push messages)
       LINE_LOGIN_CHANNEL_ID: ${LINE_LOGIN_CHANNEL_ID:-}
       LINE_LOGIN_CHANNEL_SECRET: ${LINE_LOGIN_CHANNEL_SECRET:-}

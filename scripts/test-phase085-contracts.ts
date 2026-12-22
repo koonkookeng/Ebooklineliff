@@ -229,7 +229,7 @@ async function sectionDecide(): Promise<void> {
       upsertPayoutAccount: async () => undefined,
       setUserKycStatus: async (u: string, s: string) => { calls.push(`user:${s}`); },
       audit: async (a: { action: string }) => { calls.push(`audit:${a.action}`); },
-      findKyc: async () => ({ id: UUID, userId: UUID_B, status }),
+      findKyc: async () => ({ id: UUID, userId: UUID_B, status, tenantId: 'tenant-x' }),
       findKycByUser: async () => null,
       reviewQueue: async () => [],
       decideKyc: async () => { calls.push('decide'); },
@@ -242,7 +242,7 @@ async function sectionDecide(): Promise<void> {
   }
   const svcOf = (p: ReturnType<typeof ports>) =>
     new KycVerificationService(p.store as never, p.tx, p.enc, new BankValidationService(), new KycOcrService(new OcrEngineAdapter()), p.queue);
-  const net = { ipAddress: '9.9.9.9', userAgent: 'admin-web' };
+  const net = { ipAddress: '9.9.9.9', userAgent: 'admin-web', tenantId: 'tenant-x' };
   // BDD-2 canonical: approve → VERIFIED + payout ACTIVE.
   {
     const p = ports('PENDING');
@@ -268,6 +268,8 @@ async function sectionDecide(): Promise<void> {
     await assert.rejects(svcOf(done).decideKyc(UUID, 'SUPER_ADMIN', { kycId: UUID, status: 'VERIFIED' }, net), /cannot be decided/);
     await assert.rejects(svcOf(p).decideKyc(UUID, 'SUPER_ADMIN', { kycId: UUID, status: 'REJECTED' }, net), /reason/);
     await assert.rejects(svcOf(p).decideKyc(UUID, 'SUPER_ADMIN', { kycId: 'nope', status: 'VERIFIED' }, net), /Invalid approval/);
+    // TenantAdmin role cannot decide another tenant's row.
+    await assert.rejects(svcOf(p).decideKyc(UUID, 'CONTENT_MODERATOR', { kycId: UUID, status: 'VERIFIED' }, { ...net, tenantId: 'other-tenant' }), /tenant scope/);
   }
   ok('Decide: approve/reject/review flips + 4 admin gates');
 }

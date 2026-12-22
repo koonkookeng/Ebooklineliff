@@ -2,18 +2,22 @@
 // Canonical: apps/backend/src/modules/kyc/services/kyc-risk.service.ts
 // - Tiers follow 111 §7.1 percent scale (≥95 LOW / 80–94 MEDIUM / <80 HIGH,
 //   duplicate ID → CRITICAL); the 085 0.90/0.75 submission gate is untouched.
-// - Duplicate detection uses the SHA-256 blind index (AES-GCM random IVs
-//   cannot be compared). Assessed best-effort post-submit — never blocks the
+// - Duplicate detection uses a keyed HMAC-SHA256 blind index (AES-GCM random
+//   IVs cannot be compared; keyed HMAC resists offline brute-force of the
+//   13-digit ID space). Assessed best-effort post-submit — never blocks the
 //   085 submission path. Zero new deps (node:crypto).
 import { Injectable, Logger } from '@nestjs/common';
-import { createHash } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import { PrismaService } from '../../../infra/database/prisma.service';
-import { KycEncryptionService } from './kyc-encryption.service';
+import { KycEncryptionService, resolveKycKey } from './kyc-encryption.service';
 import { thaiIdChecksum } from '@repo/shared';
 import { kycRiskTier111, type KYCRiskLevel } from '@repo/shared';
 
 export function blindIndexIdCard(idCardNumber: string): string {
-  return createHash('sha256').update(`kyc-id:${idCardNumber}`, 'utf8').digest('hex');
+  // Standalone helper keys off the same resolver as KycEncryptionService;
+  // the service path calls encryption.fingerprint() with its exact key.
+  const key = resolveKycKey();
+  return createHmac('sha256', key).update(`kyc-id:${idCardNumber}`, 'utf8').digest('hex');
 }
 
 @Injectable()
@@ -41,7 +45,7 @@ export class KycRiskService {
         idNumber = '';
       }
       const checksumValid = idNumber ? thaiIdChecksum(idNumber) : false;
-      const blindIdx = idNumber ? blindIndexIdCard(idNumber) : null;
+      const blindIdx = idNumber ? this.encryption.fingerprint(idNumber) : null;
       const duplicate = blindIdx
         ? (await this.prisma.creatorKYC.count({ where: { idCardBlindIdx: blindIdx, id: { not: kycId } } })) > 0
         : false;

@@ -230,6 +230,8 @@ input CreatorKYCInput {
   taxId: String  
 }
 
+> Review pass 4 note: the runtime SDL (`apps/backend/src/api/graphql/identity.graphql`) consolidates KYC submission into the 085 `submitKyc` lane — `submitCreatorKYC` shown above is intentionally absent from runtime SDL (documented in the SDL header).
+
 ### **4\. Database & SDID Persistence Layer (PostgreSQL 16\)**
 
 #### **4.1 Prisma Relational Schema Spec (Identity Focus)**
@@ -604,7 +606,7 @@ export default function CreatorKYCPage() {
 
 ### **10\. Auto-QA & Autonomous Self-Healing Loop**
 
-#### **10.1 Automated Integration Testing (tests/identity/kyc.spec.ts)**
+#### **10.1 Automated Integration Testing (scripts/test-phase003-004-contracts.ts — review pass 4 substitution; the named tests/identity/kyc.spec.ts never materialised)**
 
 TypeScript  
 import { Test } from '@nestjs/testing';  
@@ -668,3 +670,13 @@ describe('Atomic Phase 003 Integration Test \- Identity & KYC', () \=\> {
 * **Task 5:** พัฒนา UI หน้า e-KYC บน LINE LIFF ด้วย React Hook Form \+ Zod \+ Cloudflare R2 Upload Pipeline  
 * **Task 6:** รัน TDD Integration Suite ตรวจสอบความถูกต้องของระบบ Identity และอนุมัติการผสานโค้ดผ่าน 9 Enterprise Golden Gatekeepers (คะแนนเต็ม 100/100)
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4; contract suite strengthened 9 → 11 groups incl. cipher parity/presign/payout mapping)
+* **IN_SCOPE_FILES:** identity + kyc backend modules, `packages/db/prisma/schema.prisma` (User/UserAddress/CreatorKYC/CreatorPayoutAccount/KYCAuditLog), `packages/shared/src/schemas/identity.zod.ts`, `apps/frontend/app/(liff)/profile/**`, `apps/frontend/components/identity/**` — all present as real implementation
+* **FIXES:** unified legacy 003 `CryptoService` onto the canonical 085 AES-256-GCM envelope/key (`KYC_ENC_KEY`, no JWT_SECRET fallback; legacy `KYC_ENCRYPTION_KEY` alias) and encrypted bank/tax values instead of plaintext (C-012); fixed `PrismaKycStore.upsertPayoutAccount` `kycId`→`creatorKycId` mapping + supplied required legacy bank columns on `upsertKyc` create (C-011); bound self-service `/kyc/view-url` to the caller's own key prefix and admin `/admin/kyc/view-url` to the audited row + tenant (C-009); tenant-scoped all queue/review/decide/queue-list paths (global SUPER_ADMIN/FINANCE_ADMIN, JWT-pinned roles fail-closed) and aligned controller `@RequireAdminRoles`/handler/service/confirmed-matrix roles on SUPER_ADMIN/FINANCE_ADMIN/SUPPORT_STAFF (C-010/C-014); added `JwtAuthGuard+TenantGuard` / `GqlAuthGuard` to identity REST/GraphQL (C-013); wrapped default-address flip+write in a transaction (C-019); keyed HMAC blind index (C-020); redacted PII from verdict notification logs (C-015); nullable `lineUserId` in SDL (C-016); required `KYC_ENC_KEY` in compose + `.env.example` (C-017); sanitised queue pagination NaN (C-018); frontend profile/KYC/address-book 5-state + link + accessibility fixes (C-021)
+* **DOCS:** new `docs/adr/ADR-003-core-identity-kyc.md`; findings register C-009…C-021 + F-014/F-015; §10.1 dead `tests/identity/kyc.spec.ts` path annotated to the hermetic contract suite; SDL `submitCreatorKYC` deviation noted
+* **CONTRACTS:** `scripts/test-phase003-004-contracts.ts` 9 → 11 groups (cipher parity, presign ownership, payout relation mapping); phase085/111 suites also updated with tenant-scope assertions; 3x pass each
+* **VERIFY:** `pnpm verify:all` ×3 rounds; backend+frontend tsc pass; `docker compose config -q` valid and bundle guard pass

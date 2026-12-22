@@ -29,29 +29,33 @@ export class IdentityService {
 
   async upsertAddress(userId: string, input: UserAddressInput) {
     const validated = UserAddressSchema.parse(input);
-    if (validated.id) {
-      const { id, ...rest } = validated;
-      // IDOR guard: an address id from another user must never be updatable,
-      // nor may ownership be transferred by including userId in the data.
-      const owned = await this.prisma.userAddress.findFirst({ where: { id, userId } });
-      if (!owned) throw new NotFoundException('Address not found');
+    // Default-flag flip + write are one transaction: concurrent saves must not
+    // leave two addresses marked default.
+    return this.prisma.$transaction(async (tx) => {
+      if (validated.id) {
+        const { id, ...rest } = validated;
+        // IDOR guard: an address id from another user must never be updatable,
+        // nor may ownership be transferred by including userId in the data.
+        const owned = await tx.userAddress.findFirst({ where: { id, userId } });
+        if (!owned) throw new NotFoundException('Address not found');
+        if (validated.isDefault) {
+          await tx.userAddress.updateMany({
+            where: { userId, isDefault: true },
+            data: { isDefault: false },
+          });
+        }
+        return tx.userAddress.update({ where: { id }, data: rest });
+      }
       if (validated.isDefault) {
-        await this.prisma.userAddress.updateMany({
+        await tx.userAddress.updateMany({
           where: { userId, isDefault: true },
           data: { isDefault: false },
         });
       }
-      return this.prisma.userAddress.update({ where: { id }, data: rest });
-    }
-    if (validated.isDefault) {
-      await this.prisma.userAddress.updateMany({
-        where: { userId, isDefault: true },
-        data: { isDefault: false },
-      });
-    }
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { id: _ignored, ...rest } = validated;
-    return this.prisma.userAddress.create({ data: { ...rest, userId } });
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { id: _ignored, ...rest } = validated;
+      return tx.userAddress.create({ data: { ...rest, userId } });
+    });
   }
 
   deleteAddress(userId: string, addressId: string) {

@@ -122,59 +122,64 @@ export function AddressBookManager() {
 
   if (uiState === 'LIFF_INIT') {
     return (
-      <main aria-busy="true" style={{ padding: 24 }}>
+      <div aria-busy="true" role="status" style={{ padding: 24 }}>
         <p>กำลังโหลดสมุดที่อยู่…</p>
-      </main>
+      </div>
     );
   }
 
   return (
     <section aria-label="address-book">
       {notice ? <p role={uiState === 'ERROR' ? 'alert' : 'status'}>{notice}</p> : null}
+      {uiState === 'ERROR' ? (
+        <button type="button" onClick={() => void load()}>
+          ลองใหม่
+        </button>
+      ) : null}
       <ul>
         {addresses.map((a) => (
           <li key={a.id}>
             <strong>{a.recipient}</strong> {a.addressLine1} {a.district} {a.province} {a.postalCode}
             {a.isDefault ? ' (ค่าเริ่มต้น)' : null}{' '}
-            <button type="button" onClick={() => onEdit(a)}>แก้ไข</button>{' '}
-            <button type="button" onClick={() => void onDelete(a.id)}>ลบ</button>
+            <button type="button" aria-label={`แก้ไขที่อยู่ของ ${a.recipient}`} onClick={() => onEdit(a)}>แก้ไข</button>{' '}
+            <button type="button" aria-label={`ลบที่อยู่ของ ${a.recipient}`} onClick={() => void onDelete(a.id)}>ลบ</button>
           </li>
         ))}
       </ul>
       <form onSubmit={(e) => void handleSubmit(onSubmit)(e)}>
         <div>
-          <label>ชื่อผู้รับ</label>
-          <input {...register('recipient')} />
+          <label htmlFor="addr-recipient">ชื่อผู้รับ</label>
+          <input id="addr-recipient" {...register('recipient')} />
           {errors.recipient ? <p role="alert">{errors.recipient.message}</p> : null}
         </div>
         <div>
-          <label>โทรศัพท์ (0xxxxxxxxx)</label>
-          <input {...register('phoneNumber')} inputMode="tel" />
+          <label htmlFor="addr-phone">โทรศัพท์ (0xxxxxxxxx)</label>
+          <input id="addr-phone" {...register('phoneNumber')} inputMode="tel" />
           {errors.phoneNumber ? <p role="alert">{errors.phoneNumber.message}</p> : null}
         </div>
         <div>
-          <label>ที่อยู่บรรทัดที่ 1</label>
-          <input {...register('addressLine1')} />
+          <label htmlFor="addr-line1">ที่อยู่บรรทัดที่ 1</label>
+          <input id="addr-line1" {...register('addressLine1')} />
           {errors.addressLine1 ? <p role="alert">{errors.addressLine1.message}</p> : null}
         </div>
         <div>
-          <label>ตำบล/แขวง</label>
-          <input {...register('subdistrict')} />
+          <label htmlFor="addr-subdistrict">ตำบล/แขวง</label>
+          <input id="addr-subdistrict" {...register('subdistrict')} />
           {errors.subdistrict ? <p role="alert">{errors.subdistrict.message}</p> : null}
         </div>
         <div>
-          <label>อำเภอ/เขต</label>
-          <input {...register('district')} />
+          <label htmlFor="addr-district">อำเภอ/เขต</label>
+          <input id="addr-district" {...register('district')} />
           {errors.district ? <p role="alert">{errors.district.message}</p> : null}
         </div>
         <div>
-          <label>จังหวัด</label>
-          <input {...register('province')} />
+          <label htmlFor="addr-province">จังหวัด</label>
+          <input id="addr-province" {...register('province')} />
           {errors.province ? <p role="alert">{errors.province.message}</p> : null}
         </div>
         <div>
-          <label>รหัสไปรษณีย์ (5 หลัก)</label>
-          <input {...register('postalCode')} inputMode="numeric" />
+          <label htmlFor="addr-postal">รหัสไปรษณีย์ (5 หลัก)</label>
+          <input id="addr-postal" {...register('postalCode')} inputMode="numeric" />
           {errors.postalCode ? <p role="alert">{errors.postalCode.message}</p> : null}
         </div>
         <label>

@@ -10,17 +10,19 @@ const { GqlExecutionContext } = backendRequire('@nestjs/graphql') as {
 };
 import { GqlAuthGuard } from '../apps/backend/src/modules/auth/guards/gql-auth.guard';
 import {
+  AuthenticateLineLiffInputSchema,
+  GetEbookChunkInputSchema,
+  CreateOrderInputSchema,
+  EasySlipWebhookPayloadSchema,
+} from '../packages/shared/src/index';
+import {
   UserRoleEnum,
   KYCStatusEnum,
   thaiIdChecksum,
   UserAddressSchema,
   CreatorKYCSchema,
   UserProfileSchema,
-  AuthenticateLineLiffInputSchema,
-  GetEbookChunkInputSchema,
-  CreateOrderInputSchema,
-  EasySlipWebhookPayloadSchema,
-} from '../packages/shared/src/index';
+} from '../packages/shared/src/schemas/identity.zod';
 
 // ---- Phase 003: identity ----
 assert.deepEqual(UserRoleEnum.options, [
@@ -32,13 +34,15 @@ assert.deepEqual(UserRoleEnum.options, [
   'SELLER',
   'MEMBER',
 ]);
-assert.deepEqual(KYCStatusEnum.options, ['NOT_SUBMITTED', 'PENDING', 'VERIFIED', 'REJECTED', 'ACTION_REQUIRED']);
+assert.deepEqual(KYCStatusEnum.options, ['NOT_SUBMITTED', 'PENDING', 'VERIFIED', 'REJECTED']);
 
 // Thai ID checksum: valid fixture '1100400123450' (spec), invalid variants
 assert.equal(thaiIdChecksum('1100400123450'), true);
 assert.equal(thaiIdChecksum('1100400123451'), false);
 assert.equal(thaiIdChecksum('123'), false);
 assert.equal(thaiIdChecksum('abcdefghijklm'), false);
+assert.equal(thaiIdChecksum('0000000000000'), false);
+assert.equal(thaiIdChecksum(''), false);
 
 const address = {
   recipient: 'สมชาย ใจดี',
@@ -51,8 +55,12 @@ const address = {
 };
 const parsedAddress = UserAddressSchema.parse(address);
 assert.equal(parsedAddress.isDefault, false);
+assert.doesNotThrow(() => UserAddressSchema.parse(address));
 assert.throws(() => UserAddressSchema.parse({ ...address, phoneNumber: '123' }));
 assert.throws(() => UserAddressSchema.parse({ ...address, postalCode: '1011' }));
+assert.throws(() => UserAddressSchema.parse({ ...address, recipient: 'A' }));
+assert.throws(() => UserAddressSchema.parse({ ...address, addressLine1: 'sho' }));
+assert.throws(() => UserAddressSchema.parse({ ...address, postalCode: 'abcde' }));
 
 const kyc = {
   idCardNumber: '1100400123450',
@@ -61,22 +69,74 @@ const kyc = {
   bankAccountNumber: '1234567890',
   bankAccountName: 'Test User',
 };
-CreatorKYCSchema.parse(kyc);
+assert.doesNotThrow(() => CreatorKYCSchema.parse(kyc));
 assert.throws(() => CreatorKYCSchema.parse({ ...kyc, idCardNumber: '1100400123451' }));
+assert.throws(() => CreatorKYCSchema.parse({ ...kyc, idCardImageUrl: 'not-a-url' }));
+assert.throws(() => CreatorKYCSchema.parse({ ...kyc, bankName: 'A' }));
+assert.throws(() => CreatorKYCSchema.parse({ ...kyc, bankAccountNumber: '123' }));
+assert.throws(() => CreatorKYCSchema.parse({ ...kyc, bankAccountName: 'A' }));
+assert.doesNotThrow(() => CreatorKYCSchema.parse({ ...kyc, taxId: undefined }));
 
-UserProfileSchema.parse({
-  id: '123e4567-e89b-12d3-a456-426614174000',
-  lineUserId: 'U123',
-  email: 'a@b.co',
-  phone: '0812345678',
-  displayName: 'Test',
-  avatarUrl: null,
-  role: 'MEMBER',
-  kycStatus: 'NOT_SUBMITTED',
-  walletBalance: 0,
-  rewardPoints: 0,
-  affiliateCode: 'AFF-1',
-});
+assert.doesNotThrow(() =>
+  UserProfileSchema.parse({
+    id: '123e4567-e89b-12d3-a456-426614174000',
+    lineUserId: 'U123',
+    email: 'a@b.co',
+    phone: '0812345678',
+    displayName: 'Test',
+    avatarUrl: null,
+    role: 'MEMBER',
+    kycStatus: 'NOT_SUBMITTED',
+    walletBalance: 0,
+    rewardPoints: 0,
+    affiliateCode: 'AFF-1',
+  }),
+);
+assert.throws(() =>
+  UserProfileSchema.parse({
+    id: 'not-uuid',
+    lineUserId: 'U123',
+    email: 'a@b.co',
+    phone: '0812345678',
+    displayName: 'Test',
+    avatarUrl: null,
+    role: 'MEMBER',
+    kycStatus: 'NOT_SUBMITTED',
+    walletBalance: 0,
+    rewardPoints: 0,
+    affiliateCode: 'AFF-1',
+  }),
+);
+assert.throws(() =>
+  UserProfileSchema.parse({
+    id: '123e4567-e89b-12d3-a456-426614174000',
+    lineUserId: 'U123',
+    email: 'not-email',
+    phone: '0812345678',
+    displayName: 'Test',
+    avatarUrl: null,
+    role: 'MEMBER',
+    kycStatus: 'NOT_SUBMITTED',
+    walletBalance: 0,
+    rewardPoints: 0,
+    affiliateCode: 'AFF-1',
+  }),
+);
+assert.throws(() =>
+  UserProfileSchema.parse({
+    id: '123e4567-e89b-12d3-a456-426614174000',
+    lineUserId: 'U123',
+    email: 'a@b.co',
+    phone: '0812345678',
+    displayName: 'Test',
+    avatarUrl: 'not-a-url',
+    role: 'MEMBER',
+    kycStatus: 'NOT_SUBMITTED',
+    walletBalance: 0,
+    rewardPoints: 1.5,
+    affiliateCode: 'AFF-1',
+  }),
+);
 
 // ---- Phase 004: graphql + webhook ----
 AuthenticateLineLiffInputSchema.parse({
@@ -149,12 +209,28 @@ import { IdentityService } from '../apps/backend/src/modules/identity/applicatio
   }
 }
 
+async function runProvisionGroup(): Promise<void> {
+  const prismaMock = {
+    user: {
+      async upsert(args: { create: Record<string, unknown> }) {
+        return { id: 'u-prov', ...args.create };
+      },
+    },
+  };
+  const svc = new IdentityService(prismaMock as never);
+  const u = (await svc.provisionFromLineLogin('LINE_X', 'Tester', 'https://a/b.png')) as Record<string, unknown>;
+  assert.equal(u['lineUserId'], 'LINE_X');
+  assert.equal(u['displayName'], 'Tester');
+  assert.equal(u['avatarUrl'], 'https://a/b.png');
+}
+
 async function runAddressGroups(): Promise<void> {
 const A_OLD = '123e4567-e89b-12d3-a456-426614174001';
 const addressRows: Array<Record<string, unknown>> = [
   { id: A_OLD, userId: 'u1', recipient: 'Old', phoneNumber: '0812345678', addressLine1: '12345 Long street', subdistrict: 'Klong', district: 'Klong', province: 'Bangkok', postalCode: '10110', isDefault: true },
 ];
 const addressDb = {
+  $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => fn(addressDb),
   userAddress: {
     async updateMany(a: { where: Record<string, unknown>; data: Record<string, unknown> }) {
       let count = 0;
@@ -262,7 +338,70 @@ assert.ok(
   'Apollo context factory must not leak any',
 );
 
-runAddressGroups()
+// Phase 003 REVIEW: KYC writer/reader cipher parity, upload-key binding,
+// payout relation mapping (pass-4 fixes) — all hermetic.
+async function runKycSecurityGroup(): Promise<void> {
+  const prevKey = process.env.KYC_ENC_KEY;
+  const prevLegacyKey = process.env.KYC_ENCRYPTION_KEY;
+  process.env.KYC_ENC_KEY = 'ab'.repeat(32);
+  delete process.env.KYC_ENCRYPTION_KEY;
+  try {
+    const { CryptoService } = await import('../apps/backend/src/modules/identity/infrastructure/encryption/crypto.service');
+    const { KycEncryptionService } = await import('../apps/backend/src/modules/kyc/services/kyc-encryption.service');
+    const { maskBankAccountNumber, PiiCryptoService } = await import('../apps/backend/src/modules/kyc/services/pii-crypto.service');
+    const writer = new CryptoService();
+    const reader = new KycEncryptionService();
+    const envelope = writer.encrypt('1100400123450');
+    assert.equal(envelope.split(':').length, 3, 'canonical iv:tag:ct envelope');
+    assert.equal(reader.decrypt(envelope), '1100400123450', 'legacy writer decrypts with 085 reader');
+    assert.equal(writer.decrypt(reader.encrypt('1234567890')), '1234567890', '085 writer decrypts with legacy reader');
+    const pii = new PiiCryptoService(reader);
+    assert.equal(maskBankAccountNumber(pii.decrypt(writer.encrypt('1234567890'))), 'XXX-X-X6789-X');
+
+    const { KycSubmissionController } = await import('../apps/backend/src/modules/kyc/controllers/kyc-submission.controller');
+    let viewed: string | null = null;
+    const ctrl = new KycSubmissionController(
+      {} as never,
+      { viewUrl: (key: string) => { viewed = key; return { url: 'https://vault.local/x', expiresInSec: 180 }; } } as never,
+    );
+    const req = { user: { id: 'u1' } };
+    await ctrl.viewUrl(req, 'tenants/kyc/u1/id-card-123.jpg');
+    assert.equal(viewed, 'tenants/kyc/u1/id-card-123.jpg', 'own upload presigns');
+    await assert.rejects(async () => ctrl.viewUrl(req, 'tenants/kyc/u2/id-card-123.jpg'), /not owned/);
+    await assert.rejects(async () => ctrl.viewUrl(req, 'tenants/kyc/u1/../u2/x.jpg'), /not owned/);
+    await assert.rejects(async () => ctrl.viewUrl(req, undefined), /not owned/);
+
+    const { PrismaKycStore } = await import('../apps/backend/src/modules/kyc/services/kyc-verification.service');
+    let payoutArgs: Record<string, unknown> | null = null;
+    const store = new PrismaKycStore({
+      creatorPayoutAccount: {
+        async upsert(a: Record<string, unknown>) { payoutArgs = a; return {}; },
+      },
+    } as never);
+    await store.upsertPayoutAccount({
+      kycId: 'kyc-1',
+      userId: 'u1',
+      bankCode: 'KBANK',
+      bankAccountNumberEnc: envelope,
+      bankAccountName: 'Test User',
+      nameMatchScore: 1,
+    });
+    assert.ok(payoutArgs, 'payout upsert called');
+    const pa = payoutArgs as unknown as { where: Record<string, unknown>; update: Record<string, unknown>; create: Record<string, unknown> };
+    assert.equal(pa.where['creatorKycId'], 'kyc-1');
+    assert.equal(pa.create['creatorKycId'], 'kyc-1');
+    assert.ok(!('kycId' in pa.update) && !('kycId' in pa.create), 'no unknown kycId argument');
+  } finally {
+    if (prevKey === undefined) delete process.env.KYC_ENC_KEY;
+    else process.env.KYC_ENC_KEY = prevKey;
+    if (prevLegacyKey === undefined) delete process.env.KYC_ENCRYPTION_KEY;
+    else process.env.KYC_ENCRYPTION_KEY = prevLegacyKey;
+  }
+}
+
+runProvisionGroup()
+  .then(() => runAddressGroups())
+  .then(() => runKycSecurityGroup())
   .then(() => console.log('phase003+004 contract tests: all groups passed'))
   .catch((err) => {
     console.error('phase003+004 contract tests FAILED:', err);

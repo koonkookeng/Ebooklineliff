@@ -60,15 +60,16 @@ function bankCodeFromName(bankName: string): string {
   return known[bankName.trim()] ?? 'KBANK';
 }
 
-function ctxOf(ctx: LooseCtx): { userId: string; role?: string; ip: string; ua: string; tenant: string } {
+function ctxOf(ctx: LooseCtx): { userId: string; role?: string; tenantId?: string; ip: string; ua: string; tenant: string } {
   const req = (ctx['req'] as Record<string, unknown> | undefined) ?? {};
-  const user = (req['user'] as { id?: string; role?: string } | undefined) ?? {};
+  const user = (req['user'] as { id?: string; role?: string; tenantId?: string } | undefined) ?? {};
   const headers = (req['headers'] as Record<string, string> | undefined) ?? {};
   if (!user.id) throw new BadRequestException('Missing authentication');
   const fwd = headers['x-forwarded-for'] ?? '';
   return {
     userId: user.id,
     ...(user.role ? { role: user.role } : {}),
+    ...(user.tenantId ? { tenantId: user.tenantId } : {}),
     ip: ((req['ip'] as string | undefined) ?? fwd.split(',')[0]?.trim() ?? '0.0.0.0'),
     ua: headers['user-agent'] ?? 'unknown',
     tenant: headers['x-tenant-slug'] ?? headers['x-tenant-identifier'] ?? 'default',
@@ -94,6 +95,7 @@ export class KycQueueResolver {
     return this.review.getQueue(c.role, {
       ...(status ? { status } : {}),
       ...(riskLevel ? { riskLevel } : {}),
+      ...(c.tenantId ? { tenantId: c.tenantId } : {}),
       ...(page ? { page } : {}),
       ...(limit ? { limit } : {}),
     });
@@ -109,7 +111,7 @@ export class KycQueueResolver {
     const c = ctxOf(ctx);
     if (!c.userId) throw new BadRequestException('Missing authentication');
     return this.review.review(
-      { id: c.userId, role: c.role },
+      { id: c.userId, role: c.role, ...(c.tenantId ? { tenantId: c.tenantId } : {}) },
       { kycId, status: action, ...(rejectionReason ? { rejectionReason } : {}) },
       { ipAddress: c.ip, userAgent: c.ua, tenantName: c.tenant },
     );

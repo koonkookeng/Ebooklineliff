@@ -31,8 +31,12 @@ export class KYCService {
       throw new BadRequestException('การยืนยันตัวตนได้รับการอนุมัติเรียบร้อยแล้ว');
     }
 
-    // 3. Encrypt sensitive PII
+    // 3. Encrypt sensitive PII — account number / tax id never land in
+    //    plaintext on the legacy CreatorKYC columns either. Same canonical
+    //    AES-256-GCM envelope as the 085 writer so reviewers can decrypt.
     const encryptedIdCard = this.crypto.encrypt(validated.idCardNumber);
+    const encryptedBankAccount = this.crypto.encrypt(validated.bankAccountNumber);
+    const encryptedTaxId = validated.taxId ? this.crypto.encrypt(validated.taxId) : undefined;
 
     // 4. Atomic transaction: upsert KYC + status + audit
     return await this.prisma.$transaction(async (tx) => {
@@ -42,18 +46,18 @@ export class KYCService {
           idCardNumberEnc: encryptedIdCard,
           idCardImageUrl: validated.idCardImageUrl,
           bankName: validated.bankName,
-          bankAccountNumber: validated.bankAccountNumber,
+          bankAccountNumber: encryptedBankAccount,
           bankAccountName: validated.bankAccountName,
-          taxId: validated.taxId,
+          taxId: encryptedTaxId,
         },
         create: {
           userId,
           idCardNumberEnc: encryptedIdCard,
           idCardImageUrl: validated.idCardImageUrl,
           bankName: validated.bankName,
-          bankAccountNumber: validated.bankAccountNumber,
+          bankAccountNumber: encryptedBankAccount,
           bankAccountName: validated.bankAccountName,
-          taxId: validated.taxId,
+          taxId: encryptedTaxId,
         },
       });
 
