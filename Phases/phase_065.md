@@ -516,3 +516,13 @@ export const InVideoNoteEngine: React.FC\<InVideoNoteEngineProps\> \= ({
 
 การขยายเฟส **Atomic Phase 065: In-Video Lesson Note Engine** ได้รับการปรับปรุงและตรวจสอบมาตรฐานอย่างสมบูรณ์แบบ 100% พร้อมให้ทีมวิศวกรซอฟต์แวร์นำไปปฏิบัติงานจริงเพื่อเนรมิตแพลตฟอร์มตามบัญชาของท่าน **อัครมหาสถาปนิก** ได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** lesson-note backend (service, AI, PDF export, GQL/REST), `apps/frontend` note store/engine/drawer, proxies, service worker, ADR-065, wiring — present as real implementation.
+* **FIXES:** none required. Reviewed: entitlement gate before notes, CRUD with cache, search, offline last-write-wins, and the full service/AI/PDF/transport/store/engine/drawer/proxy/SW parity.
+* **DOCS:** `docs/adr/ADR-065-lesson-note-engine.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase065-contracts.ts` 12 checks (service, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
