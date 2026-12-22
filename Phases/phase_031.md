@@ -405,3 +405,13 @@ export const CanvasReaderWithKeepAlive: React.FC\<{ productId: string }\> \= ({ 
 
 ภารกิจการขยายเฟส **Atomic Phase 031: พัฒนาระบบ In-Mini-App Tab Viewport Keep-Alive Engine** เสร็จสมบูรณ์ ไร้ข้อผิดพลาด ตามมาตรฐานสูงสุดระดับโลกแล้วครับ ท่านอัครมหาสถาปนิก\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** keep-alive backend service/controller, `apps/frontend/components/keep-alive/KeepAliveProvider.tsx`, keep-alive hook/client store, reader/HLS/checkout track mounts, Prisma model, SDL, LIFF layout wiring, proxies — present as real implementation.
+* **FIXES:** none required. Reviewed: validation→400 and unknown row→404 mapping, client size gate + blob sweep + sub-150ms rehydrate measure, provider 5-state + visibility machine, hook cadence + Zod + budget + single-point rule, and track declarations across reader/HLS/checkout.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase031-contracts.ts` 9 checks (service, client, provider/hook, tracks/wiring/parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
