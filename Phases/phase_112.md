@@ -570,3 +570,13 @@ export default function AdminModerationStudio() {
 * **Task 8:** LINE LIFF Creator Appeal Sheet UI & LINE Flex Message Alert Integration  
 * **Task 9:** Final Gatekeeper Clearance & Stress Test Execution (อนุมัติผ่าน 9 Golden Gatekeepers ครบ 100 คะแนนเต็มจากสภาผู้เชี่ยวชาญ)
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** moderation engine backend (engine, admin controller, webhook event, Prisma models, SDL, aliases, module wiring), `apps/frontend` moderation shield + IndexedDB + 6 proxies, barrel, ADR-112 — present as real implementation.
+* **FIXES:** none required. Reviewed: Prisma Gate 1, SDL §3.2, alias/controller parity, module and webhook wiring, 5-state frontend shield, IndexedDB queue, and proxy coverage.
+* **DOCS:** `docs/adr/ADR-112-moderation.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase112-contracts.ts` 12/12 groups (engine, wiring, frontend) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
