@@ -362,6 +362,8 @@ async function main(): Promise<void> {
     // missing EbookDetail falls back to the default preview cap
     await assert.rejects(() => make({ entitled: false, previewPages: null, userId: null }).getChunk(q(11), req()), /อ่านตัวอย่าง/);
     ok('edge chunk caps anonymous/unentitled at previewPages, full only with live entitlement (F-001)');
+    const proxy = readFileSync('apps/frontend/app/api/reader/chunk/route.ts', 'utf8');
+    assert.ok(proxy.includes("req.headers.get('authorization')") && proxy.includes("req.headers.get('cookie')"), 'proxy forwards caller identity to the capped edge route');
   }
   console.log(`\nPhase 039 contracts: ${passed + 1} checks passed`);
 }

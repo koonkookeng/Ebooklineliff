@@ -429,3 +429,14 @@ describe('Foreground Watermark Performance Loop', () \=\> {
 
 เอกสารมาตรฐานการขยายเฟส **Atomic Phase 042: พัฒนาระบบ Foreground Forensic Watermarking** ฉบับนี้ ได้รับการรับรองและอนุมัติอย่างเป็นทางการจากสภาผู้เชี่ยวชาญ พร้อมนำไปดำเนินการเขียนโค้ดและพัฒนาจริงในโปรเจกต์ Ebook LINE LIFF ได้เสร็จสมบูรณ์ 100% ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only for the watermark engine; one cross-cutting proxy fix)
+* **IN_SCOPE_FILES:** watermark seed service, extractor/facade, Prisma watermark logs, resolver/SDL/controller, module/App wiring, `apps/frontend` watermark hook/overlays, proxies — present as real implementation.
+* **FIXES:** the watermark engine needed none (seed issuance is contract-shaped + audited + streamed and fails closed; extraction distinguishes fresh 100 / stale 50 / forged-or-swapped 0 + tampered; reader seed memo respects TTL and fails closed when unwired). Follow-through on **C-025**: the frontend `/api/reader/chunk` proxy now forwards Authorization/Cookie, so the entitlement cap does not lock out entitled readers.
+* **OPEN:** **F-007** stays open for the display-only reader hash derived from `productId`; the authoritative watermark is server-stamped per chunk (040), so this is cosmetic. **F-009** (render-time timestamp) stays with the player phase.
+* **DOCS:** this status block; findings C-025 addendum.
+* **CONTRACTS:** `scripts/test-phase042-contracts.ts` 9 checks (seed, extractor, memo, wiring/parity) + the proxy identity assertion in `test-phase039`; all pass 3×.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
