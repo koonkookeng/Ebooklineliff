@@ -103,6 +103,15 @@ function ok(name: string) {
 }
 
 // A failed dynamic import must not permanently poison the SDK singleton.
+// ---------- 7. F-010: tenant LIFF id is resolved from the middleware cookie,
+// not a dynamic env lookup (Next cannot inline those in client bundles).
+{
+  const layout = fs.readFileSync('apps/frontend/app/(liff)/layout.tsx', 'utf8');
+  assert.ok(!/process\.env\[/.test(layout), 'no dynamic process.env[...] in the client layout');
+  assert.ok(layout.includes('tenant-theme='), 'reads the middleware tenant-theme cookie');
+  assert.ok(layout.includes('NEXT_PUBLIC_DEFAULT_LIFF_ID') && layout.includes('NEXT_PUBLIC_LIFF_ID'), 'static env fallback only');
+  ok('LIFF ID resolves tenant-theme cookie → static default (F-010)');
+}
 const sdkSrc = fs.readFileSync('apps/frontend/lib/liff/liff-sdk.ts', 'utf8');
 assert.ok(sdkSrc.includes('initPromise = null'), 'LIFF SDK import failure must be retryable');
-console.log(`\nPhase 021 contracts: ${passed + 1}/7 groups passed`);
+console.log(`\nPhase 021 contracts: ${passed + 1}/8 groups passed`);

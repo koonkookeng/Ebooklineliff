@@ -32,15 +32,35 @@ import { ProductionStateGate } from '../../components/go-live/ProductionStateGat
 const CLIENT_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.0.0-dev';
 const CLIENT_BUILD_HASH = process.env.NEXT_PUBLIC_BUILD_HASH ?? 'dev-local';
 
-function resolveLiffId(tenant: string): string {
-  if (typeof window !== 'undefined') {
-    const fromMeta = document.querySelector('meta[name="liff-id"]')?.getAttribute('content');
-    if (fromMeta) return fromMeta;
+/**
+ * Tenant → LIFF ID from the middleware-written `tenant-theme` cookie (the same
+ * server-resolved branding source, Phase 030/071). Next only inlines
+ * statically-analysable NEXT_PUBLIC_* access, so the previous dynamic
+ * per-tenant env lookup never resolved in the browser and every tenant fell
+ * back to the default LIFF ID (F-010).
+ */
+function tenantThemeLiffId(): string | null {
+  if (typeof document === 'undefined') return null;
+  const raw = document.cookie
+    .split(';')
+    .map((c) => c.trim())
+    .find((c) => c.startsWith('tenant-theme='));
+  if (!raw) return null;
+  try {
+    const theme = JSON.parse(decodeURIComponent(raw.slice('tenant-theme='.length))) as { liffId?: unknown };
+    return typeof theme.liffId === 'string' && theme.liffId ? theme.liffId : null;
+  } catch {
+    return null;
   }
-  if (tenant !== 'default' && process.env[`NEXT_PUBLIC_LIFF_ID_${tenant.toUpperCase()}`]) {
-    return process.env[`NEXT_PUBLIC_LIFF_ID_${tenant.toUpperCase()}`] as string;
-  }
-  return process.env.NEXT_PUBLIC_DEFAULT_LIFF_ID ?? process.env.NEXT_PUBLIC_LIFF_ID ?? 'default-liff-id';
+}
+
+function resolveLiffId(_tenant: string): string {
+  return (
+    tenantThemeLiffId() ??
+    process.env.NEXT_PUBLIC_DEFAULT_LIFF_ID ??
+    process.env.NEXT_PUBLIC_LIFF_ID ??
+    'default-liff-id'
+  );
 }
 
 function LiffSegmentInner({ children }: { children: React.ReactNode }) {
