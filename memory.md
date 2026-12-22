@@ -607,3 +607,5 @@
 - Phase 007 REVIEW (pass 4, verification-only): QR cross-device sync real (sealed ephemeral nonce envelope, single-use device-bound claim, PIN step-up, reject invalidation, prod secret fail-closed); all in-scope backend/frontend paths present; ADR-007 exists; test-phase007 8 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 008 review.
 
 - Phase 008 REVIEW (pass 4, verification-only): product catalog schema + service real (atomic hybrid bundle create, soft-delete keeps stock, publish/reserve guards, tenant-isolated list/search + PDP cache); ADR-008 exists; test-phase008 6 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 009 review.
+
+- Phase 009 REVIEW (pass 4, verification-only): product search real (faceted + predictive, unpublished excluded, Redis-first <5ms, zero-result stream, 30/min limit, LIFF catalog 5-state); ADR-009 exists; test-phase009 6 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 010 review.

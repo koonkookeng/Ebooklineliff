@@ -561,3 +561,13 @@ export const PredictiveSearchBar: React.FC \= () \=\> {
 * **Task 6:** พัฒนา UI Dynamic Faceted Filter Drawer บน Frontend  
 * **Task 7:** ทดสอบ Stress Test (Sub-50ms Latency & \< 30MB RAM Verification) และอนุมัติผ่าน 9 Golden Gatekeepers ครบ 100 คะแนนเต็ม
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** `apps/backend/src/modules/catalog/**` search repository/handlers, `packages/shared` search Zod contracts, `apps/frontend/app/(liff)/catalog/**` viewport, search GraphQL SDL/resolver — present as real implementation.
+* **FIXES:** none required. Reviewed: faceted search + predictive search exclude unpublished products, Redis-first <5ms path with zero-result stream, 30/min rate limit, and the LIFF catalog viewport covers LIFF_INIT/IDLE/LOADING/SUCCESS/ERROR.
+* **DOCS:** `docs/adr/ADR-009-product-search.md` already existed and matches the implementation.
+* **CONTRACTS:** `scripts/test-phase009-contracts.ts` 6 groups (repository, handlers, in-scope viewport) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
