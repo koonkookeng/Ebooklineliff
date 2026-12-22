@@ -721,3 +721,5 @@
 - Phase 064 REVIEW (pass 4, verification-only): progress background sync real (monotonic merge + conflict resolved=1 + ownership, verifier/sync/GQL/REST + queue/bg/hook/badge/proxy/ADR parity). test-phase064 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 065 review.
 
 - Phase 065 REVIEW (pass 4, verification-only): lesson notes real (entitlement gate + CRUD + cache + search + offline LWW, AI/PDF, store/engine/drawer/SW/proxy/ADR parity). test-phase065 12 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 066 review.
+
+- Phase 066 REVIEW (pass 4, verification-only): theme sync real (auto-create + upsert/fan-out/analytics + offline LWW, GQL/REST/SSE, store/provider/toggle/canvas/proxy/ADR parity). test-phase066 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 067 review.
