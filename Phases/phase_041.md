@@ -785,3 +785,13 @@ describe('Phase 041 \- Reader Control UI & Memory Guard', () \=\> {
 
 มาตรฐานการขยายเฟส **Atomic Phase 041: พัฒนา UI ควบคุมการอ่าน (Bookmark, Highlight, Dark Mode, Slider ปรับหน้า) บน LINE Mini App & Web** ฉบับนี้ ได้รับการยกระดับสู่มาตรฐานซอฟต์แวร์ระดับโลก สมบูรณ์แบบ พร้อมสำหรับการนำไปปรับใช้เขียนโค้ดจริงในระบบเรียบร้อยแล้วครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** reader-control backend service/controller/resolver/DTO, Prisma bookmark/highlight/preference models, SDL, module, barrel, `apps/frontend` reader-control store/components/page, proxies, dependency guard — present as real implementation.
+* **FIXES:** none required. Reviewed: highlight save with 1h container cache and corrupt rebuild, owned delete (ghost rows handled), preference defaults/upsert/change event/corrupt-row sanitize, unwired service fails closed, and the dependency-free guard.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase041-contracts.ts` 8 checks (highlight, preference, fail-closed, SSOT/wiring/UI parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
