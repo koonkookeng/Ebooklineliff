@@ -398,3 +398,13 @@ export const DownloadManagerDrawer: React.FC\<{ productId: string; title: string
 
 ภารกิจการขยายมาตรฐานการพัฒนาเฟส **Atomic Phase 068: พัฒนา In-App File Download Manager สำหรับบริหารจัดการเนื้อหาที่ดาวน์โหลดลงเครื่อง** เสร็จสิ้นสมบูรณ์ถูกต้องตามมาตรฐาน AN-HDS V4.0 Enterprise Edition ทุกประการ พร้อมให้นำไปปฏิบัติตามบัญชาของท่านอัครมหาสถาปนิกทันที
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** download-manager backend (service, controller, GQL), `apps/frontend` OPFS/DRM/worker/store/lib/drawer, proxies, ADR-068, wiring — present as real implementation.
+* **FIXES:** none required. Reviewed: entitlement gate, license issue/sign/wrap, status, revoke, quota enforcement, and the full service/controller/GQL/OPFS/worker/store/drawer parity.
+* **DOCS:** `docs/adr/ADR-068-download-manager.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase068-contracts.ts` 8 checks (service, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
