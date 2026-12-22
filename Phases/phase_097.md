@@ -553,3 +553,13 @@ export default function B2bClaimLiffPage() {
 
 **สรุปการอนุมัติ:** มาตรฐานการขยายเฟส **Atomic Phase 097** ได้รับการปรับปรุงอย่างสมบูรณ์แบบ ได้คะแนนเต็ม **100/100** จากสภาผู้เชี่ยวชาญ พร้อมให้นักพัฒนา นำไปลุยสร้างสรรค์โค้ดจริงได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** team/b2b seat backend (seat revoke, entitlement, pool release, dashboard funnel), module, GQL + alias, SDL, `apps/frontend` card + dashboard + hook, proxies, barrel, ADR-097 — present as real implementation.
+* **FIXES:** none required. Reviewed: revoke releases the seat, entitlement and pool together, funnel metrics, and 5-state zero-dependency card/dashboard parity.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase097-contracts.ts` 11 checks (revoke, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
