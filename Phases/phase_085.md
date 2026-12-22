@@ -458,3 +458,13 @@ export const applyKycWatermark \= (
 * **Task 8:** เชื่อมต่อ LINE Flex Message Notification แจ้งผลการอนุมัติ/ปฏิเสธ e-KYC ไปยัง Creator  
 * **Task 9:** Final Gatekeeper Clearance — รัน Stress Test และตรวจสอบผ่านเกณฑ์คะแนนเต็ม 100/100 จากสภาวิศวกร
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** creator e-KYC backend (submission, verification, encryption, admin console, queue), module, GQL + alias, SDL, `apps/frontend` wizard + admin console, proxies, barrel, Prisma KYC models, ADR-085 — present as real implementation.
+* **FIXES:** none required in this pass. The KYC lane was already hardened during the Phase 003 review (C-011/C-012/C-014/C-020) and this suite plus `test-phase003-004` prove the decide gates, cipher parity, tenant scope and watermark behavior.
+* **DOCS:** `docs/adr/ADR-085-creator-ekyc.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase085-contracts.ts` 12 checks (submission, decide, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
