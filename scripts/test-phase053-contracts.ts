@@ -101,7 +101,11 @@ const NOW_SEC = Math.floor(Date.now() / 1000);
   const t0 = Date.now();
   const { token, expiresAt } = svc.generateSignedSegmentToken(USER_ID, LESSON_ID, '1.2.3.4', USER_ID);
   assert.ok(Date.now() - t0 < HLS_MINT_BUDGET_MS * 100, 'mint path stays well under budget');
-  assert.ok(expiresAt - NOW_SEC <= HLS_SEGMENT_TOKEN_TTL_SEC && expiresAt > NOW_SEC);
+  // Compare against the current clock, not the module-load snapshot: under the
+  // full verify-all load this block can start >1s after NOW_SEC and a fixed
+  // snapshot made a valid 60s token look 61s.
+  const nowSec = Math.floor(Date.now() / 1000);
+  assert.ok(expiresAt - nowSec <= HLS_SEGMENT_TOKEN_TTL_SEC && expiresAt > nowSec);
   assert.equal(svc.verifySegmentToken(token, '1.2.3.4'), true);
 
   // Wrong network replays fail closed (IP binding).

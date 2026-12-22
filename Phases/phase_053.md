@@ -510,3 +510,13 @@ function hexToUint8Array(hexString: string): Uint8Array {
 
 เอกสารข้อกำหนดมาตรฐานการขยายเฟส **Atomic Phase 053** ฉบับนี้ ได้รับการปรับปรุงและตรวจสอบผ่านสภาผู้เชี่ยวชาญทุกสาขาวิชาอย่างพิถีพิถัน สมบูรณ์ 100% พร้อมให้นำไปปฏิบัติตามเพื่อสร้างระบบสตรีมมิ่งวิดีโอความปลอดภัยสูงสุดบน LINE LIFF & Web Platform ได้ทันทีครับท่านอัครมหาสถาปนิก\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4; flaky gate fixed)
+* **IN_SCOPE_FILES:** HLS signed-token generator/issuer, IP-bound DTO, gateway/guard/module, Prisma VideoStreamSession reuse, `apps/frontend` signed player and proxy — present as real implementation.
+* **FIXES:** `scripts/test-phase053-contracts.ts` was flaky under the full verify-all run (it compared a 60s token expiry against a module-load clock snapshot; if the block started >1s later the valid token looked 61s). It now compares against the current clock. Token minting itself needed no change (mint/verify/IP-bind/tamper/malformed/cross-secret fail-closed, edge-hit fast path, DB grant resolve, deny/expired 403, ledger row).
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase053-contracts.ts` 6 groups + 8 consecutive clean runs after the clock fix.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
