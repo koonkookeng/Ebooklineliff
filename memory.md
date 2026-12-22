@@ -735,3 +735,5 @@
 - Phase 071 REVIEW (pass 4, verification-only): tenant engine real (Redis-hit/DB-refill/404/custom-spoof/hub/outage, guard/interceptor/service/REST/GQL/SDL/middleware/theme/barrel parity). test-phase071 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 072 review.
 
 - Phase 072 REVIEW (pass 4, verification-only): company theme switching real (edge-hit/DB-refill/404/corrupt-heal/update-invalidate/outage, service/REST/module/GQL/SDL/middleware/client/provider/layout/proxy/CSS/barrel parity). test-phase072 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 073 review.
+
+- Phase 073 REVIEW (pass 4, verification-only): merchant dashboard real (product/payout/fulfillment use-cases + guards, REST/GQL, dashboard/proxy/hook/barrel parity, LIFF untouched). test-phase073 8 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 074 review.

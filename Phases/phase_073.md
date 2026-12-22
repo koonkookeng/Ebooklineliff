@@ -442,3 +442,13 @@ export default function MerchantDashboardLayout({
 
 เอกสารมาตรฐานการขยายเฟส **Atomic Phase 073: พัฒนา Unified Multi-Tenant Merchant Dashboard สำหรับผู้ขายและผู้สอนบน Web App** ฉบับนี้ได้รับการปรับปรุง ขยายความ และสอบทานเรียบร้อยแล้ว โดยได้รับการรับรองคะแนนเต็ม **100/100** จากสภาผู้เชี่ยวชาญทุกสาขา พร้อมให้นำไปใช้ในการพัฒนาซอฟต์แวร์จริงได้ทันทีตามบัญชาของท่านอัครมหาสถาปนิก
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** merchant dashboard backend use-cases (product/payout/fulfillment + guards), module, REST/GQL, `apps/frontend` dashboard pages, proxies, hook, barrel — present as real implementation.
+* **FIXES:** none required. Reviewed: guarded product/payout/fulfillment use-cases, merchant ownership checks, and module/transport/dashboard/proxy/hook parity with the LIFF surface untouched.
+* **DOCS:** `docs/adr/ADR-073-merchant-dashboard.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase073-contracts.ts` 8 checks (use-cases, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
