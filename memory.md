@@ -779,3 +779,5 @@
 - Phase 093 REVIEW (pass 4, verification-only): exam attempts real (start/submit/θ±/complete + 4 gates + stream <200ms, module/GQL/alias/SDL/runner/hook/proxies/barrel parity 5-state zero-dep). test-phase093 9 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 094 review.
 
 - Phase 094 REVIEW (pass 4, verification-only): quiz persistence real (3 persisted Q + 2 gates + stream, module/GQL/alias/SDL/studio/editor/overlay/hook/proxies/barrel parity 5-state zero-dep). test-phase094 15 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 095 review.
+
+- Phase 095 REVIEW (pass 4, verification-only): social reading likes real (idempotent toggle + counter + invalidate + stream, module/GQL/alias/SDL/overlay/drawer/hook/proxies/barrel parity 5-state zero-dep). test-phase095 11 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 096 review.

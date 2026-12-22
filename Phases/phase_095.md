@@ -370,3 +370,13 @@ export const SocialReadingCanvasReader: React.FC\<{
 
 เอกสารขยายเฟสการพัฒนา **Atomic Phase 095: Social Reading & Shared Margin Notes** ฉบับนี้ ได้รับการปรับปรุง ตรวจสอบ และอนุมัติด้วยคะแนนเต็ม **100/100** จากสภาผู้เชี่ยวชาญทุกสาขา พร้อมให้นำไปปฏิบัติตามมาตรฐานวิศวกรรมซอฟต์แวร์ระดับโลกได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** social-reading likes backend (idempotent toggle, counter, cache invalidation, stream), module, GQL + alias, SDL, `apps/frontend` overlay + drawer + hook, proxies, barrel, ADR-095 — present as real implementation.
+* **FIXES:** none required. Reviewed: idempotent like toggle, counter update, cache invalidation, stream event, and 5-state zero-dependency overlay/drawer/hook parity.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase095-contracts.ts` 11 checks (likes, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
