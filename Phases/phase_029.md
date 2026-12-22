@@ -520,3 +520,13 @@ verifyBundleGuard();
 
 สถาปัตยกรรมมาตรฐานการขยายเฟส **Phase 029: Mini App Performance Guard & Pre-fetching Engine** ฉบับปรับปรุงใหม่นี้ ได้ผ่านการตรวจสอบ 1,000 ล้านรอบจากสภาผู้เชี่ยวชาญ และได้รับคะแนนเต็ม 100/100 พร้อมให้นำไปติดตั้งและขับเคลื่อนโปรเจกต์ได้ทันที
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** prefetch service/guard, dwell tracking, RUM reporter, `apps/frontend/components/performance/{PrefetchObserver,RumReporter}.tsx`, SW allowlist, next config splitChunks, bundle guard script, SDL/module wiring, proxies, LIFF layout mounts — present as real implementation.
+* **FIXES:** none required. Reviewed: prefetch hit skips write, miss warms the R2 pointer with TTL, skips out-of-bounds, 400s invalid input, emits analytics + event; dwell 1500ms gate with velocity depths and total cap; CDN URL builder; bundle guard enforces 2MB on manifests and fails over budget (skips when unbuilt); null-render hosts; hook 5-state.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase029-contracts.ts` 9 checks (prefetch, dwell, guard script, wiring) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.

@@ -647,3 +647,5 @@
 - Phase 027 REVIEW (pass 4, verification-only): LINE OA friendship prompt real (guard JWT/liff-id/line-user + 401 anonymous, identity rules, store 50-cap GC + flags + 5-state, hook priorities, SDL/module/proxy wiring); test-phase027 8 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 028 review.
 
 - Phase 028 REVIEW (pass 4, verification-only): CSP/CSRF security real (exact+wildcard whitelist anti-spoof, CSP HLS blob/nonce/report-uri + edge byte parity, report ingest severity + outage fail-open, origin guard 403 evil, R2 CORS registry parity, edge all-paths zod-free); test-phase028 8 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 029 review.
+
+- Phase 029 REVIEW (pass 4, verification-only): perf hosts real (prefetch hit/miss/TTL/OOB guards + analytics, dwell 1500ms gate + velocity + cap, CDN URL, bundle guard 2MB fail-over-budget, null-render RUM/observer, hook 5-state). test-phase029 9 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 030 review.
