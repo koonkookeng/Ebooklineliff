@@ -714,3 +714,14 @@ describe('Phase 036: R2 Storage & Egress Guard Test Suite', () \=\> {
 
 มาตรฐานการขยายเฟส **Atomic Phase 036** ฉบับนี้ ได้รับการวิเคราะห์ พัฒนา และปรับปรุงอย่างสมบูรณ์แบบ 100% ครบถ้วนทุกมิติทางวิศวกรรมซอฟต์แวร์ พร้อมให้นำไปปฏิบัติตามเพื่อสร้างระบบ E-Book, E-Learning และ Social Commerce บน LINE LIFF ที่ทรงประสิทธิภาพสูงสุดและประหยัดต้นทุนค่า Egress ได้จริง 100% ครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** R2 vault services (SigV4 presign, chunker, transcoder), reader guard/controller/fetcher, HLS player + proxies, Prisma vault registry, `apps/backend/src/modules/kyc/infra/r2-private-vault.client.ts`, module wiring — present as real implementation.
+* **FIXES:** none required. Reviewed: SigV4 GET/PUT presign shapes with signed headers, honest failures and 503; chunker plan/checksum/upload/upsert idempotency and parity; transcoder ladder manifests + upload + parity; reader guard anonymous→401, preview→pass, grant→pass, unowned→403, lesson→controller; sliding-window fetcher with 404/invalid mapping and prefetch warm; player 5-state + native HLS.
+* **OPEN:** **F-017** stays open (reader `hasNext`/page bound and the R2 chunk stub in the 004 resolver) — the real fetch belongs to the reader phase; the vault client itself is implemented here.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase036-contracts.ts` 7 checks (presign, chunker, transcoder, guard, fetcher, player/vault) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
