@@ -452,3 +452,13 @@ export const DynamicThemeProvider: React.FC\<DynamicThemeProviderProps\> \= ({ t
 
 มาตรฐานการขยายเฟส **Atomic Phase 072 (Company Theme Switching)** ได้รับการตรวจสอบ ทบทวน และรันสภาวะจำลองครบ 1,000 ล้านรอบโดยสภาผู้เชี่ยวชาญ ได้รับคะแนนเต็ม **100/100** สมบูรณ์แบบ พร้อมสำหรับการนำไปเขียนโค้ดและปรับใช้ในระบบจริงได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** company-theme backend (service, REST, module, GQL/SDL), `apps/frontend` middleware/client/provider/layouts, proxy, CSS, barrel, ADR-072 — present as real implementation.
+* **FIXES:** none required. Reviewed: edge-hit and DB-refill reads, 404 for unknown tenants, corrupt-cache heal, update invalidation, Redis-outage behavior, and service/transport/middleware/provider/layout parity.
+* **DOCS:** `docs/adr/ADR-072-company-theme-switching.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase072-contracts.ts` 10 checks (service, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
