@@ -352,6 +352,14 @@ async function main(): Promise<void> {
   await sectionBuy();
   await sectionTopup();
   await sectionConcurrency();
+  // Phase 017 REVIEW: the slip top-up webhook is authenticated by HMAC.
+  {
+    const src = fs.readFileSync('apps/backend/src/modules/wallet/application/wallet-topup.controller.ts', 'utf8');
+    const route = src.slice(src.indexOf("@Post('topup/from-slip')"));
+    const handler = route.slice(0, route.indexOf('async topupFromSlip'));
+    assert.ok(handler.includes('@UseGuards(HmacSignatureGuard)'), 'topup webhook requires HMAC signature');
+    ok('slip top-up webhook is HMAC-guarded');
+  }
   console.log(`\nphase017 contract tests: ${passed} groups passed`);
 }
 

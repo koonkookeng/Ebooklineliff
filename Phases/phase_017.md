@@ -399,3 +399,13 @@ export const OneClickBuyButton: React.FC\<OneClickBuyProps\> \= ({
 * **Task 5:** พัฒนา One-Click Buy Component และ UI หน้ากระเป๋าเงินบน LINE LIFF  
 * **Task 6:** รัน Stress Test ประมวลผล Concurrent Transactions และส่งมอบงาน Phase 017 ด้วยคะแนนเต็ม 100/100
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4; contract suite 18 → 19 groups)
+* **IN_SCOPE_FILES:** `apps/backend/src/modules/wallet/**` (service, top-up controller, calculator), wallet ledger models in `packages/db/prisma/schema.prisma`, `packages/shared` wallet contracts, LIFF wallet/checkout surfaces — present as real implementation.
+* **FIXES:** closed **F-022** (C-023) — `POST /wallet/topup/from-slip` had no guard and trusted the body `userId`; it now requires `HmacSignatureGuard` (EasySlip HMAC over raw delivery bytes) as the caller trust boundary, layered on the C-022 recipient-account fail-closed check.
+* **DOCS:** this status block; findings register C-023.
+* **CONTRACTS:** `scripts/test-phase017-contracts.ts` 18 → 19 groups (affiliate idempotency, replay-claim release on DB failure, 20-way one-click race without negative balance, HMAC-guarded top-up route); 3× pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.

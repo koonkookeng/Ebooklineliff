@@ -623,3 +623,5 @@
 - Phase 015 REVIEW (pass 4, verification-only): atomic entitlement grant real (in-txn outbox + validated payload, P2002→409, outage retryable + retry row, retry drain, 20-way race 1 win/no double grant); ADR-015 exists; test-phase015 12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 016 review.
 
 - Phase 016 REVIEW (pass 4, verification-only): slip picker real (Zod sources/analytics/policy, guarded ingest + ordered fan-out + outage ack, fetchers/error map, offline/LIFF guards, size-gate ERROR state); ADR-016 exists; test-phase016 6 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 017 review.
+
+- Phase 017 REVIEW (pass 4): internal wallet real (atomic top-up ledgers + idempotent transRef, affiliate reward idempotent, replay-claim release on DB failure, 20-way one-click race no negative balance). FIX closed F-022/C-023: /wallet/topup/from-slip now HMAC-guarded (was unauthenticated + trusted body userId). CONTRACTS test-phase017 18→19 x3. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 018 review.

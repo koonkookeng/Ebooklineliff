@@ -9,6 +9,7 @@ import { WalletService } from './wallet.service';
 import { EasySlipVerifyAdapter } from '../../payment/services/easyslip-verify.adapter';
 import { topupBonus, topupTotal } from '../domain/wallet-calculator';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
+import { HmacSignatureGuard } from '../../../api/webhooks/guards/hmac-signature.guard';
 
 interface AuthedReq {
   user?: { id?: string };
@@ -34,6 +35,9 @@ export class WalletTopupController {
   ) {}
 
   @Post('topup/from-slip')
+  // Server-to-server EasySlip callback: the HMAC guard is the trust boundary
+  // for the caller-chosen userId (this endpoint used to be unauthenticated).
+  @UseGuards(HmacSignatureGuard)
   async topupFromSlip(@Body() body: unknown, @Headers('x-tenant-id') tenant?: string) {
     const parsed = TopupWebhookSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException('Invalid top-up webhook payload');
