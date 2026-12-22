@@ -569,3 +569,13 @@ export default function MyLibraryView({ tenantId }: { tenantId: string }) {
 
 มาตรฐานการขยายเฟส Atomic Phase 018 ฉบับนี้ ได้รับการตรวจทาน ปรับปรุงแก้ไข และลงคะแนนสมบูรณ์แบบ 100/100 จากสภาผู้เชี่ยวชาญทุกสาขา พร้อมให้นำไปปฏิบัติตามมาตรฐานระดับโลกเพื่อความสมบูรณ์แบบสูงสุดของโปรเจกต์ครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** `apps/backend/src/modules/{library,entitlement}/**` (library query service, access gate), `apps/frontend/app/(liff)/library/**` route + components, `packages/shared` library contracts — present as real implementation.
+* **FIXES:** none required. Reviewed: type-tab + search + pagination + sorts, boundary validation (400 on bad query/user), grant path DB → flag → telemetry with ~1ms cached hit, deny path for expired/unknown/false, resume routing (reader page / player seconds / catalog fallback), and the LIFF library 2-column RAM-guarded grid.
+* **DOCS:** status block records the pass-4 verification (no ADR-018 existed historically).
+* **CONTRACTS:** `scripts/test-phase018-contracts.ts` 12 groups (query, boundary, grant, deny, resume, LIFF route) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
