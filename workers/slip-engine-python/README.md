@@ -29,6 +29,9 @@ python3 -m unittest discover -s tests -v
 # docker
 docker build -t ebook-slip-engine .
 docker run --rm -p 8000:8000 ebook-slip-engine
+
+# or as the compose service (repo root)
+docker compose up -d slip-engine
 ```
 
 Then point the backend at it:
@@ -42,8 +45,10 @@ SLIP_INTERNAL_ENGINE_URL="http://localhost:8000"
 * Required: Python 3.11+ (standard library only for the API).
 * Optional extras in `requirements.txt`: Pillow (EXIF, pHash, ELA) and pyzbar
   (QR decode, needs `libzbar0`). The Dockerfile installs both.
-* OCR is pluggable through `SlipEngine(ocr_provider=...)`; PaddleOCR/Tesseract are
-  intentionally not pinned here (heavy, and the backend cross-validates sources).
+* Thai OCR: Tesseract (`tesseract-ocr-tha` + pytesseract) is wired as the default
+  provider when installed. `SLIP_OCR_LANG` (default `tha+eng`) and `SLIP_OCR_PSM`
+  (default `6`) tune it; `SlipEngine(ocr_provider=...)` also accepts PaddleOCR or
+  a custom engine.
 
 ## Security
 

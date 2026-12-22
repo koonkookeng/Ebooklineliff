@@ -173,6 +173,28 @@ services:
       sleep 3; done; exit 1"
 
   # -----------------------------------------------------------------
+  # Phase 153: Self-hosted slip engine (Python worker, internal engine)
+  # -----------------------------------------------------------------
+  slip-engine:
+    build:
+      context: ./workers/slip-engine-python
+    container_name: omni-slip-engine
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      # Tesseract language pack (Thai + English) for slip OCR.
+      SLIP_OCR_LANG: ${SLIP_OCR_LANG:-tha+eng}
+    networks:
+      omni-network:
+        ipv4_address: 172.28.0.30
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # -----------------------------------------------------------------
   # Backend NestJS Fastify Service
   # -----------------------------------------------------------------
   backend:
@@ -223,6 +245,8 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_TLS_REJECT_UNAUTHORIZED: ${SMTP_TLS_REJECT_UNAUTHORIZED:-true}
+      # Phase 153: Layer-2 self-hosted slip engine (compose service).
+      SLIP_INTERNAL_ENGINE_URL: http://slip-engine:8000
     depends_on:
       postgres:
         condition: service_healthy

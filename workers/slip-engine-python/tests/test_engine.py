@@ -171,5 +171,47 @@ class ServerDispatchTests(unittest.TestCase):
         self.assertEqual(status, 404)
 
 
+class OcrParsingTests(unittest.TestCase):
+    SAMPLE = """โอนเงินสำเร็จ
+จำนวนเงิน 1,250.00 บาท
+วันที่ 22/12/2569 15:30
+รหัสอ้างอิง: TXN123456789
+ธนาคารกสิกรไทย
+บัญชี xxx-x-x1234-x
+ชื่อบัญชี นายสมชาย ใจดี"""
+
+    def test_buddhist_date_normalized_to_iso(self) -> None:
+        from app.ocr import normalize_thai_date
+
+        self.assertEqual(normalize_thai_date("22/12/2569 15:30"), "2026-12-22T15:30:00")
+        self.assertEqual(normalize_thai_date("1/1/66 09:05"), "2023-01-01T09:05:00")
+        self.assertIsNone(normalize_thai_date("no date here"))
+
+    def test_parse_thai_slip_text(self) -> None:
+        from app.ocr import parse_thai_slip_text
+
+        evidence = parse_thai_slip_text(self.SAMPLE)
+        self.assertEqual(evidence["amount_text"], "1,250.00")
+        self.assertEqual(evidence["timestamp"], "2026-12-22T15:30:00")
+        self.assertEqual(evidence["trans_ref"], "TXN123456789")
+        self.assertEqual(evidence["bank_code"], "KBANK")
+        self.assertEqual(evidence["account_number"], "xxx-x-x1234-x")
+        self.assertEqual(evidence["account_name"], "นายสมชาย ใจดี")
+        self.assertTrue(evidence["baseline_aligned"])
+        self.assertTrue(evidence["layout_matched"])
+
+    def test_non_slip_text(self) -> None:
+        from app.ocr import parse_thai_slip_text
+
+        evidence = parse_thai_slip_text("hello world")
+        self.assertIsNone(evidence["amount_text"])
+        self.assertFalse(evidence["layout_matched"])
+
+    def test_ocr_availability_is_boolean(self) -> None:
+        from app.ocr import ocr_available
+
+        self.assertIsInstance(ocr_available(), bool)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -2,3 +2,4 @@
 # Optional extraction extras (installed in the Docker image):
 pillow>=10
 pyzbar>=0.1.9
+pytesseract>=0.3.10

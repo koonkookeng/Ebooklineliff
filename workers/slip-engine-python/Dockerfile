@@ -5,9 +5,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# libzbar enables the optional QR decoder; the API itself needs no system libs.
+# libzbar enables the optional QR decoder; tesseract + tha reads Thai slips.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libzbar0 \
+ && apt-get install -y --no-install-recommends libzbar0 tesseract-ocr tesseract-ocr-tha \
  && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt ./

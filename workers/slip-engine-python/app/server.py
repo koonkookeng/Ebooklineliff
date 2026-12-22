@@ -15,6 +15,7 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .engine import SlipEngine
+from .ocr import default_ocr_provider, ocr_available
 
 MAX_BODY_BYTES = 1024 * 1024
 
@@ -26,7 +27,7 @@ def capabilities() -> dict:
         except (ImportError, ValueError):
             return False
 
-    return {"qr": has("pyzbar"), "pillow": has("PIL"), "ocr": False}
+    return {"qr": has("pyzbar"), "pillow": has("PIL"), "ocr": ocr_available()}
 
 
 def dispatch(method: str, path: str, body: object, engine: SlipEngine) -> tuple[int, dict]:
@@ -45,7 +46,7 @@ def dispatch(method: str, path: str, body: object, engine: SlipEngine) -> tuple[
 
 
 class SlipEngineHandler(BaseHTTPRequestHandler):
-    engine = SlipEngine()
+    engine = SlipEngine(ocr_provider=default_ocr_provider())
     server_version = "SlipEngine/1.0"
 
     def _send(self, status: int, payload: dict) -> None:
