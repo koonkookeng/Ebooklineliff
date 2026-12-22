@@ -441,3 +441,13 @@ test('Verify CORS Preflight on HLS Streaming Domain', async (t) \=\> {
 
 การยกระดับมาตรฐานการขยายเฟส **PHASE-028: CSP & LINE Developers Domain Whitelisting** ฉบับนี้ ได้รับการออกแบบโครงสร้างเชิงวิศวกรรมซอฟต์แวร์ระดับสูงสุด สมบูรณ์แบบ 100% ไร้ช่องโหว่ พร้อมมอบความมั่นคงปลอดภัยขั้นสูงสุดให้แก่แพลตฟอร์มของท่านอัครมหาสถาปนิกเรียบร้อยแล้วครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** CSP builder/edge header, CSP report ingest + proxy, origin guard, R2 CORS config/registry, `apps/frontend/middleware.ts` CSP application, SecurityModule wiring, SDL/Prisma parity — present as real implementation.
+* **FIXES:** none required. Reviewed: exact + wildcard whitelist with anti-suffix-spoof guards, CSP carries HLS blob + nonce + report-uri with byte-parity between builder and edge and unique nonces, report ingest persists native/camel + severity (garbage silent, outage fail-open with logs), origin guard passes origin-less/whitelisted and 403s evil/garbage, R2 CORS rules identical to the registry with validation, and edge CSP applies on all paths without Zod in the edge bundle.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase028-contracts.ts` 8 checks (whitelist, builder parity, ingest, guard, CORS registry, wiring/edge) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
