@@ -773,3 +773,5 @@
 - Phase 090 REVIEW (pass 4, verification-only): booking expiry real (24h EXPIRED + paid-only wallet refund + stream, module/GQL/alias/SDL/card/hook/proxies/barrel parity 5-state zero-dep). test-phase090 11 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 091 review.
 
 - Phase 091 REVIEW (pass 4, verification-only): AI companion RAG real (prompt + 300-char cap + watermark + page refs + empty shape, modules/GQL/alias/SDL/modal/input/hooks/proxies/barrel parity 5-state zero-dep). test-phase091 11 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 092 review.
+
+- Phase 092 REVIEW (pass 4, verification-only): adaptive testing real (deterministic 3-Q + level adapt + stripped answers + single-use grade, module/GQL/alias/SDL/drawer/overlays/hook/proxies/barrel parity 5-state zero-dep). test-phase092 14 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 093 review.
