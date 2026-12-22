@@ -529,3 +529,13 @@ export const HlsVideoPlayer: React.FC\<HlsVideoPlayerProps\> \= ({
 
 มาตรฐานการขยายเฟส **Atomic Phase 054** ได้รับการปรับปรุงและผ่านการตรวจสอบเรียบร้อย พร้อมนำไปดำเนินงานพัฒนาซอฟต์แวร์จริงให้เสร็จสมบูรณ์ 100% ตามบัญชาครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** video resume backend (Zod input, DTO, resume window/policy, MM:SS format), Prisma CourseLearningProgress persistence, GQL/SDL, REST, `apps/frontend` toast, hook, resume-wired player, alias re-export — present as real implementation.
+* **FIXES:** none required. Reviewed: Zod verbatim input with resume-window/policy, transport-adapting DTO rejecting bad duration/lesson, existing unique key persistence (no migration), and alias/SDL/REST/toast/hook/player parity.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase054-contracts.ts` 4 groups (Zod, DTO, Prisma, static parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
