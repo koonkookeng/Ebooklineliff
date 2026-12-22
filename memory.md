@@ -849,3 +849,5 @@
 - Phase 128 REVIEW (pass 4, verification-only): DB query optimization real (cached-query single-flight + stale fallback + index audit, cores untouched, BDD/SLA coherent, barrel). test-phase128 12/12 groups pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 129 review.
 
 - Phase 129 REVIEW (pass 4, verification-only): LINE/PDPA compliance real (consent/export/erasure/retention, canonical LINE signature guard, whitelist + revocation matrix fail-open, SDL/module, zero-dep consent UI, cores untouched). test-phase129 12/12 groups pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 130 review.
+
+- Phase 130 REVIEW (pass 4, verification-only): production hardening real (prod compose pool 50/10/200, CORS + GraphQL prod flags, tag-gated promotion, health wiring, 001 intact, no-stub parity, cores + continuous lane untouched, k6/HPA coherent, ADR-130). F-012 (env schema/pool wiring) and F-018 (server UI_ACTION) stay open for 135. test-phase130 12/12 groups pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 131 review.

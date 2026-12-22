@@ -324,3 +324,14 @@ self\_healing\_rules:
 
 พร้อมแล้วที่จะเนรมิตระบบ **Ebook, E-Learning และ E-Commerce on LINE LIFF & Web Application** ให้เปิดใช้งานจริงอย่างยิ่งใหญ่ ทรงพลัง และตอบโจทย์ทุกความต้องการของอัครมหาสถาปนิกครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** production hardening surfaces (prod compose pool 50/10/200, CORS/GraphQL hardening, tag-gated promotion, health wiring), security guards, Apollo production flags, go-live gate, k6/HPA config, ADR-130 — present as real implementation.
+* **FIXES:** none required in this pass. Reviewed: production compose pool sizing, CORS allow-list, GraphQL playground/introspection off in production (also asserted by `test-phase003-004`), tag-gated promotion, health wiring, Phase 001 intact, no-stub parity, and payment/entitlement/reader cores plus the continuous lane untouched.
+* **OPEN:** **F-012** (`InfrastructureEnvSchema` never parsed at boot; `DATABASE_POOL_MIN/MAX` not applied to the Prisma client; compose does not pass `POSTGRES_*`/R2 to the backend) and **F-018** (server-side `UI_ACTION` error extensions) stay open for the env/error-contract follow-up (Phase 135 lane).
+* **DOCS:** `docs/adr/ADR-130-go-live-rollout.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase130-contracts.ts` 12/12 groups (hardening, health, cores untouched, BDD/SLA/k6/HPA coherence) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
