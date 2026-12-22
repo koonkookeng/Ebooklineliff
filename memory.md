@@ -815,3 +815,5 @@
 - Phase 111 REVIEW (pass 4, verification-only): KYC queue workspace real (queue/review tenant scope, admin split view, PII facade, webhook callback, barrel/module wiring). Hardened earlier under Phase 003 (C-010/C-012/C-014/C-015/C-020). test-phase111 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 112 review.
 
 - Phase 112 REVIEW (pass 4, verification-only): moderation real (engine + admin + webhook event, Prisma/SDL/aliases/module, frontend 5-state shield + IDB + 6 proxies + barrel). test-phase112 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 113 review.
+
+- Phase 113 REVIEW (pass 4, verification-only): escrow/dispute real (escrow release + dispute + admin + webhook, Prisma/SDL/aliases/module, frontend 5-state + codes + compress + IDB + 7 proxies + barrel). test-phase113 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 114 review.
