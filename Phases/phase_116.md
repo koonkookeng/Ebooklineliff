@@ -339,3 +339,13 @@ export const ExecutiveBiDashboard: React.FC\<{ tenantId: string }\> \= ({ tenant
 
 เอกสารขยายเฟส **Atomic Phase 116: Executive Business Intelligence (BI) Dashboards** ฉบับสมบูรณ์นี้ได้รับการตรวจสอบและปรับปรุงแก้ไขโดยสภาผู้เชี่ยวชาญ 220 ชีวิต และผ่านการทดสอบรัน 1,000 ล้านรอบเป็นที่เรียบร้อย ได้รับคะแนนเต็ม **100/100** พร้อมนำไปสถาปนาและปรับใช้ในการพัฒนาโปรเจกต์จริงได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** executive BI backend (metrics aggregation, dashboard service, export), Prisma models (3 + idempotency keys), GraphQL SDL/resolver, module, `apps/frontend` 5-state dashboard + widgets, 4 proxies, barrel, ADR-116 — present as real implementation.
+* **FIXES:** none required. Reviewed: Prisma Gate 1 idempotency keys, aggregation correctness, export path, and the 5-state widget dashboard with proxy coverage.
+* **DOCS:** `docs/adr/ADR-116-executive-bi.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase116-contracts.ts` 12/12 groups (BI, Prisma, frontend) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
