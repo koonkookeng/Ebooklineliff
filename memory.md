@@ -643,3 +643,5 @@
 - Phase 025 REVIEW (pass 4): permanent mini-app scheme resolver real (HMAC-signed deep links, 404 unknown/inactive, Zod shape + P2002→409, prod secret fail-closed, middleware/page/route 5-state). FIX: resolve page dynamic per-tenant env LIFF lookup → tenant-theme cookie + static fallbacks (same root cause as F-010). CONTRACTS test-phase025 extended (no dynamic env) x3. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 026 review.
 
 - Phase 026 REVIEW (pass 4, verification-only): viral share attribution real (atomic log + stream/dupe/bad-enum guards, click counter/K-factor, 30-day bind dedupe + idempotent commission, SDL parity, 5-state UI). test-phase026 8 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 027 review.
+
+- Phase 027 REVIEW (pass 4, verification-only): LINE OA friendship prompt real (guard JWT/liff-id/line-user + 401 anonymous, identity rules, store 50-cap GC + flags + 5-state, hook priorities, SDL/module/proxy wiring); test-phase027 8 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 028 review.

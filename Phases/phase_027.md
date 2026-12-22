@@ -362,3 +362,13 @@ export const useNavigationStore \= create\<NavigationStateProps\>((set, get) \=\
 
 สภาผู้เชี่ยวชาญ 10,000 มหาชีวะวิศวกร ขอรับรองว่า **Atomic Phase 027: พัฒนา Mini App Navigation Control Router** ฉบับนี้ ได้รับการออกแบบอย่างสมบูรณ์แบบในระดับสูงสุด ไร้ช่องโหว่ ขจัดปัญหาแอปเด้งดับบน LINE Shell ได้ 100% พร้อมให้นำไปปฏิบัติตามมาตรฐานงานสร้างสรรค์ของท่านอัครมหาสถาปนิกทันที
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** LINE OA friendship/prompt guard + resolver/controller/DTO, `apps/frontend` friendship store, hook and provider/dialog, SDL/code-first parity, LIFF layout wiring and API proxies — present as real implementation.
+* **FIXES:** none required. Reviewed: guard passes JWT/LIFF-id/LINE-user signals and 401s anonymous callers, resolver/controller identity rules, store push/pop with 50-cap GC and modal/dirty/exit flags, 5-state derivation, and hook priorities.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase027-contracts.ts` 8 checks (guard, source parity, store, SDL/module, hook/provider/layout) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
