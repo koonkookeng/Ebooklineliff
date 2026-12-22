@@ -415,3 +415,13 @@ export const LivePlayerWithVODFallback: React.FC\<PlayerProps\> \= ({
 
 สภาผู้เชี่ยวชาญขอรับรองว่า ข้อกำหนดมาตรฐานการขยายเฟส **Atomic Phase 102** ฉบับนี้สมบูรณ์แบบ 100% ตรงตามเอกสารแนบ และพร้อมนำไปดำเนินการเขียนโค้ดและส่งมอบระบบจริงได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** live-recording pipeline/worker/adapters, lesson port, webhook, GQL, `apps/frontend` player, proxy, barrel, ADR-102 — present as real implementation.
+* **FIXES:** none required. Reviewed: worker failure flips the row to FAILED with a summary baseline, lesson port integration, and zero-dependency pipeline/adapter/webhook/player parity.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase102-contracts.ts` 9 checks (worker, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
