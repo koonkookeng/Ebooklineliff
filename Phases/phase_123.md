@@ -571,3 +571,13 @@ Diff
 
 การขยายรายละเอียด **Atomic Phase 123: ตั้งค่า Cloudflare R2 Lifecycle Policies และระบบแจ้งเตือนต้นทุนงบประมาณ Storage** สมบูรณ์แบบ 100% ตรงตามเอกสารคู่มือสถาปัตยกรรมระบบ และพร้อมนำไปใช้พัฒนาจริงทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** R2 lifecycle/budget backend (lifecycle policy, budget meter, storage report), Prisma 2 enums + 4 models, module wiring, barrel, ADR-123 — present as real implementation.
+* **FIXES:** none required. Reviewed: lifecycle transition rules, budget accounting, Prisma Gate 1, and core-untouched scope discipline.
+* **DOCS:** `docs/adr/ADR-123-r2-lifecycle-budget.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase123-contracts.ts` 12/12 groups (lifecycle/budget, Prisma, tree parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
