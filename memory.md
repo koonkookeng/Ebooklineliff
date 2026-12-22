@@ -791,3 +791,5 @@
 - Phase 099 REVIEW (pass 4, verification-only): live chat real (SSE fan-out + 500-char post + window-50 history + unsubscribe, module/GQL/player/chat/poll/hook/proxies/barrel parity 5-state zero-dep). test-phase099 12 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 100 review.
 
 - Phase 100 REVIEW (pass 4, verification-only): live stream gateway real (local fan-out + pub/sub attach + malformed guard <2s, service/gateway/controller/GQL/alias/player/watermark/hook/proxies/barrel parity zero-dep). test-phase100 11 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 101 review.
+
+- Phase 101 REVIEW (pass 4, verification-only): co-reading realtime real (handshake guard + viewers + fan-out + sibling re-emit, engines/repo/gateway/guard/adapter/GQL/overlay/hook/proxies/barrel parity zero-dep). test-phase101 14 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 102 review.
