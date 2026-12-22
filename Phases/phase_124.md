@@ -530,4 +530,4 @@ export default function () {
 * **FIXES:** none required. Reviewed: fault injection scoping, harness assertions, Prisma Gate 1, and core-untouched scope discipline.
 * **DOCS:** `docs/adr/ADR-124-chaos-testing-resilience.md` already existed; this status block records the pass-4 verification.
 * **CONTRACTS:** `scripts/test-phase124-contracts.ts` 12/12 groups (chaos, Prisma, tree parity) — all pass.
-* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
+* **VERIFY:** `pnpm verify:all` ×3 (**158/158** after `prisma generate`; the rebased Phase 153 models from the concurrent session were missing from the locally generated client, which briefly failed the backend tsc gate); backend + frontend `tsc --noEmit`; bundle guard.
