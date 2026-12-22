@@ -627,3 +627,5 @@
 - Phase 017 REVIEW (pass 4): internal wallet real (atomic top-up ledgers + idempotent transRef, affiliate reward idempotent, replay-claim release on DB failure, 20-way one-click race no negative balance). FIX closed F-022/C-023: /wallet/topup/from-slip now HMAC-guarded (was unauthenticated + trusted body userId). CONTRACTS test-phase017 18→19 x3. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 018 review.
 
 - Phase 018 REVIEW (pass 4, verification-only): My Library real (type/search/pagination/sorts, boundary 400s, access gate DB→flag→telemetry + cached hit, deny expired/unknown, resume routing, LIFF 2-col RAM grid); test-phase018 12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 019 review.
+
+- Phase 019 REVIEW (pass 4, verification-only): transactional LINE receipts real (push retry classification, idempotent delivery + ownership, retry storm→FAILED_PERMANENT, unlinked permanent, due drain, HMAC receipt download 302/forged 404); test-phase019 10 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 020 review.

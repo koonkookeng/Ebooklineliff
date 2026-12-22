@@ -463,3 +463,13 @@ export class LineMessagingService {
 
 💎 **สรุปการส่งมอบจาก ซีเนครีเอเตอร์:** มาตรฐานการขยายเฟส **Atomic Phase 019** นี้ ได้รับการปรับปรุงและขยายความอย่างสมบูรณ์แบบในระดับ Enterprise Standard พร้อมนำไปสืบทอดและพัฒนาต่อในระบบ Ebook, Elearning, Ecommerce on LINE LIFF & Web Application ได้เสร็จสมบูรณ์ 100% ตามบัญชาครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** LINE transactional message worker/service + receipt builders, retry drain, receipt download controller, `packages/shared` receipt contracts, `packages/db/prisma/schema.prisma` message log — present as real implementation.
+* **FIXES:** none required. Reviewed: push classification (ACK, 429/5xx/timeout retryable, 4xx permanent), end-to-end delivery with ownership check (sneak denied), retry storm backoff → FAILED_PERMANENT with telemetry, unlinked user permanent with zero pushes, due-only drain, and HMAC-signed receipt download (302; forged → 404).
+* **DOCS:** status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase019-contracts.ts` 10 groups (push, e2e, retry storm, unlinked, drain, download) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
