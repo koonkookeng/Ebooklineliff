@@ -15,6 +15,8 @@
     "verify:all": "tsx scripts/verify-all.ts",
     "test:e2e": "playwright test",
     "test:e2e:list": "playwright test --list",
+    "slip-engine": "cd workers/slip-engine-python && python3 -m app.server --host 0.0.0.0 --port 8000",
+    "slip-engine:test": "cd workers/slip-engine-python && python3 -m unittest discover -s tests -v",
     "scaffold": "node scripts/scaffold-from-inventory.mjs",
     "scaffold:full-schema": "node scripts/scaffold-from-inventory.mjs --full-schema",
     "bootstrap:admin": "tsx scripts/bootstrap-admin.ts",

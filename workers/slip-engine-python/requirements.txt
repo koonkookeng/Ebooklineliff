@@ -1,0 +1,4 @@
+# The API server itself is standard-library only.
+# Optional extraction extras (installed in the Docker image):
+pillow>=10
+pyzbar>=0.1.9
