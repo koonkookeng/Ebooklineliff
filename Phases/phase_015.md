@@ -644,3 +644,13 @@ export const SlipUploadZone: React.FC\<SlipUploadZoneProps\> \= ({
 
 💎 **บทสรุปจากประธานสภาผู้เชี่ยวชาญ (CNE Final Statement)** สภาผู้เชี่ยวชาญขอรับรองว่า **Atomic Phase 015: พัฒนาระบบ Atomic Transaction สำหรับ Grant Entitlement ทันทีที่สลิปผ่าน** ฉบับนี้ ได้รับการออกแบบตามมาตรฐาน AN-HDS V4.0 Enterprise Level อย่างสมบูรณ์ 100 คะแนนเต็ม พร้อมสำหรับการนำไปเขียนโค้ดและปรับใช้ในโปรเจกต์ของท่านอัครมหาสถาปนิกได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** entitlement grant transaction + outbox in `apps/backend/src/modules/{entitlement,order}/**`, retry dispatcher/worker, `packages/db/prisma/schema.prisma` outbox model, `packages/shared` payload contracts — present as real implementation.
+* **FIXES:** none required. Reviewed: in-transaction outbox write with validated payload, P2002 backstop mapped to 409 (never 500), provider outage leaves the order retryable with a retry row, retry drain handles success/not-due/exhaust/corrupt, and a 20-way same-slip race produces exactly one winner and no double grant.
+* **DOCS:** `docs/adr/ADR-015-atomic-entitlement.md` already existed and matches the implementation.
+* **CONTRACTS:** `scripts/test-phase015-contracts.ts` 12 groups (dispatch, retry drain, outbox, P2002, outage, concurrency) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
