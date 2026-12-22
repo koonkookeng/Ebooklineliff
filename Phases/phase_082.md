@@ -303,3 +303,13 @@ export class TaxCalculatorDomainService {
 
 การขยายเฟส **Atomic Phase 082: ระบบ Automated Tax Withholding 3% และใบ 50 ทวิ PDF อัตโนมัติ** ได้รับการปรับปรุงและอนุมัติด้วยคะแนนเต็ม **100/100** จากสภาผู้เชี่ยวชาญทุกสาขา พร้อมให้นำไปปฏิบัติตามมาตรฐาน SDID และประกอบเข้ากับสถาปัตยกรรมหลักของโปรเจกต์ได้ทันที
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** 50 Tawi tax-withholding backend (certificate generation to R2, ticket, seal under 500ms, 3 gates), module, GQL + alias, SDL, `apps/frontend` tax center, proxies, barrel, ADR-082 — present as real implementation.
+* **FIXES:** none required. Reviewed: certificate generation with R2 storage, ticket and seal, the <500ms budget, the three gates, and the 5-state offline zero-dependency UI parity.
+* **DOCS:** `docs/adr/ADR-082-tax-withholding-50tawi.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase082-contracts.ts` 12 checks (generate, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
