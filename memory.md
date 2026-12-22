@@ -799,3 +799,5 @@
 - Phase 103 REVIEW (pass 4, verification-only): support chatbot RAG real (high similarity answer / low similarity escalates, module/controller/frontend/hook/proxies/barrel parity 5-state zero-dep). test-phase103 14 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 104 review.
 
 - Phase 104 REVIEW (pass 4, verification-only): recommendation vectors real (recent-average → profile → zero-vector fallbacks, module/GQL/alias/frontend/hook/proxies/barrel parity 5-state zero-dep). test-phase104 14 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 105 review.
+
+- Phase 105 REVIEW (pass 4, verification-only): certificate QR verification real (VERIFIED/NOT_FOUND/tamper/REVOKED/EXPIRED + input gate + 429, public middleware bypass, 048 intact, parity). test-phase105 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 106 review.
