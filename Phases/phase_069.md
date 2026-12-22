@@ -559,3 +559,13 @@ export const NetworkStatusBanner: React.FC \= () \=\> {
 
 💎 **บทสรุปการประเมินจากสภาผู้เชี่ยวชาญ 220 ชีวิต (CNE Final Statement)** สภาผู้เชี่ยวชาญและผู้แทนผู้อ่าน 100 ท่าน ได้ทำการรันการทดสอบและประเมินมาตรฐาน **Atomic Phase 069** นี้ จำนวน 1,000 ล้านรอบจำลอง และลงมติอนุมัติด้วยคะแนน **100/100 เต็ม** ระบบพร้อมนำไปสถาปนาลงในมหาโปรเจกต์ **Omni-Channel E-Book, E-Learning & Social Commerce Platform on LINE LIFF** ได้สมบูรณ์แบบ 100% ครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** network health backend (pure ping, telemetry gate, sync, GQL), `apps/frontend` queue/hook/banner/provider, proxies, ADR-069, wiring — present as real implementation.
+* **FIXES:** none required. Reviewed: pure ping with a 5s telemetry gate, and sync/health/GQL/queue/hook/banner/provider parity.
+* **DOCS:** `docs/adr/ADR-069-network-monitor.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase069-contracts.ts` 10 checks (health, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
