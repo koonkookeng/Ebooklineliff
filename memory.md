@@ -803,3 +803,5 @@
 - Phase 105 REVIEW (pass 4, verification-only): certificate QR verification real (VERIFIED/NOT_FOUND/tamper/REVOKED/EXPIRED + input gate + 429, public middleware bypass, 048 intact, parity). test-phase105 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 106 review.
 
 - Phase 106 REVIEW (pass 4, verification-only): bitwise scope matrix real (tenant-isolated read + atomic upsert/scopes/audit in $transaction, 30 files, guards/SDL/module/frontend/barrel parity, 032 intact). ADR-106 exists. test-phase106 13 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 107 review.
+
+- Phase 107 REVIEW (pass 4, verification-only): PDPA field encryption real (BDD-2 masking staff/self/admin + nested-array-secret redaction <5ms, atomic vault + blind lookup + gates, no plaintext audit, 14 files, 106 intact). F-014 (payout taxId plaintext) stays finance-owned. ADR-107 exists. test-phase107 11 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 108 review.
