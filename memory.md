@@ -739,3 +739,5 @@
 - Phase 073 REVIEW (pass 4, verification-only): merchant dashboard real (product/payout/fulfillment use-cases + guards, REST/GQL, dashboard/proxy/hook/barrel parity, LIFF untouched). test-phase073 8 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 074 review.
 
 - Phase 074 REVIEW (pass 4, verification-only): product builder wizard real (4 formats + slug guard + strict publish gate + event + presign vault, services/module/GQL/wizard/steps/hook/proxies/barrel parity). test-phase074 8 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 075 review.
+
+- Phase 075 REVIEW (pass 4, verification-only): fulfillment/warehouse real (PDF/ZPL labels via vault + cross-tenant isolation, module/GQL/SDL/workspace/hook/proxies/barrel parity). test-phase075 13 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 076 review.
