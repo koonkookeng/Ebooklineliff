@@ -847,3 +847,5 @@
 - Phase 127 REVIEW (pass 4, verification-only): OWASP pentest + DR real (pentest harness, CSP/CSRF checks, secret hygiene, restore runbooks, Prisma Gate 1, barrel, core-untouched). test-phase127 12/12 groups pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 128 review.
 
 - Phase 128 REVIEW (pass 4, verification-only): DB query optimization real (cached-query single-flight + stale fallback + index audit, cores untouched, BDD/SLA coherent, barrel). test-phase128 12/12 groups pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 129 review.
+
+- Phase 129 REVIEW (pass 4, verification-only): LINE/PDPA compliance real (consent/export/erasure/retention, canonical LINE signature guard, whitelist + revocation matrix fail-open, SDL/module, zero-dep consent UI, cores untouched). test-phase129 12/12 groups pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 130 review.

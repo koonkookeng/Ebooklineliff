@@ -512,3 +512,13 @@ export const PdpaConsentModal: React.FC\<PdpaConsentModalProps\> \= ({ isOpen, o
 
 ระบบพร้อมนำไปดำเนินการพัฒนาและปรับใช้สร้างระบบ **Omni-Channel E-Book, E-Learning & Social Commerce Platform** ให้เสร็จสมบูรณ์ 100% ได้ทันทีครับ ท่านอัครมหาสถาปนิก\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** LINE/PDPA compliance backend (consent, data-export, erasure, retention), LINE signature guard (canonical), Prisma models, SDL, module wiring, `apps/frontend` zero-dependency consent UI, barrel, ADR-129 — present as real implementation.
+* **FIXES:** none required. Reviewed: consent capture/withdraw, data export and erasure flows, retention policy, signature whitelist/revocation lane with matrix and fail-open policy, Prisma Gate 1, and core modules untouched.
+* **DOCS:** `docs/adr/ADR-129-line-pdpa-compliance.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase129-contracts.ts` 12/12 groups (compliance, whitelist/revocation, Gate 1/wiring) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
