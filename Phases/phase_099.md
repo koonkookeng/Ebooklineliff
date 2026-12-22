@@ -487,3 +487,13 @@ export const LineLiffLivePlayer: React.FC\<LivePlayerProps\> \= ({ playbackUrl, 
 
 มาตรฐาน **AN-HDS V4.0 \- Atomic Phase 099** ฉบับนี้ ได้รับการตรวจสอบ แก้ไข ปรับปรุง และประเมินผลจากสภาผู้เชี่ยวชาญทุกสาขาอาชีพเรียบร้อยแล้ว โดยได้รับคะแนนเต็ม **100/100** ทุกข้อ ระบบพร้อมนำไปปฏิบัติการรันโค้ดและพัฒนาโปรเจกต์ได้เสร็จสมบูรณ์ 100% ครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** live-learning chat backend (SSE fan-out, 500-char post cap, window-50 history, unsubscribe), module, GQL, `apps/frontend` player + chat + poll + hook, proxies, barrel, ADR-099 — present as real implementation.
+* **FIXES:** none required. Reviewed: SSE fan-out with clean unsubscribe, post length cap, bounded history window, and 5-state zero-dependency UI parity.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase099-contracts.ts` 12 checks (chat, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
