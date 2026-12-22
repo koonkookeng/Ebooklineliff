@@ -521,3 +521,13 @@ export default function () {
 
 ระบบซอฟต์แวร์ของท่านได้รับการการันตีว่าจะ **ไม่มีวันล่ม หน้าจอไม่ขาว ข้อมูลการเงินไม่สูญหาย และ RAM บน LINE LIFF ไม่เคยเกิน 30MB** พร้อมรองรับการเติบโตระดับมหาชนได้อย่างสมบูรณ์แบบเรียบร้อยแล้วครับท่านอัครมหาสถาปนิก\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** chaos-testing backend (fault injector, resilience harness, chaos controller), Prisma 3 enums + 3 models + Order link, module wiring, barrel, ADR-124 — present as real implementation.
+* **FIXES:** none required. Reviewed: fault injection scoping, harness assertions, Prisma Gate 1, and core-untouched scope discipline.
+* **DOCS:** `docs/adr/ADR-124-chaos-testing-resilience.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase124-contracts.ts` 12/12 groups (chaos, Prisma, tree parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
