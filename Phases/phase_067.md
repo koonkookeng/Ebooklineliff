@@ -457,3 +457,13 @@ export const AdaptiveVideoPlayer: React.FC\<AdaptiveVideoPlayerProps\> \= ({
 
 เอกสารมาตรฐานการขยายเฟส **Atomic Phase 067** ฉบับนี้ได้รับการตรวจสอบ แก้ไข และอนุมัติด้วยคะแนนเต็ม **100/100** จากสภาผู้เชี่ยวชาญทุกสาขา พร้อมนำไปดำเนินการพัฒนาต่อได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** ABR quality selector backend (service, controller, GQL), `apps/frontend` quality hook/lib/player, proxies, ADR-067, wiring — present as real implementation.
+* **FIXES:** none required. Reviewed: entitlement gate before the ladder, manifest ladder + cache, telemetry ledger, and service/controller/GQL/hook/player parity.
+* **DOCS:** `docs/adr/ADR-067-abr-quality-selector.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase067-contracts.ts` 12 checks (service, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
