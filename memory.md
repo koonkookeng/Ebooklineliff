@@ -817,3 +817,5 @@
 - Phase 112 REVIEW (pass 4, verification-only): moderation real (engine + admin + webhook event, Prisma/SDL/aliases/module, frontend 5-state shield + IDB + 6 proxies + barrel). test-phase112 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 113 review.
 
 - Phase 113 REVIEW (pass 4, verification-only): escrow/dispute real (escrow release + dispute + admin + webhook, Prisma/SDL/aliases/module, frontend 5-state + codes + compress + IDB + 7 proxies + barrel). test-phase113 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 114 review.
+
+- Phase 114 REVIEW (pass 4, verification-only): clearinghouse real (ownership + KYC/active account gates, encrypted bank decrypt, freeze check, per-seller mutex with atomic backstop, Prisma/SDL/aliases/module, frontend 5-state trace 2-dec + 6 proxies + barrel). F-014 stays: no in-repo reader of CreatorPayoutAccount.taxId (plaintext), external finance export must be confirmed. test-phase114 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 115 review.
