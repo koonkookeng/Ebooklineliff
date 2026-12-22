@@ -681,3 +681,5 @@
 - Phase 044 REVIEW (pass 4, verification-only): HLS transcode ledger real (lesson lifecycle + oversize abort + fail-closed, worker submit/enqueue/drain + ghost/unwired guards, entitled-bytes key gate 403, status reader, Prisma/gateway/SDL/studio/proxy parity). ADR-044 exists. test-phase044 8 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 045 review.
 
 - Phase 045 REVIEW (pass 4, verification-only): HLS e-learning player real (entitled resume/zero/403, heartbeat + auto-complete + heatmap + fail-closed, 043 intact, parity + dep-free). ADR-045 exists. test-phase045 7 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 046 review.
+
+- Phase 046 REVIEW (pass 4, verification-only): progress sync real (2-per-5s 429, flush buffer⨯DB max + completion + keyspace sweep, offline fail-open, parity). ADR-046 exists. test-phase046 7 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 047 review.

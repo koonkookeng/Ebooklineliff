@@ -427,3 +427,13 @@ export const useVideoProgressSync \= ({
 
 เอกสารมาตรฐานการขยายเฟส **Atomic Phase 046** ฉบับนี้ ได้รับการออกแบบตามหลัก **Schema-Driven Intent Development (SDID)** อย่างสมบูรณ์ พร้อมให้ทีมวิศวกรซอฟต์แวร์นำไปติดตั้งและพัฒนาเพื่อรองรับระบบสตรีมมิ่งบทเรียนระดับล้านผู้ใช้งานอย่างมีประสิทธิภาพสูงสุดเรียบร้อยครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** progress-sync backend (buffer, cluster flush, controller/resolver/module/DTO), `apps/frontend` progress hook/player integration and proxies, barrel wiring — present as real implementation.
+* **FIXES:** none required. Reviewed: fixed-window 2-per-5s limiter (third burst 429), flush takes the max of buffer and DB while preserving completion and sweeping the keyspace, offline queue fail-open without a browser, and parity across barrel/cluster/controller/resolver/hook/player.
+* **DOCS:** `docs/adr/ADR-046-progress-sync-engine.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase046-contracts.ts` 7 checks (rate limit, flush, offline, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
