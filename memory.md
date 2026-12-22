@@ -795,3 +795,5 @@
 - Phase 101 REVIEW (pass 4, verification-only): co-reading realtime real (handshake guard + viewers + fan-out + sibling re-emit, engines/repo/gateway/guard/adapter/GQL/overlay/hook/proxies/barrel parity zero-dep). test-phase101 14 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 102 review.
 
 - Phase 102 REVIEW (pass 4, verification-only): live recording real (worker failure→FAILED + summary baseline + lesson port, pipeline/adapters/webhook/GQL/player/proxy/barrel parity zero-dep). test-phase102 9 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 103 review.
+
+- Phase 103 REVIEW (pass 4, verification-only): support chatbot RAG real (high similarity answer / low similarity escalates, module/controller/frontend/hook/proxies/barrel parity 5-state zero-dep). test-phase103 14 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 104 review.
