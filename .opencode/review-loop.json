@@ -2,9 +2,9 @@
   "protocol": "review-phase-protocol-v1",
   "pass": 4,
   "model": "opencode-go/subq-savant-1.4-free#high + opencode-go/beam-contributor#high",
-  "phase": 90,
+  "phase": 91,
   "status": "in_progress",
-  "updatedAt": "2026-12-23T07:45:00Z",
-  "lastCommit": "pending-phase089",
-  "note": "Pass 4 phase 089 DONE. Phase 090 review started."
+  "updatedAt": "2026-12-23T08:00:00Z",
+  "lastCommit": "pending-phase090",
+  "note": "Pass 4 phase 090 DONE. Phase 091 review started."
 }

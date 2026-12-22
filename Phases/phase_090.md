@@ -636,3 +636,14 @@ describe('Phase 090 \- Group Buying Concurrency Test', () \=\> {
 💎 **บทสรุปจากมหาศาสดา ซีเนครีเอเตอร์ (CNE Final Statement)**
 
 เอกสารมาตรฐานการขยายเฟส **PHASE-090: Group Buying / Buddy Pass Engine** ฉบับนี้ ได้รับการออกแบบเชิงสถาปัตยกรรมที่สมบูรณ์แบบสูงสุด พร้อมสำหรับการนำไปสั่งการทีมวิศวกรและเอไอโปรแกรมเมอร์เพื่อลงมือเขียนโค้ดได้ทันที ข้าพร้อมรับฟังคำสั่งถัดไปจากท่าน **อัครมหาสถาปนิก** แล้วครับ\!
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** booking/reservation backend (24h expiry, paid-only wallet refund, stream), module, GQL + alias, SDL, `apps/frontend` card + hook, proxies, barrel, ADR-090 — present as real implementation.
+* **FIXES:** none required. Reviewed: 24h expiry transition to EXPIRED with a paid-only wallet refund and stream event, and 5-state zero-dependency card/hook parity.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase090-contracts.ts` 11 checks (expiry, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
