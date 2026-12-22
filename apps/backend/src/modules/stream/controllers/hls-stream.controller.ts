@@ -22,6 +22,7 @@ import { HlsStreamTokenRequestSchema, VIDEO_SEGMENT_TOKEN_TTL_SEC } from '@repo/
 import { VideoRateLimitGuard } from '../guards/video-rate-limit.guard';
 import { HlsSecurityService } from '../services/hls-security.service';
 import { VideoSessionService } from '../services/video-session.service';
+import { HlsAccessService } from '../services/hls-access.service';
 
 interface HlsReq {
   user?: { id?: string };
@@ -44,6 +45,7 @@ export class HlsStreamController {
   constructor(
     private readonly security: HlsSecurityService,
     private readonly sessions: VideoSessionService,
+    private readonly access: HlsAccessService,
   ) {}
 
   /** Bootstrap: JWT identity → playback session + manifest token (player renews every 8s). */
@@ -61,6 +63,8 @@ export class HlsStreamController {
       ipAddress: ipOf(req),
     });
     if (!parsed.success) throw new BadRequestException('Invalid stream session request');
+    // F-002: never sign a manifest/segment/AES token without a live entitlement.
+    await this.access.assertEntitled(parsed.data.userId, lessonId);
     const session = await this.sessions.createPlaybackSession(parsed.data);
     const manifestToken = this.security.signToken(lessonId, 'MANIFEST_ACCESS');
     return {

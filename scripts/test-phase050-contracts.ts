@@ -427,6 +427,7 @@ function sectionStaticParity(): void {
     assert.ok(player.includes(t), `player missing: ${t}`);
   }
   ok('Static parity: HLS controller + VideoSecurityModule + 4 proxies + secure player');
+
   console.log(`\nPhase 050 contracts: ${passed} groups passed.`);
 }
 
@@ -435,6 +436,28 @@ async function main(): Promise<void> {
   await sectionSessionService();
   await sectionGuardLive();
   sectionStaticParity();
+// ---------- F-002: session bootstrap requires a live entitlement ----------
+{
+  const { HlsAccessService } = await import('../apps/backend/src/modules/stream/services/hls-access.service');
+  const lessonId = 'lesson-1';
+  const make = (opts: { lesson?: boolean; entitled?: boolean }) =>
+    new HlsAccessService({
+      courseLesson: {
+        findUnique: async () =>
+          opts.lesson === false
+            ? null
+            : { id: lessonId, section: { course: { productId: 'prod-1' } } },
+      },
+      entitlement: { findFirst: async () => (opts.entitled ? { id: 'ent-1' } : null) },
+    } as never);
+  assert.equal(await make({ entitled: true }).assertEntitled('u1', lessonId), 'prod-1');
+  await assert.rejects(() => make({ entitled: false }).assertEntitled('u1', lessonId), /สิทธิ์|ENTITLEMENT/);
+  await assert.rejects(() => make({ lesson: false, entitled: true }).assertEntitled('u1', lessonId), /Lesson not found/);
+  await assert.rejects(() => make({ entitled: true }).assertEntitled('', lessonId), /เข้าสู่ระบบ|ENTITLEMENT/);
+  const ctl = readFileSync('apps/backend/src/modules/stream/controllers/hls-stream.controller.ts', 'utf8');
+  assert.ok(ctl.includes('await this.access.assertEntitled'), 'session bootstrap calls the entitlement gate before signing');
+  ok('HLS session bootstrap requires a live entitlement (F-002)');
+}
   const hlsSec = readFileSync('apps/backend/src/modules/stream/services/hls-security.service.ts', 'utf8');
   assert.ok(hlsSec.includes('HLS_STREAM_SECRET is required in production') && !hlsSec.includes('Math.random'));
 }

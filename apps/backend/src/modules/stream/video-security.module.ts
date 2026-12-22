@@ -13,6 +13,7 @@ import { HlsStreamController } from './controllers/hls-stream.controller';
 import { VideoRateLimitGuard } from './guards/video-rate-limit.guard';
 import { HlsSecurityService, HlsR2Port } from './services/hls-security.service';
 import { VideoSessionService, VideoSessionDbPort, VideoSessionRedisPort } from './services/video-session.service';
+import { HlsAccessService, HlsAccessDbPort } from './services/hls-access.service';
 
 @Module({
   imports: [R2StorageModule],
@@ -34,12 +35,18 @@ import { VideoSessionService, VideoSessionDbPort, VideoSessionRedisPort } from '
       inject: [PrismaService, RedisClusterService],
     },
     {
+      provide: HlsAccessService,
+      useFactory: (prisma: PrismaService): HlsAccessService =>
+        new HlsAccessService(prisma as unknown as HlsAccessDbPort),
+      inject: [PrismaService],
+    },
+    {
       provide: VideoRateLimitGuard,
       useFactory: (edge: RedisClusterService): VideoRateLimitGuard =>
         new VideoRateLimitGuard(edge as never),
       inject: [RedisClusterService],
     },
   ],
-  exports: [HlsSecurityService, VideoSessionService, VideoRateLimitGuard],
+  exports: [HlsSecurityService, VideoSessionService, HlsAccessService, VideoRateLimitGuard],
 })
 export class VideoSecurityModule {}

@@ -418,3 +418,14 @@ export const HlsVideoPlayer: React.FC\<HlsVideoPlayerProps\> \= ({
 
 มาตรฐานการขยายเฟส **Atomic Phase 050** ฉบับนี้ได้รับการตรวจสอบ ยืนยัน และให้คะแนนเต็ม **100/100** จากสภาผู้เชี่ยวชาญทุกสาขา พร้อมให้นำไปปฏิบัติติการเขียนโค้ดและส่งมอบเข้าสู่ระบบการผลิตจริงได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4; contract suite 8 groups + F-002 group)
+* **IN_SCOPE_FILES:** `apps/backend/src/modules/stream/**` (HLS controller, HLS security, video session, rate-limit guard, module), Prisma video/session/blacklist models, Redis sliding window, `apps/frontend` secure player and 4 proxies, SDL/resolver/controller parity — present as real implementation.
+* **FIXES:** closed **F-002** (C-026) — the HLS session bootstrap signed a `MANIFEST_ACCESS` token for any logged-in user, so the playlist, segments and AES key were fetchable without owning the lesson. `HlsAccessService` now resolves the lesson's product and requires a live entitlement first (404 unknown lesson, 403 `ENTITLEMENT_REQUIRED`).
+* **OPEN:** **F-009** (render-time ISO timestamp in the forensic overlay) stays open for the player UI.
+* **DOCS:** `docs/adr/ADR-044-hls-transcode-ledger.md` / `ADR-045-hls-elearning-player.md` cover the neighbouring HLS decisions; this status block records the pass-4 fix.
+* **CONTRACTS:** `scripts/test-phase050-contracts.ts` 8 groups + the new entitlement-gate group (entitled product, no entitlement, unknown lesson, missing user, controller calls the gate); 3× pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
