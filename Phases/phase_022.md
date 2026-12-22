@@ -492,3 +492,13 @@ export const verifyAndSelfHealLayout \= (buttonRef: HTMLButtonElement | null) \=
 
 💎 **สรุปผลการประเมินโดยสภาผู้เชี่ยวชาญ (CNE Final Verdict):** มาตรฐานการขยายเฟส **Atomic Phase 022** ฉบับนี้ ได้รับการปรับปรุงและผ่านการรับรองจากผู้เชี่ยวชาญทั้ง 220 ชีวิตด้วยคะแนนเต็ม **100/100** ทุกหัวข้อ ระบบมีความพร้อมในการนำไปปฏิบัติตามเพื่อแก้ปัญหา UI ถูก Navigation Bar บดบังบน LINE LIFF และ Mobile Webview ได้อย่างสมบูรณ์แบบ 100% ครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** environment detection hook, safe-area CSS/tokens, `apps/backend/src/modules/.../environment-analytics.*` service + GraphQL SDL, `packages/shared` viewport/environment contracts, LIFF layout integration — present as real implementation.
+* **FIXES:** none required. Reviewed: positive-dimension viewport validation, uuid/datetime boundary validation with rejected-payload warn, 3 layout modes with fire-and-forget persistence, SDL mirroring the Zod enum + mutation, and CSS safe-area variables with bottom-bar rhythm.
+* **DOCS:** `docs/adr/ADR-022-environment-safe-area.md` already existed and matches the implementation.
+* **CONTRACTS:** `scripts/test-phase022-contracts.ts` 8 groups (viewport, payload, service mapping, SDL parity, CSS) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
