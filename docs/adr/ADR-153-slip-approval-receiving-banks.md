@@ -69,7 +69,17 @@ keys already taken are released. Claims are kept for 30 days on approval and
 released on reject or rollback. The partial unique index remains the DB
 backstop, never the only guard.
 
-### 8. AR-07 magic bytes, not just the declared MIME
+### 8. Slip age is unlimited (owner amendment)
+
+HR-07 no longer rejects. A slip that is genuine (mini QR / Thai slip layout),
+matches our receiving account and bank, has not been used before and covers at
+least 95% of the payable amount is accepted no matter how old it is, including
+slips dated before the order. The 15-minute order window remains display/audit
+metadata only. A timestamp in the future is not trusted but only costs the
+5 timestamp-sanity points; it never rejects. `HR-07` stays in the enum so
+historical ledger rows still parse.
+
+### 9. AR-07 magic bytes, not just the declared MIME
 
 Layer 0 validates the first bytes (PNG/JPEG/WebP) against the declared MIME
 type. Zip/polyglot/SVG containers have no accepted signature and are rejected

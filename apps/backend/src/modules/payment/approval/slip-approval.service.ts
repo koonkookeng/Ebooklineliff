@@ -1,7 +1,7 @@
 // SSOT Phase 153 §2/§5.2/§6/§10 — Internal slip approval orchestrator.
 // Canonical: apps/backend/src/modules/payment/approval/slip-approval.service.ts
 // Flow: Redis lock -> order SSOT -> receiving-bank whitelist -> Layer 0
-// pre-flight -> hybrid Layer 1/2 -> HR-01..HR-07 -> 100-point score ->
+// pre-flight -> hybrid Layer 1/2 -> HR-01..HR-06 -> 100-point score ->
 // AUTO_APPROVED / APPROVED_BY_GRACE / REJECTED -> ONE Prisma transaction
 // (log + order state + entitlement unlock + audit queue) -> post-commit events.
 // Structural ports keep every money decision unit-testable without Postgres.
@@ -27,6 +27,8 @@ import {
   normalizeThaiAmount,
   scoreSlip,
   slipReplayKey,
+  SLIP_AGE_POLICY,
+  SLIP_CLOCK_DRIFT_MINUTES,
   type ReceivingBankWhitelist,
   type SlipEvidence,
   type SlipApprovalResult,
@@ -277,13 +279,15 @@ export class SlipApprovalService {
       if (!replayClaimed) duplicate = true;
     }
 
-    // ---- Time window (HR-07) ----------------------------------------------
-    const withinTimeWindow =
-      slipTimestamp === null
-        ? now.getTime() <= orderCreatedAt.getTime() + 17 * 60_000
-        : now.getTime() - slipTimestamp.getTime() <= 17 * 60_000 &&
-          slipTimestamp.getTime() >= orderCreatedAt.getTime() - 60_000 &&
-          slipTimestamp.getTime() <= now.getTime() + 2 * 60_000;
+    // ---- Timestamp sanity (NOT an age limit) ------------------------------
+    // Owner directive: slip age is unlimited. A timestamp far in the future is
+    // still untrusted (clock/tamper signal) and only costs the 5 sanity points.
+    const timestampTrusted =
+      slipTimestamp === null ||
+      slipTimestamp.getTime() <= now.getTime() + SLIP_CLOCK_DRIFT_MINUTES * 60_000;
+    const slipAgeMinutes = slipTimestamp
+      ? Math.max(0, Math.floor((now.getTime() - slipTimestamp.getTime()) / 60_000))
+      : null;
 
     // ---- Authenticity / tampering -----------------------------------------
     const forged =
@@ -297,7 +301,6 @@ export class SlipApprovalService {
       accountMismatch,
       bankMismatch,
       amount,
-      withinTimeWindow,
     });
 
     const scoringEvidence: SlipEvidence = {
@@ -314,7 +317,7 @@ export class SlipApprovalService {
       metadataClean: !forged && crossSourceConsistent,
       elaNormal: !(evidence?.elaAnomaly ?? false),
       baselineAligned: evidence?.baselineAligned ?? true,
-      withinTimeWindow,
+      timestampTrusted,
     };
     const { score } = scoreSlip(scoringEvidence);
 

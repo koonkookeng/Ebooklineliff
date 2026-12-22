@@ -50,6 +50,8 @@ export const HardRejectCodeEnum = z.enum([
   'HR-04',
   'HR-05',
   'HR-06',
+  // Deprecated: slip age is unlimited (owner directive). Kept so historical
+  // ledger rows and audit exports still parse.
   'HR-07',
 ]);
 export type HardRejectCode = z.infer<typeof HardRejectCodeEnum>;
@@ -79,6 +81,8 @@ export type ReceivingBankChangeAction = z.infer<typeof ReceivingBankChangeAction
 export const SLIP_ORDER_WINDOW_MINUTES = 15;
 export const SLIP_CLOCK_DRIFT_MINUTES = 2;
 export const SLIP_MAX_SHORTFALL_RATIO = 0.05;
+/** Owner directive (Phase 153 amendment): a valid slip never expires. */
+export const SLIP_AGE_POLICY = 'UNLIMITED' as const;
 export const SLIP_AUTO_APPROVE_MIN_SCORE = 85;
 export const SLIP_GRACE_MIN_SCORE = 65;
 export const SLIP_MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -322,11 +326,13 @@ export const SlipPreflightResultSchema = z.object({
       'PREFLIGHT_FILE_TOO_LARGE',
       'PREFLIGHT_LOW_RESOLUTION',
       'PREFLIGHT_VELOCITY_LIMIT',
-      'HR-07_EXPIRED',
-      'HR-07_BEFORE_ORDER',
     ])
     .optional(),
+  /** Kept for UI countdowns; NOT a rejection condition. */
   expiresAt: z.date(),
+  /** Informational only: how old the slip claims to be. */
+  ageMinutes: z.number().nonnegative().nullable(),
+  agePolicy: z.literal('UNLIMITED'),
 });
 export type SlipPreflightResult = z.infer<typeof SlipPreflightResultSchema>;
 
@@ -353,39 +359,35 @@ export function detectImageMimeType(bytes: ReadonlyArray<number> | Uint8Array): 
 
 export function evaluateSlipPreflight(raw: SlipPreflightInput): SlipPreflightResult {
   const input = SlipPreflightInputSchema.parse(raw);
-  const windowMs = SLIP_ORDER_WINDOW_MINUTES * 60_000;
-  const driftMs = SLIP_CLOCK_DRIFT_MINUTES * 60_000;
-  const expiresAt = input.expiresAt ?? new Date(input.orderCreatedAt.getTime() + windowMs);
+  const expiresAt =
+    input.expiresAt ??
+    new Date(input.orderCreatedAt.getTime() + SLIP_ORDER_WINDOW_MINUTES * 60_000);
+  // Age is informational only: a genuine, unmatched, unspent slip is accepted
+  // no matter how old it is (owner directive). Only structural checks reject.
+  const ageMinutes = input.slipTimestamp
+    ? Math.max(0, Math.floor((input.now.getTime() - input.slipTimestamp.getTime()) / 60_000))
+    : null;
+  const base = { expiresAt, ageMinutes, agePolicy: SLIP_AGE_POLICY };
 
   if (!(SLIP_ALLOWED_MIME_TYPES as readonly string[]).includes(input.mimeType)) {
-    return { passed: false, code: 'PREFLIGHT_BAD_MIME', expiresAt };
+    return { passed: false, code: 'PREFLIGHT_BAD_MIME', ...base };
   }
   if (input.magicBytes && input.magicBytes.length > 0) {
     const detected = detectImageMimeType(input.magicBytes);
     if (detected === null || detected !== input.mimeType) {
-      return { passed: false, code: 'PREFLIGHT_BAD_MIME', expiresAt };
+      return { passed: false, code: 'PREFLIGHT_BAD_MIME', ...base };
     }
   }
   if (input.byteSize <= 0 || input.byteSize > SLIP_MAX_FILE_BYTES) {
-    return { passed: false, code: 'PREFLIGHT_FILE_TOO_LARGE', expiresAt };
+    return { passed: false, code: 'PREFLIGHT_FILE_TOO_LARGE', ...base };
   }
   if (
     (input.width !== undefined && input.width < SLIP_MIN_DIMENSION) ||
     (input.height !== undefined && input.height < SLIP_MIN_DIMENSION)
   ) {
-    return { passed: false, code: 'PREFLIGHT_LOW_RESOLUTION', expiresAt };
+    return { passed: false, code: 'PREFLIGHT_LOW_RESOLUTION', ...base };
   }
-  if (input.slipTimestamp) {
-    if (input.slipTimestamp.getTime() < input.orderCreatedAt.getTime() - 60_000) {
-      return { passed: false, code: 'HR-07_BEFORE_ORDER', expiresAt };
-    }
-    if (input.now.getTime() - input.slipTimestamp.getTime() > windowMs + driftMs) {
-      return { passed: false, code: 'HR-07_EXPIRED', expiresAt };
-    }
-  } else if (input.now.getTime() > expiresAt.getTime() + driftMs) {
-    return { passed: false, code: 'HR-07_EXPIRED', expiresAt };
-  }
-  return { passed: true, expiresAt };
+  return { passed: true, ...base };
 }
 
 // ---------------------------------------------------------------------------
@@ -406,7 +408,7 @@ export const SlipEvidenceSchema = z.object({
   metadataClean: z.boolean(),
   elaNormal: z.boolean(),
   baselineAligned: z.boolean(),
-  withinTimeWindow: z.boolean(),
+  timestampTrusted: z.boolean(),
 });
 export type SlipEvidence = z.infer<typeof SlipEvidenceSchema>;
 
@@ -416,7 +418,7 @@ export const SlipScoreBreakdownSchema = z.object({
   amountConsistency: z.number().min(0).max(20),
   uniqueness: z.number().min(0).max(15),
   antiTampering: z.number().min(0).max(10),
-  timeWindow: z.number().min(0).max(5),
+  timestampSanity: z.number().min(0).max(5),
 });
 export type SlipScoreBreakdown = z.infer<typeof SlipScoreBreakdownSchema>;
 
@@ -443,7 +445,7 @@ export function scoreSlip(rawEvidence: SlipEvidence): SlipScoreResult {
       (evidence.transRefUnique ? 6 : 0) + (evidence.qrHashUnique ? 5 : 0) + (evidence.phashUnique ? 4 : 0),
     antiTampering:
       (evidence.metadataClean ? 4 : 0) + (evidence.elaNormal ? 3 : 0) + (evidence.baselineAligned ? 3 : 0),
-    timeWindow: evidence.withinTimeWindow ? 5 : 0,
+    timestampSanity: evidence.timestampTrusted ? 5 : 0,
   };
 
   const score = Object.values(breakdown).reduce((sum, value) => sum + value, 0);
@@ -453,7 +455,8 @@ export function scoreSlip(rawEvidence: SlipEvidence): SlipScoreResult {
 /**
  * Decision matrix: any hard reject wins. >=85 auto, 65-84 grace (unless the
  * risk cap or an abuse history blocks it), <65 rejected.
- */export function decideSlip(
+ */
+export function decideSlip(
   score: number,
   hardRejectCodes: readonly string[] = [],
   options: { graceRiskCapExceeded?: boolean; abuseHistory?: boolean } = {},
@@ -477,11 +480,13 @@ export const HardRejectInputSchema = z.object({
   accountMismatch: z.boolean(),
   bankMismatch: z.boolean(),
   amount: AmountPolicyResultSchema,
-  withinTimeWindow: z.boolean(),
 });
 export type HardRejectInput = z.infer<typeof HardRejectInputSchema>;
 
-/** HR-01..HR-07 in fixed order; any entry forces REJECTED regardless of score. */
+/**
+ * HR-01..HR-06 in fixed order; any entry forces REJECTED regardless of score.
+ * HR-07 (slip age) is retired: an old but genuine slip is accepted.
+ */
 export function detectHardRejects(raw: HardRejectInput): HardRejectCode[] {
   const input = HardRejectInputSchema.parse(raw);
   const codes: HardRejectCode[] = [];
@@ -491,7 +496,6 @@ export function detectHardRejects(raw: HardRejectInput): HardRejectCode[] {
   if (input.accountMismatch) codes.push('HR-04');
   if (input.bankMismatch) codes.push('HR-05');
   if (!input.amount.passed) codes.push('HR-06');
-  if (!input.withinTimeWindow) codes.push('HR-07');
   return codes;
 }
 

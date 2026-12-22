@@ -5,7 +5,7 @@
 //   <500ms whitelist cache invalidation.
 // - Hybrid router failover + circuit breaker + quota.
 // - End-to-end SlipApprovalService decisions with a fake Prisma transaction:
-//   auto, grace (+ audit queue), HR-06/HR-02/HR-07 rejects, Layer-2 failover.
+//   auto, grace (+ audit queue), HR-06/HR-02 rejects, unlimited slip age, Layer-2 failover.
 // Run: npx tsx scripts/test-phase153-contracts.ts (loop 3x per skill.md)
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -164,7 +164,7 @@ function sectionEmvco(): void {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Layer 0 pre-flight + HR-07 window
+// 4. Layer 0 pre-flight (structural) + unlimited slip age
 // ---------------------------------------------------------------------------
 function sectionPreflight(): void {
   const now = new Date('2026-12-23T10:10:00.000Z');
@@ -192,24 +192,24 @@ function sectionPreflight(): void {
   assert.equal(evaluateSlipPreflight({ ...base, mimeType: 'application/pdf' }).code, 'PREFLIGHT_BAD_MIME');
   assert.equal(evaluateSlipPreflight({ ...base, byteSize: 6 * 1024 * 1024 }).code, 'PREFLIGHT_FILE_TOO_LARGE');
   assert.equal(evaluateSlipPreflight({ ...base, width: 100 }).code, 'PREFLIGHT_LOW_RESOLUTION');
+  // Owner directive: age never rejects. 16 minutes, a year, or a slip that
+  // predates the order are all accepted when the rest is genuine.
+  const sixteenMinutes = evaluateSlipPreflight({ ...base, now: new Date('2026-12-23T10:17:01.000Z') });
+  assert.equal(sixteenMinutes.passed, true, '16 minutes old must pass');
+  assert.equal(sixteenMinutes.agePolicy, 'UNLIMITED');
+  const oneYearOld = evaluateSlipPreflight({
+    ...base,
+    now: new Date('2027-12-23T10:10:00.000Z'),
+    slipTimestamp: new Date('2026-12-23T09:00:00.000Z'),
+  });
+  assert.equal(oneYearOld.passed, true, 'a genuine slip never expires');
+  assert.ok((oneYearOld.ageMinutes ?? 0) > 500_000);
   assert.equal(
-    evaluateSlipPreflight({ ...base, now: new Date('2026-12-23T10:17:01.000Z') }).code,
-    'HR-07_EXPIRED',
-    '16 minutes old -> expired',
+    evaluateSlipPreflight({ ...base, slipTimestamp: new Date('2026-12-23T09:58:00.000Z') }).passed,
+    true,
+    'timestamp before order creation is informational, not a reject',
   );
-  assert.equal(
-    evaluateSlipPreflight({ ...base, slipTimestamp: new Date('2026-12-23T09:58:00.000Z') }).code,
-    'HR-07_BEFORE_ORDER',
-  );
-  assert.equal(
-    evaluateSlipPreflight({
-      ...base,
-      now: new Date('2026-12-23T10:20:00.000Z'),
-      slipTimestamp: new Date('2026-12-23T10:02:00.000Z'),
-    }).code,
-    'HR-07_EXPIRED',
-  );
-  ok('Layer 0: MIME, size, resolution, 16-minute expiry and pre-order timestamp');
+  ok('Layer 0: MIME/magic/size/resolution; slip age unlimited (no HR-07)');
 }
 
 // ---------------------------------------------------------------------------
@@ -230,7 +230,7 @@ function fullEvidence(amount = evaluateAmountHr06(1000, 1000)): SlipEvidence {
     metadataClean: true,
     elaNormal: true,
     baselineAligned: true,
-    withinTimeWindow: true,
+    timestampTrusted: true,
   };
 }
 
@@ -243,7 +243,7 @@ function sectionScoring(): void {
     amountConsistency: 20,
     uniqueness: 15,
     antiTampering: 10,
-    timeWindow: 5,
+    timestampSanity: 5,
   });
   assert.equal(decideSlip(perfect.score), 'AUTO_APPROVED');
   assert.equal(decideSlip(84), 'APPROVED_BY_GRACE');
@@ -262,7 +262,6 @@ function sectionScoring(): void {
     accountMismatch: false,
     bankMismatch: false,
     amount: evaluateAmountHr06(1000, 1000),
-    withinTimeWindow: true,
   });
   assert.deepEqual(noHard, []);
   assert.deepEqual(
@@ -273,9 +272,20 @@ function sectionScoring(): void {
       accountMismatch: true,
       bankMismatch: true,
       amount: evaluateAmountHr06(1000, 900),
-      withinTimeWindow: false,
     }),
-    ['HR-01', 'HR-02', 'HR-03', 'HR-04', 'HR-05', 'HR-06', 'HR-07'],
+    ['HR-01', 'HR-02', 'HR-03', 'HR-04', 'HR-05', 'HR-06'],
+  );
+  assert.equal(
+    detectHardRejects({
+      isSlip: true,
+      duplicate: false,
+      forged: false,
+      accountMismatch: false,
+      bankMismatch: false,
+      amount: evaluateAmountHr06(1000, 1000),
+    }).includes('HR-07'),
+    false,
+    'HR-07 is retired: age never rejects',
   );
   ok('Scoring: 100-point breakdown, 85/65 thresholds, risk cap and HR precedence');
 }
@@ -842,22 +852,40 @@ async function sectionApprovalFlow(): Promise<void> {
     assert.equal(result.hardRejectCodes.includes('HR-02'), true);
   }
 
-  // 16 minutes late -> HR-07 reject before any provider call.
+  // Old order + very old slip -> still approved (age is unlimited).
   {
     let providerCalls = 0;
     const { service } = harness({
-      orderCreatedAt: new Date(Date.now() - 30 * 60_000),
+      orderCreatedAt: new Date(Date.now() - 365 * 24 * 60 * 60_000),
       primary: {
         verify: async () => {
           providerCalls++;
-          return { transRef: 'LATE', amount: 1000, receivingAccount: '1234567890', receivingBankCode: 'KBANK' };
+          return {
+            transRef: 'OLD-BUT-VALID',
+            amount: 1000,
+            receivingAccount: '1234567890',
+            receivingBankCode: 'KBANK',
+            receivingName: 'บริษัท ทดสอบ จำกัด',
+            slipTimestamp: new Date(Date.now() - 300 * 24 * 60 * 60_000),
+          };
         },
       },
     });
     const result = await service.approve(slipInput());
-    assert.equal(result.decision, 'REJECTED');
-    assert.equal(result.hardRejectCodes[0]!.startsWith('HR-07'), true);
-    assert.equal(providerCalls, 0, 'expired slips never spend provider quota');
+    assert.equal(providerCalls, 1, 'old slips still reach the provider');
+    assert.equal(result.decision, 'AUTO_APPROVED');
+    assert.equal(result.hardRejectCodes.includes('HR-07'), false);
+  }
+
+  // Future timestamp -> no HR-07; only the 5 timestamp-sanity points are lost.
+  {
+    const { service } = harness({
+      primary: primaryWith(1000, { slipTimestamp: new Date(Date.now() + 60 * 60_000) }),
+    });
+    const result = await service.approve(slipInput());
+    assert.equal(result.decision, 'AUTO_APPROVED');
+    assert.equal(result.score, 95);
+    assert.equal(result.hardRejectCodes.includes('HR-07'), false);
   }
 
   // Grace band 84 -> approve + audit queue + immediate entitlement.
@@ -961,7 +989,7 @@ async function sectionApprovalFlow(): Promise<void> {
     assert.equal(queueUpdates[queueUpdates.length - 1]!['status'], 'RETRY');
   }
 
-  ok('Approval flow: exact, overpaid, 4.9%, 5.1%, missing, duplicate, expired, grace, failover, replay race, re-verify');
+  ok('Approval flow: exact, overpaid, 4.9%, 5.1%, missing, duplicate, old-slip, grace, failover, replay race, re-verify');
 }
 
 // ---------------------------------------------------------------------------
