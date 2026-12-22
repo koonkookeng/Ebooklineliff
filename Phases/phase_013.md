@@ -484,3 +484,13 @@ export const PromptPayQRWidget: React.FC\<PromptPayProps\> \= ({ orderId, onPaym
 
 เรียน ท่านอัครมหาสถาปนิก มาตรฐานการขยายเฟส **Atomic Phase 013** ฉบับสมบูรณ์นี้ พร้อมสำหรับการนำไปสั่งการและดำเนินการพัฒนาในระบบซอฟต์แวร์จริงทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** `apps/backend/src/modules/payment/**` (PromptPay QR service/controller, expiry sweeper, slip × fractional reconciliation), `packages/shared` payment contracts, order/payment schema fields — present as real implementation.
+* **FIXES:** none required. Reviewed: time-bound QR expiry with lazy flip on read + due-only sweeper, CSPRNG fractional-satang generation, underpay vs QR total rejected with fraud strike and exact 500.47 accepted, EXPIRED order requires regeneration, proxy-type validation.
+* **DOCS:** `docs/adr/ADR-013-promptpay-qr.md` already existed and matches the implementation.
+* **CONTRACTS:** `scripts/test-phase013-contracts.ts` 17 groups (sweeper, lazy expiry, fractional underpay/exact, expiry, engine guards) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
