@@ -272,3 +272,14 @@ export const LineSandboxReviewGuard: React.FC\<{ tenantId: string }\> \= ({ tena
 * **Task 5:** ตรวจสอบขั้นสุดท้ายผ่าน 9 Enterprise Golden Gatekeepers การันตีคะแนนเต็ม 100/100 พร้อมยื่นขออนุมัติจาก LINE 100%
 
 สภาผู้เชี่ยวชาญระดับโลกได้อนุมัติเอกสารมาตรฐานการขยายเฟส **Atomic Phase 035** ฉบับนี้เรียบร้อยแล้ว พร้อมส่งมอบให้ท่านอัครมหาสถาปนิกนำไปขับเคลื่อนการพัฒนาโปรเจกต์ให้เสร็จสมบูรณ์ 100% ต่อไปครับ
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** LINE Mini App sandbox runner/verifier, inspector UI, `apps/backend/src/modules/auth/line-miniapp-verifier.service.ts`, Prisma audit trail, SandboxModule, controller/DTO, proxies — present as real implementation.
+* **FIXES:** none required. Reviewed: runner grades 8 checks, persists atomically and publishes, scores failures, 400s and persist errors are handled; verifier maps the latest audit (null when never audited, 400 on empty tenant); inspector 5-state with heap guard/export and QA-gated console; Prisma audit trail and module wiring.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase035-contracts.ts` 7 checks (runner, verifier, inspector, wiring/parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
