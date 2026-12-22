@@ -637,3 +637,5 @@
 - Phase 022 REVIEW (pass 4, verification-only): environment detection + safe-area real (viewport validation, uuid/datetime payload bounds + warn, 3 layout modes + fire-and-forget persist, SDL↔Zod parity, CSS safe-area vars); ADR-022 exists; test-phase022 8 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 023 review.
 
 - Phase 023 REVIEW (pass 4, verification-only): dynamic header real (edge cache hit <5ms no DB, miss computes + 1h persist, lesson search/LIVE/override/404 guards, SDL parity, null-safe mount); ADR-023 exists; test-phase023 9 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 024 review.
+
+- Phase 024 REVIEW (pass 4, verification-only): service-message dispatcher real (open circuit → fallback zero LINE calls, terminal idempotent, 429 backoff→DELIVERED, HMAC fail-closed, SDL enum parity, admin stats binding); ADR-024 exists; test-phase024 13 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 025 review.

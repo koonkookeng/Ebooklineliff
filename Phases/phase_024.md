@@ -374,3 +374,13 @@ export const FlexMessagePreview: React.FC\<FlexMessagePreviewProps\> \= ({ templ
 
 สภาผู้เชี่ยวชาญขอรับรองว่า **Atomic Phase 024: LINE Native Service Message Dispatcher Engine** ได้ผ่านการออกแบบ ปรับปรุง และตรวจสอบอย่างละเอียดสูงสุด พร้อมนำไปใช้งานในการพัฒนาจริง เพื่อสร้างระบบแจ้งเตือนธุรกรรมที่ไร้ค่าใช้จ่ายการบรอดแคสต์ ปลอดภัย รวดเร็ว และเปี่ยมไปด้วยประสิทธิภาพระดับโลกครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** LINE service-message dispatcher (backend service/worker/controller), circuit breaker, `packages/shared` message contracts, admin notifications page/stats API, SDL — present as real implementation.
+* **FIXES:** none required. Reviewed: open circuit routes to fallback with zero LINE calls, terminal rows are idempotent no-ops, 429 retried with backoff then DELIVERED, HMAC guard fail-closed, SDL mirrors the enum, admin page binds the stats API.
+* **DOCS:** `docs/adr/ADR-024-service-message-dispatcher.md` already existed and matches the implementation.
+* **CONTRACTS:** `scripts/test-phase024-contracts.ts` 13 checks (circuit fallback, idempotency, retry/backoff, HMAC, SDL, admin binding) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
