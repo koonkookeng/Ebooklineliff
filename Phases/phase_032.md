@@ -502,3 +502,13 @@ describe('Phase 032 \- Device Permission Flow Test Suite', () \=\> {
 
 พร้อมนำไปพัฒนาต่อยอดโปรเจกต์ **LINE LIFF E-Book, E-Learning & Social Commerce Platform** ให้เสร็จสมบูรณ์ 100% ทันทีตามบัญชาของท่านอัครมหาสถาปนิกครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** `apps/backend/src/modules/permission/**` (controller, DTO, module), media-capture helpers, `apps/frontend` camera/geolocation hooks, permission sheet/dialog, slip-upload gallery-first + address autofill + draft, Prisma enums/models, proxies — present as real implementation.
+* **FIXES:** none required. Reviewed: `stopMediaStream` sweeps tracks and survives stuck tracks/nulls, hook 5-state + native probes + audit, PDPA copy in the sheet, zero-dep dialog fallback, gallery-first slip upload, GPS address autofill with draft persistence, and controller/DTO parity.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase032-contracts.ts` 8 checks (media cleanup, hook/sheet, upload/address, Prisma/module/parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
