@@ -751,3 +751,5 @@
 - Phase 079 REVIEW (pass 4): affiliate engine real (100/30/10 atomic + fraud block + 4 gates, fraud screen, 3% payout split, dashboard/Flex, parity). FIX closed F-005/C-028: CommissionLog @@unique(orderId,beneficiaryId,tierLevel) + in-tx idempotency re-check + P2002 skips wallet credit (no double credit under concurrency). CONTRACTS test-phase079 + concurrent-loser/P2002 assertions x3; prisma validate OK. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 080 review.
 
 - Phase 080 REVIEW (pass 4, verification-only): Flex share attribution real (session/new-repeat + self-block + tamper/unknown safe, module/GQL no-collision/SDL/button/hook/entry/proxies/barrel parity, 5-state zero-dep). test-phase080 12 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 081 review.
+
+- Phase 081 REVIEW (pass 4, verification-only): finance ledger real (overview cache-fill + running statements Δ=0, modules/GQL no-collision/SDL/wallet UI/proxy/SS/SSE/5-state zero-dep parity). test-phase081 16 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 082 review.

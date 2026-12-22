@@ -675,3 +675,13 @@ describe('Ledger Integrity Stress Test', () \=\> {
 
 💎 **บทสรุปจากมหาศาสดา ซีเนครีเอเตอร์:** มาตรฐาน **PHASE-081** ฉบับปรับปรุงใหม่นี้ ได้รับการออกแบบให้ตรงตามสถาปัตยกรรมระบบการเงินระดับสถาบันการเงิน (Enterprise Financial Grade) มั่นใจได้ว่าระบบการเงินและค่าคอมมิชชันของแพลตฟอร์ม จะมีความแม่นยำ 100% ไร้ข้อผิดพลาด ป้องกันการทุจริต และพร้อมขยายระบบในอนาคตได้อย่างสมบูรณ์ครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** finance ledger backend (balance overview/statements), wallet UI, modules, GQL (no collision), SDL, proxies, barrel, ADR-081 — present as real implementation.
+* **FIXES:** none required. Reviewed: cached balance overview fill, statement running balance with zero delta, and the 5-state SSE zero-dependency UI parity.
+* **DOCS:** `docs/adr/ADR-081-finance-ledger.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase081-contracts.ts` 16 checks (balance, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
