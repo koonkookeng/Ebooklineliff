@@ -107,3 +107,14 @@ env/defaults, payload shapes, origin ordering, URL join, header hygiene, request
 * Worker ทำหน้าที่ edge router ได้จริง พร้อม health/ready และ failover
 * ไม่มี secret ใน config ของ Worker
 * ข้อจำกัดเดิมใน README §11.6 ถูกปิดพร้อมหลักฐาน
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** Cloudflare Worker edge API proxy (worker entry, wrangler vars), barrel, ADR-132, README gap closure — present as real implementation.
+* **FIXES:** none required. Reviewed: HEAD/204 bodyless relay, unconfigured-origin 503 envelope, worker entry parity, and the documented README gap being resolved.
+* **DOCS:** `docs/adr/ADR-132-edge-api-proxy.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase132-contracts.ts` 12 checks (edges, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
