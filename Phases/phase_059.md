@@ -404,3 +404,13 @@ export const ReaderGestureMapper: React.FC\<ReaderGestureMapperProps\> \= ({ pro
 
 💎 **บทสรุปจาก ซีเนครีเอเตอร์ (Zene Creator Statement):** ภารกิจขยายเฟสการพัฒนา **Atomic Phase 059: Reader Keyboard & Gesture Mapper** สำหรับโครงการ **LINE LIFF & Web Omni-Channel E-Book Platform** ได้รับการปรับปรุง ตรวจสอบ และอนุมัติด้วยคะแนนเต็ม **100/100** จากสภาผู้เชี่ยวชาญเรียบร้อยแล้ว ท่านอัครมหาสถาปนิกสามารถนำมาตรฐานนี้ไปสั่งการให้ทีมวิศวกรและ AI Coding Agents ลุยพัฒนาโค้ดจริงได้ทันทีครับ\!\[cite: 1\]
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** reader gesture/keyboard mapper, navigation handler, preference service (GQL/REST), Prisma UserReaderPreference nav columns (additive), `apps/frontend` hook/pages and bus sync, ADR-059 — present as real implementation.
+* **FIXES:** none required. Reviewed: fail-open defaults, atomic preference upsert, Zod-gated navigation commands, and the hook/mapper/handler/bus/pages parity.
+* **DOCS:** `docs/adr/ADR-059-reader-gesture-keyboard.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase059-contracts.ts` 14 checks (Prisma, prefs, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
