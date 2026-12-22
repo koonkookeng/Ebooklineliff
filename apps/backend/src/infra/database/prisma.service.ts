@@ -21,8 +21,10 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     await this.$disconnect();
   }
 
-  // Vector similarity search (Cosine Distance) for AI recommendations
-  async searchSimilarEbookChapters(queryVector: number[], topK = 5) {
+  // Vector similarity search (Cosine Distance) for AI recommendations.
+  // Tenant-scoped: the embeddings table carries no cross-tenant read path.
+  async searchSimilarEbookChapters(queryVector: number[], tenantId: string, topK = 5) {
+    if (!tenantId) throw new Error('tenantId is required for vector search');
     const vectorString = `[${queryVector.join(',')}]`;
     return await this.$queryRawUnsafe<
       { id: string; content_type: string; reference_id: string; chunk_index: number; similarity: number }[]
@@ -30,9 +32,11 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       `SELECT id, content_type, reference_id, chunk_index,
               1 - (embedding <=> $1::vector) AS similarity
        FROM content_vector_embeddings
+       WHERE tenant_id = $2::uuid
        ORDER BY embedding <=> $1::vector
-       LIMIT $2;`,
+       LIMIT $3;`,
       vectorString,
+      tenantId,
       topK,
     );
   }

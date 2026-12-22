@@ -15,6 +15,7 @@ END $$;
 -- Example table for AI content embeddings & RAG summarizer
 CREATE TABLE IF NOT EXISTS content_vector_embeddings (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    tenant_id UUID NOT NULL, -- mandatory tenant isolation (§2.1)
     content_type VARCHAR(50) NOT NULL, -- 'EBOOK_CHUNK', 'LESSON_TRANSCRIPT'
     reference_id UUID NOT NULL,
     chunk_index INT NOT NULL,
@@ -27,3 +28,6 @@ CREATE INDEX IF NOT EXISTS idx_content_vector_hnsw
 ON content_vector_embeddings
 USING hnsw (embedding vector_cosine_ops)
 WITH (m = 16, ef_construction = 64);
+
+CREATE INDEX IF NOT EXISTS idx_content_vector_tenant
+ON content_vector_embeddings (tenant_id);

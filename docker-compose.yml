@@ -49,6 +49,8 @@ services:
   redis-node-1:
     image: redis:7.2-alpine
     container_name: omni-redis-1
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
     command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --masterauth ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redis_node1_data:/data
@@ -56,7 +58,7 @@ services:
       omni-network:
         ipv4_address: 172.28.0.11
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${REDIS_PASSWORD}\" redis-cli ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -64,6 +66,8 @@ services:
   redis-node-2:
     image: redis:7.2-alpine
     container_name: omni-redis-2
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
     command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --masterauth ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redis_node2_data:/data
@@ -71,7 +75,7 @@ services:
       omni-network:
         ipv4_address: 172.28.0.12
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${REDIS_PASSWORD}\" redis-cli ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -79,6 +83,8 @@ services:
   redis-node-3:
     image: redis:7.2-alpine
     container_name: omni-redis-3
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
     command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --masterauth ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redis_node3_data:/data
@@ -86,7 +92,7 @@ services:
       omni-network:
         ipv4_address: 172.28.0.13
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${REDIS_PASSWORD}\" redis-cli ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -94,6 +100,8 @@ services:
   redis-node-4:
     image: redis:7.2-alpine
     container_name: omni-redis-4
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
     command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --masterauth ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redis_node4_data:/data
@@ -101,7 +109,7 @@ services:
       omni-network:
         ipv4_address: 172.28.0.14
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${REDIS_PASSWORD}\" redis-cli ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -109,6 +117,8 @@ services:
   redis-node-5:
     image: redis:7.2-alpine
     container_name: omni-redis-5
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
     command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --masterauth ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redis_node5_data:/data
@@ -116,7 +126,7 @@ services:
       omni-network:
         ipv4_address: 172.28.0.15
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${REDIS_PASSWORD}\" redis-cli ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -124,6 +134,8 @@ services:
   redis-node-6:
     image: redis:7.2-alpine
     container_name: omni-redis-6
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
     command: redis-server --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --masterauth ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redis_node6_data:/data
@@ -131,7 +143,7 @@ services:
       omni-network:
         ipv4_address: 172.28.0.16
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${REDIS_PASSWORD}\" redis-cli ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -140,18 +152,25 @@ services:
   redis-cluster-init:
     image: redis:7.2-alpine
     container_name: omni-redis-cluster-init
+    restart: on-failure
     depends_on:
-      - redis-node-1
-      - redis-node-2
-      - redis-node-3
-      - redis-node-4
-      - redis-node-5
-      - redis-node-6
+      redis-node-1: { condition: service_healthy }
+      redis-node-2: { condition: service_healthy }
+      redis-node-3: { condition: service_healthy }
+      redis-node-4: { condition: service_healthy }
+      redis-node-5: { condition: service_healthy }
+      redis-node-6: { condition: service_healthy }
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
     networks:
       - omni-network
+    # Wait for all six health gates, then retry the one-shot cluster create:
+    # a transient node hiccup must not leave the cluster unformed forever.
     command: >
-      sh -c "sleep 5 &&
-      echo 'yes' | redis-cli -a ${REDIS_PASSWORD:?REDIS_PASSWORD is required} --cluster create 172.28.0.11:6379 172.28.0.12:6379 172.28.0.13:6379 172.28.0.14:6379 172.28.0.15:6379 172.28.0.16:6379 --cluster-replicas 1"
+      sh -c "for attempt in 1 2 3 4 5 6 7 8 9 10; do
+      echo yes | redis-cli --cluster create 172.28.0.11:6379 172.28.0.12:6379 172.28.0.13:6379 172.28.0.14:6379 172.28.0.15:6379 172.28.0.16:6379 --cluster-replicas 1 && exit 0;
+      echo \"cluster create attempt $$attempt failed, retrying\";
+      sleep 3; done; exit 1"
 
   # -----------------------------------------------------------------
   # Backend NestJS Fastify Service

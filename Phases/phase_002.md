@@ -418,3 +418,13 @@ healthcheck:
 
 ข้อกำหนดมาตรฐานการขยายเฟส **Atomic Phase 002 (Infrastructure, Docker Compose, PostgreSQL 16 pgvector & Redis 7.2 Cluster)** ฉบับนี้ ได้รับการตรวจสอบ ปรับปรุง และอนุมัติด้วยคะแนนสมบูรณ์ **100/100** พร้อมสำหรับการนำไปปรับใช้ในโปรเจกต์จริงทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4; infrastructure drills + contract suite strengthened)
+* **IN_SCOPE_FILES:** compose topology, `packages/shared/src/schemas/infra-env.schema.ts`, `apps/backend/src/infra/{postgres,redis,database,cloudflare}` — canonical location for the four `infra/…` files is `apps/backend/src/infra/…` (drift recorded in ADR-002)
+* **CONTRACTS:** `scripts/test-phase002-contracts.ts` — 8 groups (compose topology/health, env schema happy+edge+failure, hermetic `.env`/compose paths, `init-extensions.sql`, `postgresql.conf`, `redis-mode` real-code helpers)
+* **FIXES:** cluster-init is health-gated for all six nodes with 10 retries + `restart: on-failure` and uses `REDISCLI_AUTH` instead of `-a` (C-005); `generate-cluster-config.sh` fails closed without `REDIS_PASSWORD`, escapes sed metacharacters and chmods 600 (C-006); `RedisClusterService.onModuleDestroy` disconnects the duplicated subscriber (C-007); `content_vector_embeddings` is tenant-scoped and `searchSimilarEbookChapters` requires + filters `tenantId` (C-008)
+* **OPEN:** F-012 (`InfrastructureEnvSchema` not parsed at boot / pool vars unused — needs compose env extended), F-013 (Postgres published on 0.0.0.0 in base compose)
+* **VERIFY:** `pnpm verify:all` ×3 rounds; `docker compose config -q` valid

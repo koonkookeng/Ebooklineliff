@@ -294,6 +294,10 @@ export class RedisClusterService implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleDestroy() {
+    // The subscriber is a duplicated connection; disconnecting only the main
+    // client would leak it on every shutdown / hot reload.
+    this.subscriber?.disconnect();
+    this.subscriber = null;
     this.client.disconnect();
   }
 }
