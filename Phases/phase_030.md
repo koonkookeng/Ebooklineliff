@@ -399,3 +399,14 @@ export const LiffNavbarCustomizer: React.FC\<LiffNavbarCustomizerProps\> \= ({
 
 สภาผู้เชี่ยวชาญระดับโลกทั้ง 220 ชีวิตภายใต้การนำของซีเนครีเอเตอร์ ขอยืนยันว่า **มาตรฐาน PHASE-030: LINE Mini App Navigation Bar Customizer** ฉบับนี้ ได้รับการประเมิน ตรวจสอบ และอนุมัติด้วยคะแนนเต็ม **100/100** สมบูรณ์แบบ พร้อมสำหรับการนำไปใช้งานพัฒนาโปรเจกต์ของท่านอัครมหาสถาปนิกทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** `apps/backend/src/modules/tenant/theme/**` (cache, repository, service, resolver/controller/DTO), `apps/frontend/providers/TenantThemeProvider.tsx`, `apps/frontend/hooks/useLiffTheme.ts`, `apps/frontend/lib/theme/theme-cache.ts`, theme GraphQL SDL, LIFF layout mount, middleware branding, API proxy — present as real implementation.
+* **FIXES:** none in this pass. Reviewed: cache key/CRUD round-trip with outage fail-open, slug read/upsert and corrupt-entry rebuild, edge-first service with 404/400 guards, update guards text + invalidates + publishes, CSS var injection with cache TTL, hook 5-state/native markers.
+* **OPEN:** **F-006** (branding can flash on first paint) stays open. The provider already paints from the offline cache first and the middleware sets the `tenant-theme` cookie, but applying the brand before hydration needs either dynamic root rendering (per-request branding in the HTML) or a CSP-hash-allowlisted inline pre-paint script; both are architectural changes beyond a surgical pass-4 diff, so the finding is documented rather than hacked.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase030-contracts.ts` 10 checks (cache, repository, service, vars/TTL/hook, wiring) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
