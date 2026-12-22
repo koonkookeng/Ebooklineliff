@@ -683,3 +683,5 @@
 - Phase 045 REVIEW (pass 4, verification-only): HLS e-learning player real (entitled resume/zero/403, heartbeat + auto-complete + heatmap + fail-closed, 043 intact, parity + dep-free). ADR-045 exists. test-phase045 7 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 046 review.
 
 - Phase 046 REVIEW (pass 4, verification-only): progress sync real (2-per-5s 429, flush buffer⨯DB max + completion + keyspace sweep, offline fail-open, parity). ADR-046 exists. test-phase046 7 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 047 review.
+
+- Phase 047 REVIEW (pass 4, verification-only): in-video quiz real (grading + token budget + ghost guards + progress-on-pass, legacy/normalize/exact-set, ordered options atomic record + clamp, parity). ADR-047 exists. test-phase047 8 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 048 review.

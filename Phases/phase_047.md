@@ -539,3 +539,13 @@ JSON
 
 การขยายเฟส **Atomic Phase 047: พัฒนาระบบ In-video Interactive Quiz** ได้รับการปรับปรุงตามมาตรฐาน AN-HDS V4.0 Enterprise Full-Stack & Data Master Edition ครบถ้วนทั้ง 12 หัวข้อ ยืนยันความพร้อมสำหรับการส่งมอบให้ทีมวิศวกรซอฟต์แวร์นำไปใช้งานต่อได้ทันทีครับ
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** in-video quiz backend (grading, token issue/verify, budget, progress-on-pass, Prisma adapter), Prisma quiz models, resolver/SDL/alias, barrel/module/App wiring, `apps/frontend` overlay/player/page/client and proxies — present as real implementation.
+* **FIXES:** none required. Reviewed: correct/wrong grading, token issue/verify, budget enforcement, ghost guards, progress only on pass, legacy `answerKey`, short-answer normalization, exact-set multi-choice, ordered options with atomic record and progress clamp.
+* **DOCS:** `docs/adr/ADR-047-invideo-quiz.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase047-contracts.ts` 8 checks (grading/token, answer formats, Prisma adapter, wiring/parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
