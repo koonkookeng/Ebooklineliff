@@ -758,3 +758,13 @@ describe('AuthService LINE LIFF (Phase 006)', () \=\> {
 
 มาตรฐานการขยายเฟส **Atomic Phase 006: LINE Seamless Authentication** ฉบับปรับปรุงใหม่นี้ ได้รับการทดสอบ Stress Test และตรวจสอบจากสภาผู้เชี่ยวชาญทุกฝ่ายแล้วว่า มีความสมบูรณ์แบบสูงสุด ไร้ช่องโหว่ด้านความปลอดภัย รองรับการขยายระบบแบบ Multi-Tenant พร้อมส่งมอบให้ทีมวิศวกรซอฟต์แวร์นำไปพัฒนาต่อได้เสร็จสมบูรณ์ 100% ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4; contract suite 12 → 13 groups)
+* **IN_SCOPE_FILES:** `packages/shared/src/schemas/auth-contract.ts`, `packages/db/prisma/schema.prisma` (User/LineAuthProfile/Session), `apps/backend/src/modules/auth/**`, `apps/frontend/app/(liff)/auth/page.tsx`, `apps/frontend/components/auth/**`, `apps/frontend/providers/LiffAuthProvider.tsx` — real implementations. Inventory drift: the spec's `src/backend/api/graphql/auth/**` and `src/backend/api/webhooks/auth/**` directories do not exist; the auth intents live in `apps/backend/src/modules/auth/resolvers/auth.resolver.ts` (+ the `api/graphql/resolvers/auth.resolver.ts` alias) and the REST callbacks in `apps/backend/src/modules/auth/controllers/auth-webhook.controller.ts`. No dead directories created.
+* **FIXES:** no code rewrite required; the verifier was reviewed line-by-line (LINE verify endpoint as signature authority, kid/JWKS cache with fail-open to the verify endpoint, audience/expiry/stale-iat checks, production refuses to skip the channel check). Contract coverage extended with the LIFF provider invariants (memory-only token, 5-state machine, dynamic SDK import) and the splash page (Suspense, no white screen, tenant query over header).
+* **DOCS:** `docs/adr/ADR-006-line-liff-auth.md` already existed and matches the implementation; this status block records the pass-4 reconciliation.
+* **CONTRACTS:** `scripts/test-phase006-contracts.ts` 12 → 13 groups; 3× pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.

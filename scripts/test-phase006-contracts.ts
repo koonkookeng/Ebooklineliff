@@ -1,6 +1,7 @@
 // SSOT Phase 006 §10 — contract + integration tests (LIFF provision, verifier, facade, me/logout)
 // Run: npx tsx scripts/test-phase006-contracts.ts (loop 3x before mark complete per skill.md)
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   LiffAuthInputSchema,
   DecodedLineTokenSchema,
@@ -385,6 +386,22 @@ function buildFakes006(seedUsers: FakeUser[] = [], tenantActive = true) {
       else process.env.NODE_ENV = savedEnv;
     }
     ok('production rejects LINE tokens when no channel id is configured');
+  }
+
+  // Phase 006 REVIEW: LIFF provider keeps the session in memory only and
+  // implements the 5-state machine; the auth page never white-screens.
+  {
+    const provider = fs.readFileSync('apps/frontend/providers/LiffAuthProvider.tsx', 'utf8');
+    assert.ok(!/(localStorage|sessionStorage)\s*[.[]|document\.cookie\s*=/.test(provider), 'no token persistence in the provider');
+    assert.ok(provider.includes('tokenRef.current = authData.accessToken'), 'access token held in a ref');
+    for (const state of ['LIFF_INIT', 'IDLE', 'LOADING', 'SUCCESS', 'ERROR']) {
+      assert.ok(provider.includes(`'${state}'`), `5-state machine has ${state}`);
+    }
+    assert.ok(provider.includes("import('@line/liff')"), 'LIFF SDK is dynamically imported');
+    const page = fs.readFileSync('apps/frontend/app/(liff)/auth/page.tsx', 'utf8');
+    assert.ok(page.includes('Suspense') && page.includes('liff-splash'), 'branded splash persists (no white screen)');
+    assert.ok(page.includes('searchParams.tenant ?? headerStore.get') || page.includes('resolvedParams.tenant ??'), 'tenant query overrides header hint');
+    ok('LIFF provider memory-only token + 5 states + dynamic SDK; splash page no white screen');
   }
 
   console.log(`\nphase006 contract tests: ${passed} groups passed`);
