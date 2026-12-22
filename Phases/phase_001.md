@@ -550,3 +550,13 @@ try {
 8. **Task 1.8**: จัดทำ Containerized Docker Compose Environment (PostgreSQL 16 \+ Redis 7.2)  
 9. **Task 1.9**: รัน Auto-QA Verification Loop สรุปผลรายงานให้ **อัครมหาสถาปนิก** เพื่อเตรียมความพร้อมในการขยาย **Atomic Phase 002** ถัดไป\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4; contract suite strengthened 6 → 9 groups)
+* **IN_SCOPE_FILES:** canonical monorepo layout confirmed real (root configs, `pnpm-workspace.yaml`, `turbo.json`, `packages/{shared,db,tsconfig,eslint-config}`, `apps/backend` Fastify bootstrap + health module, `apps/frontend` Next 15 layout/providers/middleware, compose pgvector + Redis)
+* **CONTRACTS:** `scripts/test-phase001-contracts.ts` — 9 groups now drive `HealthService` for real, cover env failure edges, `NodeEnvEnum` parity, bootstrap contract, Turborepo cache hygiene and workspace contract
+* **DEVIATIONS (recorded in `docs/adr/ADR-001-monorepo-core.md`):** no Tailwind v4/Shadcn dependency (plain CSS tokens, zero-dep + LIFF <30MB), no `packages/ui`, no `apps/backend/test/` (hermetic contract scripts instead), no `(liff)/page.tsx` (route collision with `app/page.tsx`)
+* **FINDINGS:** `scripts/verify-phase001.ts` → archived at `scripts/legacy/verify-phase001.ts` (path updated in `filefolder.md`); F-010 (per-tenant LIFF ID dynamic env lookup never inlined) registered and owned by Phase 021; F-011 accepted scaffold
+* **VERIFY:** `pnpm verify:all` ×3 rounds

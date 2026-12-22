@@ -20,6 +20,8 @@
 | F-007 | P2 | `apps/frontend/app/(liff)/reader/[productId]/page.tsx:44` | Canonical reader derives the forensic hash from `productId` instead of the authenticated user and calls the legacy `/api/reader/chunk`, so the per-user §8.2 watermark payload never reaches the canonical route. Depends on F-001/F-003. | Phase 000 follow-up (after 039/040) | open |
 | F-008 | P3 | `apps/frontend/components/reader/LineLiffCanvasReader.tsx`, `apps/frontend/components/reader/canvas-reader.tsx` | Empty `return null` scaffolds, unreferenced. Kept per dead-scaffold decision (2026-12-22). | — | accepted |
 | F-009 | P3 | `apps/frontend/app/(liff)/player/[lessonId]/page.tsx:122` | `new Date().toISOString()` during render → hydration mismatch in the forensic overlay (cosmetic). | Phase 050 area | open |
+| F-010 | P2 | `apps/frontend/app/(liff)/layout.tsx:40` | Per-tenant LIFF ID is resolved with a dynamic `process.env[\`NEXT_PUBLIC_LIFF_ID_${tenant}\`]` lookup, which Next does not inline in client bundles; the `x-liff-id` response header set by middleware is never read. Every tenant falls back to the default LIFF ID. Fix: resolve tenant→LIFF ID server-side and pass it into the layout (static env access only). | Phase 021 | open |
+| F-011 | P3 | `apps/frontend/components/providers/liff-provider.tsx` | Unreferenced duplicate `LiffProvider` (phase 001 scaffold) with `profile: any`; the running layout uses `app/(liff)/providers/liff-provider.tsx` → `providers/liff-provider.tsx`. Kept per dead-scaffold decision. | — | accepted |
 
 ## Closed in pass 4
 

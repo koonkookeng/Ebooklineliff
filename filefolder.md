@@ -2195,6 +2195,6 @@
 | packages/shared/src/utils | `packages/shared/src/utils` | dir | 010 | — |
 | packages/tsconfig | `packages/tsconfig` | dir | 001 | — |
 | scripts | `scripts/check-bundle-size.ts` | file | 029 | Script/QA |
-| scripts | `scripts/verify-phase001.ts` | file | 001 | Script/QA |
+| scripts | `scripts/legacy/verify-phase001.ts` | file | 001 | Script/QA |
 | test | `test/csp-whitelisting.spec.ts` | file | 028 | — |
 | test/chaos | `test/chaos/k6-slip-timeout-simulation.js` | file | 124 | — |
