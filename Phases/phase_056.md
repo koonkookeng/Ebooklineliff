@@ -527,3 +527,13 @@ export const AdaptiveCanvasReader: React.FC\<AdaptiveCanvasReaderProps\> \= ({
 
 💎 **พร้อมสำหรับการนำไปรันและพัฒนาโค้ดจริงในโปรเจกต์ Ebook LINE LIFF / Web Platform ได้ทันทีตามบัญชาครับ อัครมหาสถาปนิก\!**
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** runtime-environment router service (REST/GQL/SDL/module), Prisma RuntimeEnvironment + UserDeviceSession viewport columns (expand-contract), `apps/frontend` hook/router/reader/player/web page and 3 proxies — present as real implementation.
+* **FIXES:** none required. Reviewed: entitlement gate before routing, LIFF 30MB vs Web 512MB budgets, watermark carry, session cache + sync, RAM guard proving the LIFF viewport path pulls no heavy media deps.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase056-contracts.ts` 5 groups (Prisma, RAM guard, router service, backend parity, frontend parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
