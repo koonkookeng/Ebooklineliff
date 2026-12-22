@@ -755,3 +755,5 @@
 - Phase 081 REVIEW (pass 4, verification-only): finance ledger real (overview cache-fill + running statements Δ=0, modules/GQL no-collision/SDL/wallet UI/proxy/SS/SSE/5-state zero-dep parity). test-phase081 16 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 082 review.
 
 - Phase 082 REVIEW (pass 4, verification-only): 50 Tawi tax withholding real (50TW cert + R2 + ticket + seal <500ms + 3 gates, module/GQL/alias/SDL/tax center/proxies/barrel parity, 5-state offline zero-dep). test-phase082 12 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 083 review.
+
+- Phase 083 REVIEW (pass 4, verification-only): gamification real (150 pages/9 streak → 2 unlocks + streams, module/GQL/SDL/hub/proxies/barrel parity, 5-state offline zero-dep). test-phase083 14 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 084 review.
