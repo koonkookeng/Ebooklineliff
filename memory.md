@@ -613,3 +613,5 @@
 - Phase 010 REVIEW (pass 4, verification-only): storefront home + PDP real (parallel feed + 5-min cache + impressions, PDP multi-format + seller + tenant guard + invalidation, predictive top-5, LIFF 5-state); ADR-010 exists; test-phase010 6 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 011 review.
 
 - Phase 011 REVIEW (pass 4, verification-only): hybrid cart real (atomic upsert + stock/owner guards, digital/physical split, 1200g/55THB shipping zones + cache/fallback + multi-quote, LIFF drawer); ADR-011 exists; test-phase011 7 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 012 review.
+
+- Phase 012 REVIEW (pass 4, verification-only): order/entitlement/slip schema + services real (atomic checkout, idempotent grant + cache invalidation, slip lock/EasySlip/atomic txn/SLA/replay/exact amount, PromptPay CRC16); ADR-012 exists; test-phase012 7 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 013 review.

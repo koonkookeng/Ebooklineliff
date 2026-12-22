@@ -664,3 +664,13 @@ export const PromptPayQrModal: React.FC\<PromptPayModalProps\> \= ({
 * **Task 4:** Construct LINE LIFF UI `PromptPayQrModal` Component with Auto-Upload & Instant Feedback  
 * **Task 5:** Execute Automated Stress Test & Validate 9 Enterprise Golden Gatekeepers Clearance (100/100 Score)
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** `packages/db/prisma/schema.prisma` (Order/OrderItem/Entitlement/PaymentSlip), `packages/shared` order/payment/entitlement Zod SSOT, `apps/backend/src/modules/{order,payment,entitlement}/**` (checkout, slip verify, grant), shipping split VO — present as real implementation.
+* **FIXES:** none required. Reviewed: atomic checkout (order + QR + cart clear + orderCreated event + guards), idempotent entitlement grant (upsert + dedupe + cache invalidation + event + gate), slip verification (lock + EasySlip + atomic transaction + SLA + replay + exact-amount guard), PromptPay EMV CRC16 tamper guard.
+* **DOCS:** `docs/adr/ADR-012-order-payment.md` already existed and matches the implementation.
+* **CONTRACTS:** `scripts/test-phase012-contracts.ts` 7 groups (Zod SSOT, PromptPay EMV, EasySlip adapter, split VO, checkout, grant, slip verify) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
