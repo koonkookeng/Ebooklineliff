@@ -6,6 +6,7 @@
 // linking, unverified-email takeover guard, legacy LINE migration, email magic
 // link single-use, rate limiting, controller helpers and SMTP/API delivery.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import net from 'node:net';
 import http from 'node:http';
 import {
@@ -966,6 +967,19 @@ async function main(): Promise<void> {
   } finally {
     globalThis.fetch = realFetch;
     restoreEnv(envSnapshot);
+  }
+
+  // F-016: cookie → Bearer bridge for the GraphQL BFF (Fastify has no cookie parser).
+  {
+    const { bearerFromCookie, SESSION_COOKIE } = await import('../apps/frontend/lib/auth-cookies');
+    assert.equal(bearerFromCookie(null), null);
+    assert.equal(bearerFromCookie('other=1'), null);
+    assert.equal(bearerFromCookie(`${SESSION_COOKIE}=`), null);
+    assert.equal(bearerFromCookie(`a=1; ${SESSION_COOKIE}=abc.def.ghi; b=2`), 'Bearer abc.def.ghi');
+    assert.equal(bearerFromCookie(`${SESSION_COOKIE}=${encodeURIComponent('a b.c')}`), 'Bearer a b.c');
+    const route = readFileSync('apps/frontend/app/api/graphql/route.ts', 'utf8');
+    assert.ok(route.includes('bearerFromCookie(cookie)'), 'GraphQL BFF bridges the session cookie');
+    ok('cookie → Bearer bridge (F-016)');
   }
 
   console.log(`\nphase131 web-auth contract tests: ${passed} groups passed`);

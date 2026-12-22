@@ -129,3 +129,15 @@ Routes ที่ลงทะเบียนใน `apps/frontend/app/api/auth/`:
 * LINE/Google/Email/QR sign-in ใช้ session contract เดียว
 * Replay และ open redirect ถูกทดสอบและกันได้
 * Admin คนแรกถูก bootstrap ได้โดยไม่ฝัง secret ในโค้ด
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4; web-auth contract suite 31 → 32 groups)
+* **IN_SCOPE_FILES:** OAuth/OIDC (LINE/Google), email magic link, QR handoff, admin bootstrap, PKCE/state/nonce, Account-first provisioning, `apps/frontend/lib/auth-cookies.ts` and auth BFF routes, backend web-auth controller/service, shared `web-auth.schema.ts` — present as real implementation.
+* **FIXES:** **F-016** narrowed/fixed for the primary path: the `/api/graphql` BFF now translates the HttpOnly `__Host-` session cookie into `Authorization: Bearer` via the new `bearerFromCookie` helper (Fastify has no Cookie parser). Remaining cookie-forwarding proxies are documented in the finding.
+* **OPEN:** **F-016** stays open for the remaining BFF proxies (raw cookie forwarded to JWT-guarded backend routes), and **F-019** (unauthenticated logout by body `sessionId`) with the auth-wiring follow-up.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase131-web-auth-contracts.ts` 31 → 32 groups (cookie→Bearer bridge), `scripts/test-phase131-contracts.ts` 5 checks; 3× pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.

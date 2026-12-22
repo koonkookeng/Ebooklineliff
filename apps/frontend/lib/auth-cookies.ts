@@ -94,6 +94,22 @@ export function applySessionCookies(res: NextResponse, session: SessionCookiePay
   res.cookies.set(REFRESH_COOKIE, session.refreshToken, cookieOptions(REFRESH_MAX_AGE_SEC));
 }
 
+/**
+ * Translate the HttpOnly session cookie into a Bearer token for the backend.
+ * Fastify has no Cookie parser, so a raw forwarded Cookie header is invisible to
+ * `JwtAuthGuard`; BFF routes call this to bridge cookie → Authorization (F-016).
+ */
+export function bearerFromCookie(cookieHeader: string | null | undefined): string | null {
+  if (!cookieHeader) return null;
+  const found = cookieHeader
+    .split(';')
+    .map((c) => c.trim())
+    .find((c) => c.startsWith(`${SESSION_COOKIE}=`));
+  if (!found) return null;
+  const value = decodeURIComponent(found.slice(SESSION_COOKIE.length + 1));
+  return value ? `Bearer ${value}` : null;
+}
+
 export function clearSessionCookies(res: NextResponse): void {
   res.cookies.set(SESSION_COOKIE, '', cookieOptions(0));
   res.cookies.set(REFRESH_COOKIE, '', cookieOptions(0));

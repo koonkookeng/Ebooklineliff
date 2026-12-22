@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { bearerFromCookie } from '../../../lib/auth-cookies';
 
 const BACKEND_URL =
   process.env.BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -9,9 +10,11 @@ export async function POST(req: NextRequest) {
     const headers: Record<string, string> = {
       'Content-Type': req.headers.get('content-type') ?? 'application/json',
     };
-    const authorization = req.headers.get('authorization');
-    if (authorization) headers.Authorization = authorization;
     const cookie = req.headers.get('cookie');
+    // Fastify has no Cookie parser: bridge the HttpOnly session cookie into a
+    // Bearer token so JwtAuthGuard can authenticate cookie-only sessions (F-016).
+    const authorization = req.headers.get('authorization') ?? bearerFromCookie(cookie);
+    if (authorization) headers.Authorization = authorization;
     if (cookie) headers.Cookie = cookie;
     const tenant = req.headers.get('x-tenant-id');
     if (tenant) headers['X-Tenant-Id'] = tenant;
