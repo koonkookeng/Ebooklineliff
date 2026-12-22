@@ -807,3 +807,5 @@
 - Phase 107 REVIEW (pass 4, verification-only): PDPA field encryption real (BDD-2 masking staff/self/admin + nested-array-secret redaction <5ms, atomic vault + blind lookup + gates, no plaintext audit, 14 files, 106 intact). F-014 (payout taxId plaintext) stays finance-owned. ADR-107 exists. test-phase107 11 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 108 review.
 
 - Phase 108 REVIEW (pass 4, verification-only): super-admin console real (GQL SDL intents + resolver twin-enum guard, 5-state console, zero-new-deps guards, barrel). test-phase108 10/10 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 109 review.
+
+- Phase 109 REVIEW (pass 4, verification-only): admin user management real (REST + query/command + KYC processor + DTOs, RBAC guard + allow-list, SDL/resolver twin-enum, 5-state dep-free console). Roles reconciled earlier under Phase 003 C-014. test-phase109 12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 110 review.
