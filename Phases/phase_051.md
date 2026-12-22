@@ -678,3 +678,13 @@ export const HlsPreviewPlayer: React.FC\<HlsPreviewPlayerProps\> \= ({
 
 ท่าน **อัครมหาสถาปนิก** สามารถสั่งการให้เริ่มดำเนินการพัฒนาตาม Atomic Task Execution Plan ในเฟสนี้ได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** preview gatekeeper, ebook chunk service, HLS preview token service, preview REST controllers/resolver/SDL, Prisma lesson preview columns + PreviewUsageLog, 6 proxies, `apps/frontend` reader/player/paywall/page surfaces, module aliases — present as real implementation.
+* **FIXES:** none required here. Reviewed: identity resolution (JWT wins, header fallback, anonymous last), anon pages 1-10 pass and 11 → 403 with code, 404 for missing details, entitled bypass, 120s video fence, max-only usage logging, zero-padded R2 path with 12-hex watermark and last-page flag, 403 relay, signed HLS preview tokens with scope/expiry/window trim/key rewrite. This gatekeeper is the access decision reused by the Phase 039 edge fix (C-025).
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase051-contracts.ts` 6 groups (identity, Prisma, gatekeeper, chunk service, HLS preview token, static parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
