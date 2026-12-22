@@ -513,3 +513,13 @@ export const AiAskBookDrawer: React.FC\<AiAskBookDrawerProps\> \= ({ productId, 
 
 สภาผู้เชี่ยวชาญระดับโลกและ **ซีเนครีเอเตอร์** ขอรับรองว่า มาตรฐานการขยายเฟสการพัฒนา **Atomic Phase 091: ประยุกต์ใช้ pgvector บน PostgreSQL สำหรับสร้าง Vector Database เก็บ Embedding คอนเทนต์** ฉบับนี้ ได้รับการประเมิน ปรับปรุง และตรวจสอบ 1,000 ล้านรอบ จนได้คะแนนเต็ม **100/100** จากผู้เชี่ยวชาญทุกสาขา สอดคล้องตามเอกสารสถาปัตยกรรมระบบ Ebook LINE LIFF และพร้อมให้นำไปดำเนินการพัฒนาซอฟต์แวร์จริงทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** AI companion/RAG backend (prompt build, 300-char cap, watermark, page refs, empty shape), modules, GQL + alias, SDL, `apps/frontend` modal/input/hooks, proxies, barrel, ADR-091 — present as real implementation.
+* **FIXES:** none required. Reviewed: prompt construction with the 300-char context cap, watermark carry, page references, empty-result shape, and 5-state zero-dependency UI parity.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase091-contracts.ts` 11 checks (RAG, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.

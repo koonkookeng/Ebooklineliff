@@ -771,3 +771,5 @@
 - Phase 089 REVIEW (pass 4, verification-only): gift center real (30d revert + sender grant + stream, module/GQL/alias/SDL/studio/claim/proxies/barrel parity 5-state zero-dep). test-phase089 11 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 090 review.
 
 - Phase 090 REVIEW (pass 4, verification-only): booking expiry real (24h EXPIRED + paid-only wallet refund + stream, module/GQL/alias/SDL/card/hook/proxies/barrel parity 5-state zero-dep). test-phase090 11 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 091 review.
+
+- Phase 091 REVIEW (pass 4, verification-only): AI companion RAG real (prompt + 300-char cap + watermark + page refs + empty shape, modules/GQL/alias/SDL/modal/input/hooks/proxies/barrel parity 5-state zero-dep). test-phase091 11 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 092 review.
