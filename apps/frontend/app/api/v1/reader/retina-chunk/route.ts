@@ -11,12 +11,12 @@ export async function GET(req: Request) {
     if (v !== null) query.set(k, v);
   }
   const h: Record<string, string> = {};
-  const userId = req.headers.get('x-user-id');
+  const auth = req.headers.get('authorization');
   const cookie = req.headers.get('cookie');
-  if (userId) h['x-user-id'] = userId;
+  if (auth) h['authorization'] = auth;
   if (cookie) h['cookie'] = cookie;
   try {
-    const res = await fetch(`${backend}/api/reader/retina-chunk?${query.toString()}`, { headers: h, cache: 'no-store' });
+    const res = await fetch(`${backend}/api/v1/reader/retina-chunk?${query.toString()}`, { headers: h, cache: 'no-store' });
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });
   } catch {

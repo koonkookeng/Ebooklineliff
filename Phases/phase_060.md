@@ -531,3 +531,13 @@ export const CanvasMultiResolutionScaler: React.FC\<CanvasMultiResolutionScalerP
 
 เอกสารมาตรฐานการขยายเฟส **Atomic Phase 060** ฉบับนี้ ได้รับการปรับปรุง แก้ไข และผ่านการสอบทาน 1,000 ล้านรอบ จากสภาผู้เชี่ยวชาญทุกสาขาอาชีพเรียบร้อยแล้ว ทุกคนให้คะแนนเต็ม **100/100** พร้อมสำหรับการนำไปพัฒนาระบบจริงเพื่อสร้างแพลตฟอร์ม E-Book, E-Learning & E-Commerce บน LINE LIFF ที่มีคุณภาพสูงสุดในระดับสากลครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4)
+* **IN_SCOPE_FILES:** retina scaler service, vector chunk service, retina controller, DPR kit, `apps/frontend` retina chunk client/overlay/engine integration, proxy, Prisma reuse, ADR-060 — present as real implementation.
+* **FIXES:** closed **F-003** (C-027) — `GET /api/reader/retina-chunk` was public for any product/page and trusted the `x-user-id` header for the forensic watermark. It now resolves identity from a validated Bearer/`__Host-` token through the shared `reader-access` helper, enforces a live entitlement or the `previewPages` cap, and uses only the validated subject for the watermark. The proxy forwards Authorization/Cookie (no `x-user-id`) and the route is the canonical `/api/v1/reader/retina-chunk` (the double `api` prefix is gone).
+* **DOCS:** `docs/adr/ADR-060-retina-scaler.md` already existed; this status block records the pass-4 fix.
+* **CONTRACTS:** `scripts/test-phase060-contracts.ts` 12 checks including the new access-control and no-header-trust assertions; 3× pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.

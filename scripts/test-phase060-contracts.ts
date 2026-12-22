@@ -190,7 +190,13 @@ function sectionParity(): void {
     assert.ok(client.includes(t), `client missing: ${t}`);
   }
   const proxy = readFileSync('apps/frontend/app/api/v1/reader/retina-chunk/route.ts', 'utf8');
-  assert.ok(proxy.includes('/api/reader/retina-chunk'));
+  assert.ok(proxy.includes('/api/v1/reader/retina-chunk'), 'proxy hits the canonical backend route');
+  assert.ok(!proxy.includes("x-user-id"), 'proxy must not forward a spoofable identity header');
+  assert.ok(proxy.includes("req.headers.get('authorization')") && proxy.includes("req.headers.get('cookie')"), 'proxy forwards real identity');
+  const retinaCtl = readFileSync('apps/backend/src/modules/reader/controllers/retina-reader.controller.ts', 'utf8');
+  assert.ok(retinaCtl.includes('assertReaderPageAccess'), 'retina route enforces entitlement/preview cap');
+  assert.ok(retinaCtl.includes('resolveOptionalUserId'), 'retina identity comes from a validated token');
+  assert.ok(!retinaCtl.includes("headers?.['x-user-id']"), 'retina never trusts x-user-id');
   const engine = readFileSync('apps/frontend/components/reader/CanvasReaderEngine.tsx', 'utf8');
   assert.ok(engine.includes('dprBackingFor') && engine.includes('setTransform'));
   assert.ok(readFileSync('docs/adr/ADR-060-retina-scaler.md', 'utf8').includes('Variant-keyed'));

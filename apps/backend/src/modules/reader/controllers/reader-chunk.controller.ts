@@ -14,9 +14,10 @@
 //   author/admin publish path; instant cluster-wide invalidation
 //   (BDD-3, <100ms budget).
 // - Zero new deps.
-import { BadRequestException, Controller, Delete, ForbiddenException, Get, NotFoundException, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, Delete, Get, NotFoundException, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
-import { ChunkCacheKeyParamsSchema, PREVIEW_EBOOK_DEFAULT_PAGES, isEbookPageAllowed } from '@repo/shared';
+import { ChunkCacheKeyParamsSchema } from '@repo/shared';
+import { assertReaderPageAccess, resolveOptionalUserId } from '../reader-access';
 import { JwtStrategy } from '../../auth/strategies/jwt.strategy';
 import { PrismaService } from '../../../infra/database/prisma.service';
 import { ChunkWarmerService } from '../cache/services/chunk-warmer.service';
@@ -47,60 +48,12 @@ export class ReaderChunkController {
     private readonly jwt: JwtStrategy,
   ) {}
 
-  /** Optional identity: a valid Bearer/cookie token, else anonymous (preview only). */
-  private async optionalUserId(req: EdgeReq): Promise<string | null> {
-    if (req.user?.id) return req.user.id;
-    const headers = req.headers ?? {};
-    const auth = headers['authorization'] ?? headers['Authorization'];
-    let token: string | undefined;
-    if (typeof auth === 'string' && auth.startsWith('Bearer ') && auth.length > 12) {
-      token = auth.slice('Bearer '.length);
-    } else {
-      const cookies = req.cookies ?? {};
-      token = cookies['__Host-next-auth.session-token'] ?? cookies['__Host-session-token'];
-    }
-    if (!token) return null;
-    try {
-      return (await this.jwt.validate(token)).sub;
-    } catch {
-      return null;
-    }
-  }
-
-  /** Live (non-expired) entitlement for the product, same rule as the reader resolver. */
-  private async hasLiveEntitlement(userId: string, productId: string): Promise<boolean> {
-    const row = await this.prisma.entitlement
-      .findFirst({
-        where: {
-          userId,
-          productId,
-          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-        },
-        select: { id: true },
-      })
-      .catch(() => null);
-    return row !== null;
-  }
-
   @Get()
   async getChunk(@Query() query: Record<string, unknown>, @Req() req: EdgeReq) {
     const params = parseChunkQuery(query);
     // F-001: the edge route used to serve any page of any product anonymously.
-    const userId = await this.optionalUserId(req);
-    const entitled = userId ? await this.hasLiveEntitlement(userId, params.productId) : false;
-    if (!entitled) {
-      const detail = await this.prisma.ebookDetail
-        .findUnique({ where: { productId: params.productId }, select: { previewPages: true } })
-        .catch(() => null);
-      const maxPreviewPages = detail?.previewPages ?? PREVIEW_EBOOK_DEFAULT_PAGES;
-      if (!isEbookPageAllowed(params.pageNumber, maxPreviewPages)) {
-        throw new ForbiddenException({
-          code: 'PREVIEW_LIMIT_EXCEEDED',
-          message: `อ่านตัวอย่างได้ ${maxPreviewPages} หน้า กรุณาซื้อเพื่ออ่านต่อ`,
-          maxAllowedPages: maxPreviewPages,
-        });
-      }
-    }
+    const userId = await resolveOptionalUserId(this.jwt, req);
+    await assertReaderPageAccess(this.prisma, userId, params.productId, params.pageNumber);
     const payload = await this.warmer.getOrWarm(params);
     if (!payload) throw new NotFoundException('Chunk not available');
     return payload;
