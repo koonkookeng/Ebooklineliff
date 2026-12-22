@@ -431,3 +431,13 @@ describe('Phase 122 Chaos Test: Circuit Breaker & Idempotency Engine', () \=\> {
 
 ระบบ Circuit Breaker และ Idempotency Key ที่ผ่านการปรับปรุงในเฟสนี้ จะรับประกันว่าระบบ **LINE LIFF E-Book, E-Learning & E-Commerce Platform** ของท่านอัครมหาสถาปนิก จะไม่มีทางเกิดปัญหาการตรวจสลิปซ้ำ, ตัดเงินซ้ำ, หรือระบบค้างเมื่อ API ภายนอกล่มสลายอย่างแน่นอน พร้อมสำหรับการนำไปเขียนโค้ดและปรับปรุงเฟสต่อไปได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** resilience primitives (circuit breaker, idempotency keys), Prisma 2 models + keys (union intact), module wiring, barrel, ADR-122 — present as real implementation.
+* **FIXES:** none required. Reviewed: breaker state transitions and half-open probes, idempotency-key semantics, Prisma Gate 1, and core-untouched scope discipline.
+* **DOCS:** `docs/adr/ADR-122-circuit-breaker-idempotency.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase122-contracts.ts` 12/12 groups (breaker/idempotency, Prisma, tree parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
