@@ -556,3 +556,13 @@ export const StudySquadDashboard: React.FC\<SquadDashboardProps\> \= ({ squad })
 * **Task 8**: ทดสอบการทำงานร่วมกันระหว่าง Study Squad Points และระบบ E-Book/Course  
 * **Task 9**: ตรวจสอบผ่านเกณฑ์ 9 Enterprise Golden Gatekeepers ได้รับคะแนนประเมินเต็ม 100/100 จากสภาวิศวกรซอฟต์แวร์
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** leaderboard backend (4-timeframe fan-out, ranked `WITHSCORES` reads), modules, GQL + alias, SDL, `apps/frontend` dashboard + board + hooks, proxies, barrel, ADR-096 — present as real implementation.
+* **FIXES:** none required. Reviewed: timeframe fan-out correctness, sorted-set reads preserving ranks/scores, and 5-state zero-dependency dashboard/board/hook parity.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase096-contracts.ts` 14 checks (board, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.

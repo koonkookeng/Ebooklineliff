@@ -781,3 +781,5 @@
 - Phase 094 REVIEW (pass 4, verification-only): quiz persistence real (3 persisted Q + 2 gates + stream, module/GQL/alias/SDL/studio/editor/overlay/hook/proxies/barrel parity 5-state zero-dep). test-phase094 15 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 095 review.
 
 - Phase 095 REVIEW (pass 4, verification-only): social reading likes real (idempotent toggle + counter + invalidate + stream, module/GQL/alias/SDL/overlay/drawer/hook/proxies/barrel parity 5-state zero-dep). test-phase095 11 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 096 review.
+
+- Phase 096 REVIEW (pass 4, verification-only): leaderboard real (4-timeframe fan-out + ranked WITHSCORES, modules/GQL/alias/SDL/dashboard/board/hooks/proxies/barrel parity 5-state zero-dep). test-phase096 14 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 097 review.
