@@ -4,6 +4,7 @@
 import { Args, Context, Field, Float, ID, InputType, Int, Mutation, ObjectType, Query, Resolver } from '@nestjs/graphql';
 import { UnauthorizedException, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../guards/jwt-auth.guard';
+import { AdminRbacGuard, RequireAdminRoles } from '../admin/user-management/guards/admin-rbac.guard';
 import { ReceivingBankService, type AdminActor } from './receiving-bank.service';
 import type { GraphQLContext } from '../../api/graphql/context/graphql-context.factory';
 
@@ -64,29 +65,30 @@ function actorOf(ctx: GraphQLContext): AdminActor {
 }
 
 @Resolver('ReceivingBank')
+@RequireAdminRoles('SUPER_ADMIN', 'FINANCE_ADMIN')
 export class ReceivingBankResolver {
   constructor(private readonly banks: ReceivingBankService) {}
 
   @Query('receivingBanks')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminRbacGuard)
   receivingBanks(@Args('tenantId') tenantId: string) {
     return this.banks.list(tenantId);
   }
 
   @Query('receivingBankWhitelistStatus')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminRbacGuard)
   receivingBankWhitelistStatus(@Args('tenantId') tenantId: string) {
     return this.banks.whitelistStatus(tenantId);
   }
 
   @Mutation('upsertReceivingBank')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminRbacGuard)
   upsertReceivingBank(@Args('input') input: UpsertReceivingBankInputGql, @Context() ctx: GraphQLContext) {
     return this.banks.upsert(input, actorOf(ctx));
   }
 
   @Mutation('setReceivingBankActive')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminRbacGuard)
   setReceivingBankActive(
     @Args('id') id: string,
     @Args('isActive') isActive: boolean,
@@ -96,13 +98,13 @@ export class ReceivingBankResolver {
   }
 
   @Mutation('setPrimaryReceivingBank')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminRbacGuard)
   setPrimaryReceivingBank(@Args('id') id: string, @Context() ctx: GraphQLContext) {
     return this.banks.setPrimary(id, actorOf(ctx));
   }
 
   @Query('revealReceivingBankAccount')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminRbacGuard)
   revealReceivingBankAccount(@Args('id') id: string, @Context() ctx: GraphQLContext) {
     return this.banks.revealAccount(id, actorOf(ctx));
   }
