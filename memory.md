@@ -839,3 +839,5 @@
 - Phase 123 REVIEW (pass 4, verification-only): R2 lifecycle/budget real (lifecycle policy + budget meter + storage report, 2 enums + 4 models, module/barrel, core-untouched). test-phase123 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 124 review.
 
 - Phase 124 REVIEW (pass 4, verification-only): chaos testing real (fault injector + resilience harness + chaos controller, 3 enums + 3 models + Order link, module/barrel, core-untouched). test-phase124 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 125 review.
+
+- Phase 125 REVIEW (pass 4, verification-only): multi-region edge real (region registry + routing policy + health, Prisma registry + datasource lock, module/barrel, core-untouched). test-phase125 12/12 groups pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 126 review.

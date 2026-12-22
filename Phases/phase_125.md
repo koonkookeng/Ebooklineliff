@@ -408,3 +408,13 @@ test.describe('Multi-Region Failover & Edge Resilience', () \=\> {
 
 ระบบสามารถรองรับการทำงาน Multi-Tenant E-Commerce, E-Book Canvas Reader, และ E-Learning Platform บน LINE LIFF ได้อย่างสมบูรณ์แบบ มี Latency ในการอ่านข้อมูลต่ำกว่า 20ms ทั่วโลก ลดภาระเซิร์ฟเวอร์หลักได้กว่า 90% และไม่มีค่าใช้จ่าย Bandwidth Egress เพิ่มเติม (0 บาท) พร้อมนำไปปรับใช้จริงในระบบของท่านอัครมหาสถาปนิกทันที
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** multi-region edge backend (region registry, routing policy, health), Prisma registry + datasource lock, module wiring, barrel, ADR-125 — present as real implementation.
+* **FIXES:** none required. Reviewed: region registry integrity, routing policy and health checks, Prisma Gate 1 datasource lock, and core-untouched scope discipline.
+* **DOCS:** `docs/adr/ADR-125-multi-region-edge.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase125-contracts.ts` 12/12 groups (region, Prisma, tree parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
