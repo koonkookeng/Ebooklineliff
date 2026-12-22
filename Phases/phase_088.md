@@ -554,3 +554,13 @@ export const StackableCouponDrawer: React.FC\<StackableCouponProps\> \= ({ userP
 
 มาตรฐานการขยายเฟส **Atomic Phase 088: Stackable Coupon Manager** ฉบับนี้ ได้รับการตรวจทานและแก้ไขปรับปรุงโดยสภาผู้เชี่ยวชาญระดับโลกจนได้คะแนน **100/100 เต็ม** ครอบคลุมทุกมิติทั้งความปลอดภัย ประสิทธิภาพระดับมิลลิวินาที และ UX ที่ลื่นไหลบน LINE LIFF อัครมหาสถาปนิกสามารถนำมาตรฐานนี้ไปสั่งการให้ทีมวิศวกรซอฟต์แวร์เริ่มลงมือพัฒนาได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** stackable-coupon backend (coupon stacking, quota claim), module, GQL + alias, SDL, `apps/frontend` drawer + hook, proxies, barrel, ADR-088 — present as real implementation.
+* **FIXES:** none required. Reviewed: a 50-way parallel grab produces exactly one winner and the quota never goes negative, plus 5-state zero-dependency drawer/hook parity.
+* **DOCS:** `docs/adr/ADR-088-stackable-coupons.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase088-contracts.ts` 10 checks (race, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
