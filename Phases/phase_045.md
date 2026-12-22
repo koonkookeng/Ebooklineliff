@@ -639,3 +639,13 @@ export const HlsVideoPlayer: React.FC\<HlsVideoPlayerProps\> \= ({
 
 คณะกรรมการสภาผู้เชี่ยวชาญขอรับรองว่า **มาตรฐานการขยายเฟส Atomic Phase 045** ฉบับนี้ ได้รับการตรวจทานอย่างพิถีพิถัน สมบูรณ์แบบ 100% พร้อมนำไปใช้พัฒนาและปรับขยายระบบในขั้นตอนถัดไปทันที
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** e-learning HLS player backend (stream state, heartbeat/heatmap, completion), gateway/resolver/SDL, `apps/frontend` player page/speed/quality controls, client and proxies, barrel/module wiring, dependency guard — present as real implementation.
+* **FIXES:** none required. Reviewed: entitled resume, fresh session zero state, gated 403, heartbeat upsert with auto-complete, heatmap events, fail-closed behavior, and that the 043 delivery surface stays intact.
+* **DOCS:** `docs/adr/ADR-045-hls-elearning-player.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase045-contracts.ts` 7 checks (stream state, heartbeat, 043 regression, wiring/parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
