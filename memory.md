@@ -657,3 +657,5 @@
 - Phase 032 REVIEW (pass 4, verification-only): permissions/media capture real (track sweep + stuck-track safe, hook 5-state + native probes + audit, PDPA sheet, gallery-first slip upload, GPS address autofill + draft, Prisma/module/DTO parity). test-phase032 8 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 033 review.
 
 - Phase 033 REVIEW (pass 4, verification-only): auto-update checker real (edge-first/refill/echo/poison-heal/policy + fail-open fleet log, client loop guard + cache-bust, SW channel cleanup, 5-state + purge). test-phase033 7 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 034 review.
+
+- Phase 034 REVIEW (pass 4, verification-only): LINE OA friendship real (atomic follow/unfollow + events, secret-free config, change-only sync logging, hook 5-state/aggressive/cache, QR deep-link modal, read-only GET webhook, segment/parity). test-phase034 7 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 035 review.

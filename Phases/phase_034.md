@@ -449,3 +449,13 @@ export const LineOAPromptModal: React.FC\<LineOAPromptModalProps\> \= ({
 * **Task 8:** รัน Auto-QA Test Automation 3 รอบ ยืนยันความถูกต้อง 100%  
 * **Task 9:** ผ่านการอนุมัติ Gatekeeper Clearance พร้อมปรับปรุงสถานะเฟสการพัฒนาสืบเนื่องเสร็จสมบูรณ์
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** LINE OA service/controller/resolver, OA config, webhook handler, `apps/frontend` OA hook/flow/page/modal, Prisma OA segment, SDL, modules, proxies, middleware — present as real implementation.
+* **FIXES:** none required. Reviewed: follow/unfollow atomic flip + events with safe skips, secret-free config with fallback, unknown→false reads, change-only sync logging + 400s, hook 5-state + aggressive mode + cache, QR/deep-link modal, read-only GET webhook controller, and resolver/SDL parity.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase034-contracts.ts` 7 checks (OA service, reads/sync, hook/UI, segment/wiring/parity) — all pass.
+* **VERIFY**: `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
