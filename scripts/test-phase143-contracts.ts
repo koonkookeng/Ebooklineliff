@@ -25,9 +25,9 @@ function sectionFresh(): void {
 // ---------- 2. Full admin surface coverage ----------
 function sectionCoverage(): void {
   const rows = collectControllers();
-  assert.equal(rows.length, 13, `expected 13 admin controllers, got ${rows.length}`);
+  assert.equal(rows.length, 15, `expected 15 admin controllers, got ${rows.length}`);
   const routes = rows.map((r) => r.route);
-  for (const route of ['admin/analytics', 'admin/users', 'super-admin/tenants']) {
+  for (const route of ['admin/analytics', 'admin/users', 'super-admin/tenants', 'admin/finance/receiving-banks', 'admin/finance/slips']) {
     assert.ok(routes.includes(route), `matrix missing /${route}`);
   }
   const unique = new Set(routes);

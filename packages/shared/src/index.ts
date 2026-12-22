@@ -3131,3 +3131,5 @@ export type {
   ProductionUiState,
   ProductionUiSignals,
 } from './schemas/telemetry';
+// Phase 153 — internal slip approval, HR-06 amount policy, receiving banks.
+export * from './schemas/slip-approval.schema';

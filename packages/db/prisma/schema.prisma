@@ -6237,3 +6237,104 @@ model TenantUsageMetric {
   @@unique([tenantId, recordedDate])
   @@index([tenantId])
 }
+
+// ===========================================================================
+// Atomic Phase 153 §4/§5.1: Receiving bank registry + internal slip approval
+// ===========================================================================
+
+// Admin-managed receiving bank accounts. The plain account number NEVER lives
+// in the database: AES-256-GCM ciphertext + last4 + peppered SHA-256 hash for
+// O(1) whitelist matching. Slip verification reads the same rows, so the QR
+// shown at checkout and the whitelist used by HR-04/HR-05 cannot drift.
+model ReceivingBankAccount {
+  id                 String   @id @default(uuid())
+  tenantId           String
+  bankCode           String
+  accountNumberEnc   String
+  accountNumberLast4 String
+  accountNumberHash  String
+  accountNameTh      String
+  accountNameEn      String?
+  nameAliases        String[] @default([])
+  promptPayId        String?
+  promptPayType      String?
+  isPrimary          Boolean  @default(false)
+  isActive           Boolean  @default(true)
+  slipVerifyEnabled  Boolean  @default(true)
+  maxShortfallRatio  Decimal  @default(0.05) @db.Decimal(5, 4)
+  createdByAdminId   String
+  updatedByAdminId   String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  changeAudits BankAccountChangeAudit[]
+
+  @@index([tenantId, isActive])
+  @@index([accountNumberHash])
+  @@index([tenantId, isPrimary])
+}
+
+// Immutable per-attempt verification ledger (Layer 1 / Layer 2 / manual).
+model SlipVerificationLog {
+  id                     String   @id @default(uuid())
+  orderId                String
+  receivingBankAccountId String?
+  layerUsed              String
+  decision               String
+  scoreTotal             Int
+  transRef               String?
+  qrPayloadHash          String?
+  imageSha256            String
+  imagePhash             String?
+  expectedAmount         Decimal  @db.Decimal(12, 2)
+  slipAmount             Decimal? @db.Decimal(12, 2)
+  varianceAmount         Decimal  @default(0.00) @db.Decimal(12, 2)
+  overpaidAmount         Decimal  @default(0.00) @db.Decimal(12, 2)
+  shortfallAmount        Decimal  @default(0.00) @db.Decimal(12, 2)
+  hardRejectCodes        String[] @default([])
+  auditFlagged           Boolean  @default(false)
+  reverifyStatus         String   @default("NONE")
+  rawPayload             Json?
+  createdAt              DateTime @default(now())
+
+  auditQueue SlipAuditQueue[]
+
+  @@index([orderId])
+  @@index([transRef])
+  @@index([imageSha256])
+  @@index([auditFlagged, reverifyStatus])
+}
+
+// Silent background re-verification queue for APPROVED_BY_GRACE decisions.
+model SlipAuditQueue {
+  id             String    @id @default(uuid())
+  verificationId String
+  verification   SlipVerificationLog @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  orderId        String
+  tenantId       String
+  reason         String
+  status         String    @default("PENDING")
+  attempts       Int       @default(0)
+  nextRetryAt    DateTime?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([status, nextRetryAt])
+  @@index([orderId])
+}
+
+// Immutable admin trail for every receiving-bank mutation.
+model BankAccountChangeAudit {
+  id                     String   @id @default(uuid())
+  receivingBankAccountId String
+  receivingBankAccount   ReceivingBankAccount @relation(fields: [receivingBankAccountId], references: [id], onDelete: Cascade)
+  tenantId               String
+  action                 String
+  actorAdminId           String
+  beforeJson             Json?
+  afterJson              Json?
+  createdAt              DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([receivingBankAccountId])
+}

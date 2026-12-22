@@ -1,0 +1,61 @@
+# SSOT Phase 153 §3/§5.1 — Receiving bank GraphQL SDL (schema-first mirror)
+# Canonical: apps/backend/src/api/graphql/schemas/receiving-bank.graphql
+# Extends the shared roots so the SDL corpus keeps a single Query/Mutation.
+
+type ReceivingBankAccountGql {
+  id: ID!
+  tenantId: String!
+  bankCode: String!
+  maskedAccountNumber: String!
+  accountNumberLast4: String!
+  accountNameTh: String!
+  accountNameEn: String
+  nameAliases: [String!]!
+  promptPayId: String
+  promptPayType: String
+  isPrimary: Boolean!
+  isActive: Boolean!
+  slipVerifyEnabled: Boolean!
+  maxShortfallRatio: Float!
+  updatedAt: String!
+}
+
+type ReceivingBankWhitelistStatusGql {
+  tenantId: String!
+  activeCount: Int!
+  syncedAt: String!
+}
+
+type ReceivingBankRevealGql {
+  id: ID!
+  accountNumber: String!
+  maskedAccountNumber: String!
+}
+
+input UpsertReceivingBankInputGql {
+  id: ID
+  tenantId: String!
+  bankCode: String!
+  accountNumber: String!
+  accountNameTh: String!
+  accountNameEn: String
+  nameAliases: [String!]
+  promptPayId: String
+  promptPayType: String
+  isPrimary: Boolean
+  isActive: Boolean
+  slipVerifyEnabled: Boolean
+  maxShortfallRatio: Float
+}
+
+extend type Query {
+  receivingBanks(tenantId: String!): [ReceivingBankAccountGql!]!
+  receivingBankWhitelistStatus(tenantId: String!): ReceivingBankWhitelistStatusGql!
+  revealReceivingBankAccount(id: ID!): ReceivingBankRevealGql!
+}
+
+extend type Mutation {
+  upsertReceivingBank(input: UpsertReceivingBankInputGql!): ReceivingBankAccountGql!
+  setReceivingBankActive(id: ID!, isActive: Boolean!): ReceivingBankAccountGql!
+  setPrimaryReceivingBank(id: ID!): ReceivingBankAccountGql!
+}

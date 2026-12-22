@@ -10,6 +10,7 @@
 import React, { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { SlipUploadZone } from '../../../../components/checkout/slip-upload-zone';
+import { ReceivingBankPanel } from '../../../../components/checkout/receiving-bank-panel';
 import { PermissionDialog } from '../../../../components/permissions/PermissionDialog';
 
 function SlipUploadInner() {
@@ -27,6 +28,7 @@ function SlipUploadInner() {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4 p-4">
       <h1 className="text-lg font-bold">อัปโหลดสลิปชำระเงิน</h1>
+      <ReceivingBankPanel tenantId={tenantId} />
       <div className="flex gap-2" role="tablist" aria-label="แหล่งรูปภาพ">
         {(['gallery', 'camera'] as const).map((s) => (
           <button
