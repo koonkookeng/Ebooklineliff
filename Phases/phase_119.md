@@ -398,3 +398,13 @@ export async function collectDeviceFingerprint(): Promise\<DeviceSignature\> {
 * **Task 8:** ดำเนินการ Stress Test และ QA Automation จำลอง Concurrent Access สู้กับสภาวะการหารบัญชีซ้ำซ้อน  
 * **Task 9:** Final Gatekeeper Clearance — ตรวจสอบและอนุมัติผ่าน 9 Golden Gatekeepers ครบ 100 คะแนนเต็ม พร้อมปรับปรุงสถานะการพัฒนาโปรเจกต์ E-Book & E-Learning LINE LIFF ให้สมบูรณ์แบบ 100%
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** device-binding backend (binding service, fingerprint collector, revoke/limit gates), Prisma models (union + models + Phase 106 extend + relations), GraphQL SDL/resolver, module, `apps/frontend` 5-state device UI + collector + modal, 7 proxies, barrel, ADR-119 — present as real implementation.
+* **FIXES:** none required. Reviewed: Prisma Gate 1, device limits and revocation, fingerprint collection, and the 5-state UI with proxy coverage.
+* **DOCS:** `docs/adr/ADR-119-device-binding.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase119-contracts.ts` 12/12 groups (binding, Prisma, frontend) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
