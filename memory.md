@@ -829,3 +829,5 @@
 - Phase 118 REVIEW (pass 4, verification-only): immutable audit real (append-only + hash chain + guard, Prisma + trigger doc + SDL + module, frontend 5-state + badges + hash gating + 3 proxies + barrel). test-phase118 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 119 review.
 
 - Phase 119 REVIEW (pass 4, verification-only): device binding real (binding + fingerprint collector + revoke/limit gates, Prisma union/models/106 extend/relations, SDL/resolver/module, frontend 5-state + collector + modal + 7 proxies + barrel). test-phase119 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 120 review.
+
+- Phase 120 REVIEW (pass 4, verification-only): IP anomaly real (detector + risk scoring + challenge/block gates, Prisma enum reuse/4 models/keys/relations, SDL/resolver/module, frontend 5-state sheet/modal + proxy + barrel). test-phase120 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 121 review.

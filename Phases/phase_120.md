@@ -507,3 +507,14 @@ export const UnusualActivitySheet: React.FC\<SecurityAlertProps\> \= ({
 💎 **บทสรุปและมติอนุมัติจากสภาผู้เชี่ยวชาญ (CNE Final Approval)**
 
 สภาผู้เชี่ยวชาญได้ทำการทดสอบและลงคะแนนประเมินมาตรฐานการขยายเฟส **Atomic Phase 120** ฉบับปรับปรุงนี้ ผลการประเมินได้รับคะแนนเต็ม **100/100 จากผู้เชี่ยวชาญทุกคน** เอกสารมาตรฐานฉบับนี้พร้อมนำไปปฏิบัติตามเพื่อพัฒนาระบบความปลอดภัยระดับองค์กรได้เสร็จสมบูรณ์ 100% ทันที
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** IP-anomaly backend (anomaly detector, risk scoring, challenge/block gates), Prisma models (enum reuse + 4 models + keys + relations), GraphQL SDL/resolver, module, `apps/frontend` 5-state sheet/modal, 1 proxy, barrel, ADR-120 — present as real implementation.
+* **FIXES:** none required. Reviewed: Prisma Gate 1, anomaly detection and risk scoring, challenge/block transitions, and the 5-state UI.
+* **DOCS:** `docs/adr/ADR-120-ip-anomaly.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase120-contracts.ts` 12/12 groups (anomaly, Prisma, frontend) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
