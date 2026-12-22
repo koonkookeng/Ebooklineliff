@@ -632,3 +632,13 @@ export const OfflineCanvasReader: React.FC\<OfflineCanvasReaderProps\> \= ({
 
 มาตรฐานการขยายเฟส **Atomic Phase 063: พัฒนาระบบ IndexedDB Offline Chunk Cache เพื่อเก็บ E-Book และ Video ไว้ดูตอนไม่มีสัญญาณเน็ต** ฉบับนี้ ได้รับการออกแบบ ละเอียด ลึกซึ้ง และตรงตามความต้องการของสถาปัตยกรรมระดับโลก มีความพร้อม 100% สำหรับให้นักพัฒนาซอฟต์แวร์นำไป implement ใช้งานสร้างระบบจริงได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** offline chunk lease/sync backend, `apps/frontend` IndexedDB chunk kit, service worker, reader/shelf surfaces, ADR-063, wiring — present as real implementation.
+* **FIXES:** none required. Reviewed: stale replay kept (never rewinds) with an audit row and Zod gate, and lease/sync/IDB/SW/reader/shelf parity.
+* **DOCS:** `docs/adr/ADR-063-offline-chunk-cache.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase063-contracts.ts` 10 checks (sync, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.

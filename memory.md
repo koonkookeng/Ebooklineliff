@@ -715,3 +715,5 @@
 - Phase 061 REVIEW (pass 4, verification-only): dual DRM shuffle real (entitlement gate + ephemeral key + 60s URL + ≤500ms audit, dual reader + traps, ADR parity). test-phase061 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 062 review.
 
 - Phase 062 REVIEW (pass 4, verification-only): PWA offline engine real (stale replay never rewinds + per-item failedIds + ledger, bulk REST/GQL, vanilla SW/IDB kit, host/manifest, ADR parity). test-phase062 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 063 review.
+
+- Phase 063 REVIEW (pass 4, verification-only): offline chunk cache real (stale replay kept + audit + Zod gate, lease/sync + IDB kit + SW + readers + shelf + ADR parity). test-phase063 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 064 review.
