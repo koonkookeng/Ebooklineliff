@@ -430,3 +430,13 @@ export default function CertificateVerifyPage({ params }: { params: { id: string
 * **คะแนนรวมทุกหัวข้อ:** **100 / 100 คะแนนเต็ม** (ผ่านการตรวจสอบโดยเอกฉันท์จากคณะวิศวกรและผู้เชี่ยวชาญทั้ง 220 ชีวิต)  
 * เอกสารมาตรฐานฉบับนี้พร้อมให้นำไปใช้งานสร้างสรรค์ระบบ **Auto-Certificate ใน Atomic Phase 048** ได้อย่างสมบูรณ์แบบ 100% ครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** auto-certificate backend (course-completed handler, certificate service/controller/resolver/DTO), Prisma certificate model, SDL, `apps/frontend` certificate page/component, proxies, wiring — present as real implementation.
+* **FIXES:** none required. Reviewed: idempotent completion check before issuance, event emission, and the full wiring/parity chain.
+* **DOCS:** `docs/adr/ADR-048-auto-certificate.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase048-contracts.ts` 9 checks (handler idempotency/emit, issuance, wiring/parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
