@@ -825,3 +825,5 @@
 - Phase 116 REVIEW (pass 4, verification-only): executive BI real (metrics aggregation + dashboard + export, 3 Prisma models + idempotency keys, SDL/resolver/module, frontend 5-state widgets + 4 proxies + barrel). test-phase116 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 117 review.
 
 - Phase 117 REVIEW (pass 4, verification-only): coupon campaigns real (campaign service + REST/GQL + Prisma + module, SDL, frontend 5-state + selector + IDB + 4 proxies + barrel). test-phase117 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 118 review.
+
+- Phase 118 REVIEW (pass 4, verification-only): immutable audit real (append-only + hash chain + guard, Prisma + trigger doc + SDL + module, frontend 5-state + badges + hash gating + 3 proxies + barrel). test-phase118 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 119 review.
