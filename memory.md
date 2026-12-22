@@ -609,3 +609,5 @@
 - Phase 008 REVIEW (pass 4, verification-only): product catalog schema + service real (atomic hybrid bundle create, soft-delete keeps stock, publish/reserve guards, tenant-isolated list/search + PDP cache); ADR-008 exists; test-phase008 6 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 009 review.
 
 - Phase 009 REVIEW (pass 4, verification-only): product search real (faceted + predictive, unpublished excluded, Redis-first <5ms, zero-result stream, 30/min limit, LIFF catalog 5-state); ADR-009 exists; test-phase009 6 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 010 review.
+
+- Phase 010 REVIEW (pass 4, verification-only): storefront home + PDP real (parallel feed + 5-min cache + impressions, PDP multi-format + seller + tenant guard + invalidation, predictive top-5, LIFF 5-state); ADR-010 exists; test-phase010 6 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 011 review.

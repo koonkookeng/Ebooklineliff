@@ -574,3 +574,13 @@ describe('Atomic Phase 010 \- Storefront & PDP Verification', () \=\> {
 
 บทสรุปมาตรฐานการขยายเฟส **Atomic Phase 010** นี้ ได้รับการปรับปรุง ตรวจสอบ และอนุมัติจากสภาผู้เชี่ยวชาญเรียบร้อยแล้ว พร้อมให้ทีมวิศวกรซอฟต์แวร์นำไปปฏิบัติงานจริงได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** storefront home + PDP backend services/resolvers, `packages/shared` PDP/search contracts, `apps/frontend/app/(liff)` storefront/PDP routes and shared 5-state components — present as real implementation.
+* **FIXES:** none required. Reviewed: parallel feed (banners/categories/featured/bestsellers/new) with 5-minute cache + impression tracking, PDP multi-format details with seller + tenant guard + cache invalidation, predictive top-5 with validation, and LIFF routes using the shared 5-state components.
+* **DOCS:** `docs/adr/ADR-010-storefront-pdp.md` already existed and matches the implementation.
+* **CONTRACTS:** `scripts/test-phase010-contracts.ts` 6 groups (feed, PDP, predictive, LIFF routes) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
