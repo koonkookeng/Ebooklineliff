@@ -629,3 +629,5 @@
 - Phase 018 REVIEW (pass 4, verification-only): My Library real (type/search/pagination/sorts, boundary 400s, access gate DB→flag→telemetry + cached hit, deny expired/unknown, resume routing, LIFF 2-col RAM grid); test-phase018 12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 019 review.
 
 - Phase 019 REVIEW (pass 4, verification-only): transactional LINE receipts real (push retry classification, idempotent delivery + ownership, retry storm→FAILED_PERMANENT, unlinked permanent, due drain, HMAC receipt download 302/forged 404); test-phase019 10 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 020 review.
+
+- Phase 020 REVIEW (pass 4, verification-only): checkout→slip→unlock E2E real (15ms chain on fakes, duplicate slip 409 no double grant, underpaid FAILED retryable, expired order, unknown 404, Playwright artifact + checkout route). F-004 already closed at 014. test-phase020 10 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 021 review.

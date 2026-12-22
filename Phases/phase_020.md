@@ -668,3 +668,14 @@ MD
     MD
 
 สภาผู้เชี่ยวชาญทุกฝ่ายได้ลงมติให้คะแนนเต็ม **100/100** สำหรับมาตรฐานการขยายเฟส **Atomic Phase 020** ฉบับนี้ ระบบมีความสมบูรณ์พร้อมสำหรับการนำไปพัฒนาและเปิดขายจริงทันทีครับ\!
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** E2E checkout → slip → unlock chain (backend services + Playwright artifact/fixture), `apps/frontend` checkout route, `packages/shared` contracts — present as real implementation.
+* **FIXES:** none required in this phase. The recipient-account fail-open shared with Phase 014 was already closed at Phase 014 (F-004 → C-022); the remaining `COMPANY_PROMPTPAY_ACCOUNT` reads are the fixed fail-closed paths.
+* **DOCS:** status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase020-contracts.ts` 10 groups (chain latency, duplicate slip 409 with zero double grant, underpaid → FAILED retryable, expired order, unknown order 404, Playwright artifact wiring) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
