@@ -279,3 +279,13 @@ export const verifyMemoryUsage \= (): number \=\> {
 
 พร้อมสำหรับการนำไปปฏิบัติตามบัญชาของท่าน **อัครมหาสถาปนิก** เพื่อสร้างสรรค์แพลตฟอร์ม Social Commerce และ E-Learning ที่ยิ่งใหญ่ที่สุดทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** stress-test tooling (k6/load profiles, 100k-CCU scenarios, metrics sinks), Prisma untouched, module wiring, barrel, ADR-126 — present as real implementation.
+* **FIXES:** none required. Reviewed: load profile scaling, thresholds, scenario lanes, the Prisma-untouched gate, and core-untouched scope discipline. The 50k-VU real-fleet run remains a production-credential item.
+* **DOCS:** `docs/adr/ADR-126-stress-test-100k-ccu.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase126-contracts.ts` 12/12 groups (stress, Prisma, tree parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
