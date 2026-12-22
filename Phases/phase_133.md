@@ -79,3 +79,14 @@ resolved gaps rewritten without stale claims; prefix single source; probe paths;
 
 * README §11 ไม่มีข้อความล้าสมัยที่ถูกพิสูจน์แล้วว่าผิด
 * ข้อจำกัดที่เหลือระบุเหตุผลและวิธีตรวจสอบได้
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** Cloudflare deployment lane (worker proxy wiring, wrangler config, compose/env documentation), README, ADR-133, memory record — present as real implementation.
+* **FIXES:** none required. Reviewed: all 4 required compose vars documented in `.env.example`, worker proxy wiring, and the documented deployment lane.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase133-contracts.ts` 8 checks (env documentation, wiring, memory) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
