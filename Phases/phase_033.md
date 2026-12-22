@@ -378,3 +378,13 @@ export const AutoUpdateChecker: React.FC\<AutoUpdateCheckerProps\> \= ({
 
 งานขยายเฟส **Atomic Phase 033** ได้รับการปรับปรุงและอนุมัติอย่างสมบูรณ์ พร้อมนำไปปฏิบัติงานจริงได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** auto-update backend service/controller/DTO, `apps/frontend/components/updater/AutoUpdateChecker.tsx`, update client/SW channel, Prisma model, LIFF layout mount, middleware/proxy — present as real implementation.
+* **FIXES:** none required. Reviewed: edge-first with refill/echo/poison-heal/policy-coerce and fleet-log fail-open + 400 validation, client loop guard + cache-bust URL + check happy/HTTP-fail/offline, service-worker channel no-op without SW and clean unregister, checker 5-state + purge + loop guard.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase033-contracts.ts` 7 checks (service, client, SW channel, wiring/parity/UI) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.

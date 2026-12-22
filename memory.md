@@ -655,3 +655,5 @@
 - Phase 031 REVIEW (pass 4, verification-only): keep-alive real (400/404 mapping, client size gate + blob sweep + <150ms rehydrate, provider 5-state/visibility, hook cadence/Zod/budget, reader-HLS-checkout tracks, Prisma/SDL/module parity). test-phase031 9 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 032 review.
 
 - Phase 032 REVIEW (pass 4, verification-only): permissions/media capture real (track sweep + stuck-track safe, hook 5-state + native probes + audit, PDPA sheet, gallery-first slip upload, GPS address autofill + draft, Prisma/module/DTO parity). test-phase032 8 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 033 review.
+
+- Phase 033 REVIEW (pass 4, verification-only): auto-update checker real (edge-first/refill/echo/poison-heal/policy + fail-open fleet log, client loop guard + cache-bust, SW channel cleanup, 5-state + purge). test-phase033 7 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 034 review.
