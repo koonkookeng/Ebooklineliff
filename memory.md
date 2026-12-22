@@ -785,3 +785,5 @@
 - Phase 096 REVIEW (pass 4, verification-only): leaderboard real (4-timeframe fan-out + ranked WITHSCORES, modules/GQL/alias/SDL/dashboard/board/hooks/proxies/barrel parity 5-state zero-dep). test-phase096 14 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 097 review.
 
 - Phase 097 REVIEW (pass 4, verification-only): b2b seats real (revoke seat+entitlement+pool release, dashboard funnel, module/GQL/alias/SDL/card/dashboard/hook/proxies/barrel parity 5-state zero-dep). test-phase097 11 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 098 review.
+
+- Phase 098 REVIEW (pass 4, verification-only): HR analytics real (funnel + dept matrix + 60s cache + sealed PDF, module/GQL/SDL/dashboard/hook/proxies/barrel parity 5-state zero-dep). test-phase098 11 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 099 review.
