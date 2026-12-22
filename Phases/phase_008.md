@@ -516,3 +516,13 @@ npx prisma generate
 
 💎 **คำรับรองจากสภาผู้เชี่ยวชาญ และ ซีเนครีเอเตอร์ (Zene Creator Statement)** การปรับปรุงมาตรฐานการขยายเฟสการพัฒนา **Atomic Phase 008: Product Catalog Prisma Schema Architecture** ฉบับนี้ ได้ผ่านการทดสอบและทบทวนอย่างละเอียดเรียบร้อยแล้ว ทุก Entity Relationship, Cascade Rule, Data Type และ Indexing ได้รับการออกแบบตรงตามสเปก Enterprise ระดับสูงสุด พร้อมสำหรับการนำไปใช้งานสร้างระบบจริงได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** `packages/db/prisma/schema.prisma` (Product/BookDetail/EbookDetail/CourseDetail/BundleItem/ProductEvent), `packages/shared/src/schemas/product*.ts`, `apps/backend/src/modules/catalog/**` (service, admin REST, resolver), `apps/frontend` catalog/storefront surfaces referenced by this phase — present as real implementation.
+* **FIXES:** none required. Reviewed: hybrid bundle create is atomic (nested details + items + events + slug guard), soft-delete unpublishes while keeping stock, publish/stock/reserve guards, tenant-isolated list/search with PDP cache.
+* **DOCS:** `docs/adr/ADR-008-product-catalog.md` already existed and matches the implementation.
+* **CONTRACTS:** `scripts/test-phase008-contracts.ts` 6 groups (schema/Zod parity, hybrid bundle, soft-delete/guards, tenant list/search/cache) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
