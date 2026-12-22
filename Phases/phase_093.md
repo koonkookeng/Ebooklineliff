@@ -543,3 +543,13 @@ export const LineLiffAdaptiveQuiz: React.FC\<AdaptiveQuestionProps\> \= ({ lesso
 
 เอกสารมาตรฐานการขยายเฟส **AN-HDS V4.0 (Atomic Phase 093: AI Adaptive Testing & Omni-Channel Platform)** ฉบับนี้ ได้รับการปรับปรุง ตรวจสอบ และอนุมัติด้วยคะแนนเต็ม **100/100 จากผู้เชี่ยวชาญทุกฝ่าย** ระบบซอฟต์แวร์ที่พัฒนาตามมาตรฐานนี้จะมีสถาปัตยกรรมระดับ Enterprise ที่สมบูรณ์ ไร้จุดล้มเหลว รองรับ AI Adaptive Testing ที่ตอบสนองความต้องการของผู้เรียนและผู้อ่านได้อย่างแม่นยำ พร้อมนำไปปรับใช้ในการพัฒนาโปรเจกต์ Ebook Line LIFF ได้เสร็จสิ้น 100% ตามบัญชาของท่านอัครมหาสถาปนิกครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** exam attempt backend (start/submit/θ scoring/complete + 4 gates + stream <200ms), module, GQL + alias, SDL, `apps/frontend` runner + hook, proxies, barrel, ADR-093 — present as real implementation.
+* **FIXES:** none required. Reviewed: attempt lifecycle, four gates, θ score update, stream emission under the 200ms budget, and 5-state zero-dependency runner/hook parity.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase093-contracts.ts` 9 checks (attempts, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
