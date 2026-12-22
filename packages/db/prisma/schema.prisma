@@ -828,6 +828,7 @@ model CommissionLog {
   fraudReason      String?
   createdAt        DateTime           @default(now())
 
+  @@unique([orderId, beneficiaryId, tierLevel])
   @@index([beneficiaryId])
   @@index([orderId])
   @@index([originBuyerId])

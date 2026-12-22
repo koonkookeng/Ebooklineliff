@@ -590,3 +590,13 @@ export const LineFlexShareButton: React.FC\<FlexShareProps\> \= ({
 
 ภารกิจขยายเฟส **Atomic Phase 079: Multi-Tier Social Affiliate Engine** ได้รับการอนุมัติและปรับปรุงตามมาตรฐานสูงสุดเรียบร้อยแล้ว พร้อมให้ทีมวิศวกรซอฟต์แวร์นำไปปรับใช้พัฒนาโปรเจกต์ให้เสร็จสมบูรณ์ 100% ตามบัญชาของท่านอัครมหาสถาปนิก
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4)
+* **IN_SCOPE_FILES:** affiliate commission engine, anti-fraud screen, payout split, affiliate module/GQL/SDL/alias, `apps/frontend` dashboard + Flex share, hooks, proxies, barrel, Prisma `CommissionLog`/`AffiliatePayout` — present as real implementation.
+* **FIXES:** closed **F-005** (C-028) — the idempotency check ran outside the transaction and `CommissionLog` had no unique key, so concurrent or at-least-once processing could double-credit wallets. The table now has `@@unique([orderId, beneficiaryId, tierLevel])`, the engine re-checks inside the transaction, and a P2002 from a concurrent insert skips the wallet credit.
+* **DOCS:** `docs/adr/ADR-079-affiliate-engine.md` already existed; this status block records the pass-4 fix.
+* **CONTRACTS:** `scripts/test-phase079-contracts.ts` 15 checks plus the new concurrent-loser and P2002 assertions; 3× pass.
+* **VERIFY:** `prisma validate` (schema touched); `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.

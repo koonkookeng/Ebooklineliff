@@ -66,20 +66,30 @@ export class CommissionEngineService {
 
     await this.tx.run(async (tx) => {
       const repo = this.repo.withTx ? this.repo.withTx(tx) : this.repo;
+      // Re-check INSIDE the transaction: two concurrent deliveries both pass
+      // the pre-check above before either commits. The @@unique
+      // (orderId, beneficiaryId, tierLevel) index is the final backstop.
+      if (await repo.hasCommissionForOrder(order.orderId)) return;
       for (const a of ancestors) {
         const rate = rateOf(a.tier);
         const amount = verdict.clean ? tierCommission(order.netAmount, rate) : 0;
-        await repo.createCommission({
-          orderId: order.orderId,
-          beneficiaryId: a.user.id,
-          originBuyerId: order.buyerId,
-          tierLevel: a.tier,
-          orderAmount: order.netAmount,
-          commissionRate: rate,
-          commissionAmount: amount,
-          status: verdict.clean ? 'APPROVED' : 'BLOCKED_FRAUD',
-          fraudReason: verdict.reason,
-        });
+        try {
+          await repo.createCommission({
+            orderId: order.orderId,
+            beneficiaryId: a.user.id,
+            originBuyerId: order.buyerId,
+            tierLevel: a.tier,
+            orderAmount: order.netAmount,
+            commissionRate: rate,
+            commissionAmount: amount,
+            status: verdict.clean ? 'APPROVED' : 'BLOCKED_FRAUD',
+            fraudReason: verdict.reason,
+          });
+        } catch (error) {
+          // Concurrent duplicate already wrote this tier: never credit again.
+          if ((error as { code?: string } | null)?.code === 'P2002') continue;
+          throw error;
+        }
         if (verdict.clean && amount > 0) {
           await repo.creditWallet(a.user.id, amount);
         }

@@ -747,3 +747,5 @@
 - Phase 077 REVIEW (pass 4, verification-only): logistics engine real (webhook HMAC + replay/stale/dupe guards + atomic + LINE retry seam, module/GQL/SDL/studio/LIFF/proxies/barrel parity, no node-fetch). test-phase077 12 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 078 review.
 
 - Phase 078 REVIEW (pass 4, verification-only): quiz builder real (save/delete + builder gates, module/GQL/SDL/studio trio/hook/proxies/barrel parity, no heavy deps). test-phase078 12 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 079 review.
+
+- Phase 079 REVIEW (pass 4): affiliate engine real (100/30/10 atomic + fraud block + 4 gates, fraud screen, 3% payout split, dashboard/Flex, parity). FIX closed F-005/C-028: CommissionLog @@unique(orderId,beneficiaryId,tierLevel) + in-tx idempotency re-check + P2002 skips wallet credit (no double credit under concurrency). CONTRACTS test-phase079 + concurrent-loser/P2002 assertions x3; prisma validate OK. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 080 review.

@@ -268,8 +268,36 @@ async function sectionCommission(): Promise<void> {
       /not found/,
     );
   }
-  ok('Commission: 100/30/10 atomic + fraud-block + 4 gates (<500ms)');
-}
+  // Concurrent duplicate: the pre-check passes but the in-transaction check
+  // sees the winner's rows -> no second wallet credit.
+  {
+    const p = ports('clean');
+    let calls = 0;
+    const racing = {
+      ...p.repo,
+      hasCommissionForOrder: async () => {
+        calls++;
+        return calls > 1; // first (pre-check) false, second (in-tx) true
+      },
+    };
+    const r = await new CommissionEngineService(racing as never, p.tx, p.tree as never, p.fraud as never, p.bus).processOrderCommissions({ orderId: UUID });
+    assert.deepEqual(r, { distributed: true, tiers: 3, reason: null });
+    assert.equal(p.commissions.length, 0, 'no rows written by the loser');
+    assert.deepEqual([...p.wallets.values()], [0, 0, 0], 'no double credit');
+  }
+  // Unique-index backstop: a P2002 from a concurrent insert skips the credit.
+  {
+    const p = ports('clean');
+    const gu = {
+      ...p.repo,
+      createCommission: async () => {
+        throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
+      },
+    };
+    await new CommissionEngineService(gu as never, p.tx, p.tree as never, p.fraud as never, p.bus).processOrderCommissions({ orderId: UUID });
+    assert.deepEqual([...p.wallets.values()], [0, 0, 0], 'P2002 never credits');
+  }
+  ok('Commission: 100/30/10 atomic + fraud-block + 4 gates (<500ms)');}
 
 // ---------- 6. Anti-fraud screen (BDD-3) ----------
 async function sectionFraud(): Promise<void> {
