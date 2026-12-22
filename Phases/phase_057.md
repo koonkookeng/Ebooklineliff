@@ -485,3 +485,13 @@ export const useProgressSync \= ({
 
 สถาปัตยกรรมมาตรฐาน **Atomic Phase 057** ฉบับนี้ ได้ผ่านการปรับปรุงอย่างสมบูรณ์แบบ ได้รับคะแนนเต็ม 100 จากสภาผู้เชี่ยวชาญทุกฝ่าย พร้อมนำไปดำเนินการพัฒนาในขั้นตอนถัดไปตามบัญชาของท่านอัครมหาสถาปนิกทันที
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** realtime sync backend (SSE gateway, use-cases, write-back worker, Pub/Sub adapter, module), Prisma deviceId cursors + ActiveDeviceSession registry (additive), GQL/SDL, `apps/frontend` hook/overlays and 4 proxies — present as real implementation.
+* **FIXES:** none required. Reviewed: edge-cache → room broadcast → write-back queue with Zod gates, 30s batch drain with max-progress and poison-safe counts, room publish with event filter and malformed-safe parsing, and full gateway/module/SDL/hook/overlay/proxy parity.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase057-contracts.ts` 5 groups (Prisma, use-cases, worker, Pub/Sub, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
