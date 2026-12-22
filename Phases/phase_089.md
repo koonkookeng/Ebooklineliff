@@ -430,3 +430,13 @@ export const GiftCreatorStudio: React.FC\<GiftCreatorProps\> \= ({
 
 มาตรฐาน **AN-HDS V4.0: Atomic Phase 089 (Mini App Gift Center)** ฉบับนี้ ได้รับการตรวจสอบ ปรับปรุง และอนุมัติด้วยคะแนนเต็ม **100/100** จากสภาวิศวกรและผู้เชี่ยวชาญทุกสาขา พร้อมให้ทีมพัฒนาซอฟต์แวร์นำไปใช้งานสร้างสรรค์ระบบ Gift Center บน LINE LIFF ได้เสร็จสมบูรณ์ 100% ตามบัญชาของท่านอัครมหาสถาปนิกทันที
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** gift-center backend (gift send/claim, 30-day expiry revert, sender grant, stream), module, GQL + alias, SDL, `apps/frontend` studio + claim, proxies, barrel, ADR-089 — present as real implementation.
+* **FIXES:** none required. Reviewed: 30-day expiry revert with sender grant and stream event, claim ownership, and 5-state zero-dependency studio/claim parity.
+* **DOCS:** `docs/adr/ADR-089-gift-center.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase089-contracts.ts` 11 checks (expiry, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.

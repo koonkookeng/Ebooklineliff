@@ -767,3 +767,5 @@
 - Phase 087 REVIEW (pass 4, verification-only): flash sale real (UTC phases + sweep restore + quote gates, module/GQL/alias/SDL/timer/banner/page/proxies/barrel parity rAF zero-dep). test-phase087 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 088 review.
 
 - Phase 088 REVIEW (pass 4, verification-only): stackable coupons real (50-way grab → 1 win, quota never <0, module/GQL/alias/SDL/drawer/hook/proxies/barrel parity 5-state zero-dep). test-phase088 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 089 review.
+
+- Phase 089 REVIEW (pass 4, verification-only): gift center real (30d revert + sender grant + stream, module/GQL/alias/SDL/studio/claim/proxies/barrel parity 5-state zero-dep). test-phase089 11 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 090 review.
