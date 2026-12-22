@@ -475,3 +475,13 @@ describe('Phase 037 \- Prisma Schema Validation', () \=\> {
 
 เอกสารมาตรฐานการขยายเฟส Atomic Phase 037 ฉบับนี้ ได้รับการตรวจสอบและอนุมัติด้วยคะแนนเต็ม 100/100 จากสภาผู้เชี่ยวชาญทุกท่าน พร้อมนำไปประยุกต์ใช้ในการพัฒนาโปรเจกต์ของท่านอัครมหาสถาปนิกได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** TOC/curriculum repositories and services, `apps/frontend` catalog hook + proxies, Prisma hierarchy uniques, SDL intents, module, controller/DTO — present as real implementation.
+* **FIXES:** none required. Reviewed: ordered TOC/curriculum with next-index and create/move (unknown→empty), server-side order assignment with 409/404 races, atomic reorder guards, hours rollup, hook 5-state and sorts, middleware public bypass.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase037-contracts.ts` 6 checks (repos, services, hook/proxy, schema/SDL/wiring) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.

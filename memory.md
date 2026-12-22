@@ -663,3 +663,5 @@
 - Phase 035 REVIEW (pass 4, verification-only): miniapp sandbox real (8-check atomic runner + publish + 400s, verifier latest-audit mapping, inspector 5-state/heap/export QA-gated, Prisma audit, module parity). test-phase035 7 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 036 review.
 
 - Phase 036 REVIEW (pass 4, verification-only): R2 private vault + reader serving real (SigV4 presign signed headers/503, chunker idempotent + parity, transcoder ladder, reader guard 401/preview/grant/403, sliding-window fetcher, native HLS player). F-017 (reader hasNext/page bound + 004 R2 stub) stays open for the reader phase. test-phase036 7 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 037 review.
+
+- Phase 037 REVIEW (pass 4, verification-only): TOC/curriculum real (ordered repos + next-index, server-side order + 409/404 races, atomic reorder guards, hours rollup, hook 5-state/sorts, middleware bypass, Prisma uniques). test-phase037 6 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 038 review.
