@@ -486,3 +486,13 @@ export default function LiffResolvePage() {
 
 การขยายเฟสการพัฒนา **Atomic Phase 025: Permanent Mini App Scheme Resolver** ตามมาตรฐาน AN-HDS V4.0 Enterprise ฉบับนี้ ได้รับการออกแบบเชิงลึกให้เป็นระบบประสาทการเชื่อมต่อทราฟฟิก (Traffic Routing Neural Core) ของแพลตฟอร์มอย่างสมบูรณ์แบบ สามารถแก้ปัญหาลิงก์หลุด ลิงก์หมดอายุ การถูกปลอมแปลงพารามิเตอร์ และปัญหาผู้ใช้งานหลุดออกจากบริบทเดิมได้อย่างเด็ดขาด ช่วยเพิ่มอัตรา Conversion Rate ของแพลตฟอร์มสูงสุด และพร้อมให้นำไปเริ่มลงมือพัฒนาทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4)
+* **IN_SCOPE_FILES:** `apps/backend/src/modules/resolver/**` (service, Fastify controller, HMAC crypto), resolver GraphQL SDL, `apps/frontend/app/(liff)/resolve/page.tsx`, `apps/frontend/app/(liff)/[tenant]/r/[shortCode]/route.ts`, `apps/frontend/middleware.ts` scheme handling, `packages/shared` deep-link contracts, `packages/db/prisma/schema.prisma` deep-link model — present as real implementation.
+* **FIXES:** the resolve page repeated the F-010 anti-pattern (dynamic per-tenant `process.env[...]` LIFF lookup that Next cannot inline, plus a dead `meta[name=liff-id]` read). It now resolves the tenant LIFF ID from the middleware `tenant-theme` cookie with static `NEXT_PUBLIC_*` fallbacks only.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase025-contracts.js` 11 checks (unknown/inactive 404, Zod-valid resolve shape + HMAC signing + P2002→409, SDL/middleware/page/route wiring + 5 states, production secret fail-closed) plus the new no-dynamic-env assertion; 3× pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.

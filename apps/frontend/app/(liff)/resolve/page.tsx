@@ -23,14 +23,28 @@ const MESSAGES: Record<ResolverStatus, string> = {
   ERROR: 'ไม่สามารถเปิดลิงก์ได้',
 };
 
-function liffIdFor(tenant: string): string {
-  if (typeof window !== 'undefined') {
-    const meta = document.querySelector('meta[name="liff-id"]')?.getAttribute('content');
-    if (meta) return meta;
+/**
+ * Tenant LIFF ID from the middleware-written `tenant-theme` cookie (same
+ * server-resolved branding source as the (liff) layout). Next only inlines
+ * statically-analysable NEXT_PUBLIC_* access, so a per-tenant dynamic env key
+ * never resolves in the browser.
+ */
+function liffIdFor(_tenant: string): string {
+  if (typeof document !== 'undefined') {
+    const raw = document.cookie
+      .split(';')
+      .map((c) => c.trim())
+      .find((c) => c.startsWith('tenant-theme='));
+    if (raw) {
+      try {
+        const theme = JSON.parse(decodeURIComponent(raw.slice('tenant-theme='.length))) as { liffId?: unknown };
+        if (typeof theme.liffId === 'string' && theme.liffId) return theme.liffId;
+      } catch {
+        // fall through to the static default
+      }
+    }
   }
-  // Mirror (liff)/layout tenant override convention (no new deps).
-  const envKey = `NEXT_PUBLIC_LIFF_ID_${tenant.toUpperCase()}`;
-  return process.env[envKey] ?? process.env.NEXT_PUBLIC_LINE_LIFF_ID ?? 'default-liff-id';
+  return process.env.NEXT_PUBLIC_DEFAULT_LIFF_ID ?? process.env.NEXT_PUBLIC_LINE_LIFF_ID ?? 'default-liff-id';
 }
 
 export default function LiffResolvePage() {

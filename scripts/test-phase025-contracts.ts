@@ -271,6 +271,8 @@ async function main(): Promise<void> {
   for (const s of ['LIFF_INIT', 'IDLE', 'LOADING', 'SUCCESS', 'ERROR']) assert.ok(page.includes(s), `page missing ${s}`);
   assert.ok(page.includes('เปิดในเบราว์เซอร์'));
   assert.ok(page.includes('กลับหน้าหลัก'));
+  assert.ok(!/process\.env\[/.test(page), 'no dynamic env access in resolve page');
+  assert.ok(page.includes('tenant-theme='), 'resolve page reads the tenant branding cookie');
   const tenantRoute = readFileSync('apps/frontend/app/(liff)/[tenant]/r/[shortCode]/route.ts', 'utf8');
   assert.ok(tenantRoute.includes('/store'));
   ok('SDL mirrors enum + mutations; module/middleware/page/route wired, 5 states + fallback dialog');
