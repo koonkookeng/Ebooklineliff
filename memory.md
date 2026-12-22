@@ -687,3 +687,5 @@
 - Phase 047 REVIEW (pass 4, verification-only): in-video quiz real (grading + token budget + ghost guards + progress-on-pass, legacy/normalize/exact-set, ordered options atomic record + clamp, parity). ADR-047 exists. test-phase047 8 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 048 review.
 
 - Phase 048 REVIEW (pass 4, verification-only): auto certificate real (idempotent completion check + emit, issuance, SDL/controller/resolver/DTO/proxy/page parity). ADR-048 exists. test-phase048 9 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 049 review.
+
+- Phase 049 REVIEW (pass 4, verification-only): DRM shuffle real (session grant/chunk/scrape-revoke + entitlement gate, violation audit persist/telemetry/hijack revoke, reader/worker/proxy parity). ADR-049 exists. test-phase049 7 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 050 review.

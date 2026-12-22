@@ -440,3 +440,13 @@ ctx.onmessage \= async (e: MessageEvent) \=\> {
 
 สภาผู้เชี่ยวชาญขอรับรองว่า **เอกสารมาตรฐานการขยายเฟสพัฒนา AN-HDS V4.0 \- Atomic Phase 049** ฉบับนี้ ได้รับการปรับปรุง วิเคราะห์ และตรวจสอบอย่างสมบูรณ์แบบ 100% พร้อมให้นำไปปฏิบัติตามเพื่อสร้างระบบความปลอดภัยเนื้อหาขั้นสูงสุดให้แก่โปรเจกต์ของท่านอัครมหาสถาปนิกครับ
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** DRM session service, violation audit, DRM shuffle backend, resolver/SDL/controller, `apps/frontend` reader/worker DRM surfaces, proxies, wiring — present as real implementation.
+* **FIXES:** none required. Reviewed: grant/chunk/scrape-revoke with entitlement gate, violation audit persisting + telemetry + invalid-type handling, and hijack-triggered session revocation.
+* **DOCS:** `docs/adr/ADR-049-drm-shuffle.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase049-contracts.ts` 7 checks (session service, violation audit, wiring/parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
