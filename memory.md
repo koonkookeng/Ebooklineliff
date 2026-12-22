@@ -729,3 +729,5 @@
 - Phase 068 REVIEW (pass 4, verification-only): download manager real (entitlement gate + license issue/sign/wrap + status + revoke + quota, OPFS/DRM/worker/store/drawer/proxy/ADR parity). test-phase068 8 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 069 review.
 
 - Phase 069 REVIEW (pass 4, verification-only): network monitor real (pure ping + 5s telemetry gate, sync/health/GQL + queue/hook/banner/provider/proxy/ADR parity). test-phase069 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 070 review.
+
+- Phase 070 REVIEW (pass 4, verification-only): cross-device handoff real (single-use QR + viewport guard + owner match, GQL/REST/SSE + hook/toast/handoff/QR/pages/proxy/ADR parity). test-phase070 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 071 review.

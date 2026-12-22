@@ -587,4 +587,15 @@ describe('Cross-Device Transition & Sync Engine', () \=\> {
 
 # 
 
-# 
+#
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** cross-device handoff backend (state, handshake, GQL, REST + SSE), `apps/frontend` hook/toast/handoff/QR, pages, proxies, ADR-070, wiring — present as real implementation.
+* **FIXES:** none required. Reviewed: single-use QR handshake, viewport guard (BDD-4), owner match before session handoff, and state/handshake/transport/hook/QR/page parity.
+* **DOCS:** `docs/adr/ADR-070-cross-device-handoff.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase070-contracts.ts` 10 checks (handshake, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
