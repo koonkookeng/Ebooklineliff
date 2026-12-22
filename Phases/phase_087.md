@@ -517,3 +517,13 @@ export const CountdownTimer: React.FC\<CountdownTimerProps\> \= ({
 
 มาตรฐานการขยายเฟส **Atomic Phase 087: Flash Sale & Countdown Timer Engine** ฉบับนี้ ได้รับการทดสอบ ยกระดับ และตรวจประเมินโดยสภาวิศวกรซอฟต์แวร์ระดับโลก ได้รับคะแนนเต็ม **100/100** พร้อมสำหรับการนำไปใช้งานพัฒนาโปรเจกต์จริงทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** flash-sale backend (campaign UTC phases, sweep restore, checkout quote gates), module, GQL + alias, SDL, `apps/frontend` timer/banner/page, proxies, barrel, ADR-087 — present as real implementation.
+* **FIXES:** none required. Reviewed: UTC phase transitions, stock sweep and restore, checkout quote gating, and the rAF zero-dependency UI parity.
+* **DOCS:** `docs/adr/ADR-087-flash-sale.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase087-contracts.ts` 10 checks (campaign, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
