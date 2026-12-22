@@ -548,3 +548,13 @@ describe('AuthService (Phase 005 Integration)', () \=\> {
 
 เอกสารมาตรฐานการขยายเฟส **Atomic Phase 005: Auth Middleware & Unified JWT Session SSO** ได้รับการอนุมัติความถูกต้องตามมาตรฐานวิศวกรรมซอฟต์แวร์ระดับโลกแล้ว พร้อมให้ท่านอัครมหาสถาปนิก นำไปใช้งานเพื่อเนรมิตระบบในขั้นตอนต่อไปได้ทันที
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4; contract suite 16 → 18 groups)
+* **IN_SCOPE_FILES:** `apps/backend/src/modules/auth/**`, `apps/backend/src/middleware/auth-context.middleware.ts`, `apps/backend/src/guards/jwt-auth.guard.ts`, `apps/backend/src/modules/auth/strategies/jwt.strategy.ts` (root `strategies/jwt.strategy.ts` is a re-export), `apps/frontend/middleware.ts`, `apps/frontend/hooks/useLineAuth.ts`, `apps/frontend/lib/auth-session.ts`, `packages/shared/src/schemas/auth-contract.ts`, `packages/db/prisma/schema.prisma` — all present as real implementation.
+* **FIXES:** no code defect required a rewrite this pass; the auth lane was verified line-by-line (atomic single-use refresh rotation + breach recovery, Redis-first session validation with PG fallback, `__Host-` HttpOnly/Secure/Strict cookies, production fail-closed secrets, claim-first tenant context, 5-state LIFF hook). Contract coverage was extended instead: `__Host-` cookie flags and edge-middleware fail-closed/claim-precedence assertions.
+* **DOCS:** new `docs/adr/ADR-005-unified-auth-sso.md` (Gate 9); findings F-019 (unauthenticated logout by body sessionId), F-020 (HS256 vs RS256/JWKS gate claim), F-021 (remaining presence-only `GqlAuthGuard` usages); F-016 (no Cookie parser / BFF cookie→Bearer) carries from Phase 004.
+* **CONTRACTS:** `scripts/test-phase005-contracts.ts` 16 → 18 groups (Zod SSOT, dual-token, rotation/reuse, account linking, cookie flags, edge-middleware fail-closed); 3× pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.

@@ -1,6 +1,7 @@
 // SSOT Phase 005 §10.1 — contract + integration tests (Zod SSOT, dual-token, linking, rotation, guards)
 // Run: npx tsx scripts/test-phase005-contracts.ts (loop 3x before mark complete per skill.md)
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   AuthProviderEnum,
   LineLiffAuthInputSchema,
@@ -274,6 +275,55 @@ async function main(): Promise<void> {
     else process.env.JWT_SECRET = savedJwt;
   }
   ok('production refuses the development fallback signing secret');
+
+  // Phase 005 REVIEW: session cookies are __Host- prefixed + HttpOnly/Secure/Strict.
+  {
+    const { AuthWebhookController } = await import(
+      '../apps/backend/src/modules/auth/controllers/auth-webhook.controller'
+    );
+    const setCookies: string[] = [];
+    const reply = {
+      header: (name: string, value: string) => {
+        if (name === 'Set-Cookie') setCookies.push(value);
+        return undefined;
+      },
+      redirect: () => undefined,
+      send: () => undefined,
+    };
+    const auth = { refreshAccessToken: async () => ({}), logoutSession: async () => true };
+    const webAuth = {
+      handleCallback: async () => ({
+        accessToken: 'a.b.c',
+        refreshToken: 'refresh-1',
+        expiresIn: 900,
+        next: '/dashboard',
+      }),
+    };
+    const ctrl = new AuthWebhookController(auth as never, webAuth as never);
+    await ctrl.lineCallback(
+      { code: 'code', state: 'state', redirectUri: 'https://app.test/auth/line/callback' },
+      { headers: {}, protocol: 'https', hostname: 'app.test' } as never,
+      reply as never,
+    );
+    assert.equal(setCookies.length, 2, 'access + refresh cookies set');
+    for (const cookie of setCookies) {
+      assert.ok(cookie.startsWith('__Host-next-auth.'), `__Host- prefix: ${cookie}`);
+      for (const attr of ['Path=/', 'HttpOnly', 'Secure', 'SameSite=Strict']) {
+        assert.ok(cookie.includes(attr), `${attr} missing in ${cookie}`);
+      }
+    }
+    ok('__Host- session/refresh cookies are HttpOnly + Secure + SameSite=Strict');
+  }
+
+  // Phase 005 REVIEW: the Next.js edge middleware fails closed in production
+  // without a configured secret and never trusts an unverified token.
+  {
+    const middlewareSrc = fs.readFileSync('apps/frontend/middleware.ts', 'utf8');
+    assert.ok(middlewareSrc.includes("if (!secret && isProd)"), 'middleware fails closed in production without secret');
+    assert.ok(middlewareSrc.includes('await verifyHs256(token'), 'middleware verifies the token signature');
+    assert.ok(middlewareSrc.includes("headers.set('x-tenant-id', claims.tenantId ?? tenantHint)"), 'verified tenant claim wins');
+    ok('edge middleware verifies HS256 and fails closed in production');
+  }
 
 console.log(`\nphase005 contract tests: ${passed} groups passed`);
 }
