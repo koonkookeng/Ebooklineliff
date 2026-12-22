@@ -521,3 +521,13 @@ export const HybridCartDrawer: React.FC \= () \=\> {
 
 💎 **สรุปการอนุมัติสมบูรณ์ (CNE Final Approval Statement):** มาตรฐานการขยายเฟส **Atomic Phase 011: Smart Hybrid Shopping Cart Engine** ฉบับนี้ ได้รับการปรับปรุง ตรวจสอบ และผ่านการลงคะแนนอนุมัติด้วยคะแนนเต็ม **100/100** จากสภาผู้เชี่ยวชาญทุกสาขาอาชีพเรียบร้อยแล้ว พร้อมให้ทีมวิศวกรซอฟต์แวร์นำไปปรับใช้พัฒนาโปรเจกต์ E-Book LINE LIFF ได้อย่างสมบูรณ์แบบทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** `apps/backend/src/modules/cart/**` (repository, service, shipping adapter, REST/GraphQL), `packages/shared` cart contracts, `apps/frontend` LIFF cart route + hybrid drawer store — present as real implementation.
+* **FIXES:** none required. Reviewed: atomic cart upsert with stock/owner guards, digital vs physical BDD split, 1200g/55THB shipping calculation with zone table/cache/fallback and multi-quote, and the LIFF cart route hydrating the shared store.
+* **DOCS:** `docs/adr/ADR-011-hybrid-cart.md` already existed and matches the implementation.
+* **CONTRACTS:** `scripts/test-phase011-contracts.ts` 7 groups (shipping adapter, repository atomicity, service BDD/guards, LIFF route) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
