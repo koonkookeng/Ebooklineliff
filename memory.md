@@ -761,3 +761,5 @@
 - Phase 084 REVIEW (pass 4, verification-only): abandoned-cart recovery real (send+log+retry + 4 eligibility skips, module/GQL/SDL/sheet/hook/recover/proxies/barrel parity, 5-state zero-dep, 088 untouched). test-phase084 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 085 review.
 
 - Phase 085 REVIEW (pass 4, verification-only): creator eKYC real (submission/verification/encryption/admin/queue, wizard + console 5-state, watermark, zero-dep). KYC lane hardened earlier in this pass under Phase 003 (C-011/C-012/C-014/C-020). test-phase085 12 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 086 review.
+
+- Phase 086 REVIEW (pass 4, verification-only): payout clearing real (Δ probe + trail sum + 082 PDF delegate, module/callback/GQL no-collision/SDL/studio/board/proxies/barrel parity zero-dep). test-phase086 12 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 087 review.

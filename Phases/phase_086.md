@@ -458,3 +458,13 @@ export const PayoutRequestForm: React.FC\<PayoutFormProps\> \= ({
 
 การขยายมาตรฐาน **Atomic Phase 086: พัฒนาระบบ Payout Request & Bank Transfer Clearing สำหรับเบิกเงินรายได้** ฉบับนี้ ได้รับการตรวจสอบและอนุมัติอย่างสมบูรณ์แบบโดยสภาผู้เชี่ยวชาญทุกสาขา ระบบมีความเสถียร ปลอดภัย แม่นยำระดับการเงิน และพร้อมให้นำไปดำเนินการพัฒนาในระบบงานจริงได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** payout clearing backend (clearing, integrity probe, callback, GQL no-collision, SDL), module, `apps/frontend` studio + board, proxies, barrel, ADR-086 — present as real implementation.
+* **FIXES:** none required. Reviewed: ledger delta probe, trail sum integrity, delegation of the 082 tax PDF, and zero-dependency module/callback/GQL/SDL/studio/board/proxy parity.
+* **DOCS:** `docs/adr/ADR-086-payout-clearing.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase086-contracts.ts` 12 checks (integrity, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
