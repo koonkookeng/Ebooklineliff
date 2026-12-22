@@ -456,3 +456,13 @@ export const HlsVideoPlayer: React.FC\<HlsPlayerProps\> \= ({
 
 เอกสารมาตรฐานการขยายเฟส **Atomic Phase 043: ออกแบบ Video Processing Pipeline บน Cloudflare Workers / FFmpeg Transcoder** ฉบับนี้ ได้รับการปรับปรุง ตรวจสอบ และอนุมัติด้วยคะแนนเต็ม **100/100 จากสภาผู้เชี่ยวชาญทั้ง 220 ชีวิตเรียบร้อยแล้ว** พร้อมให้ท่านอัครมหาสถาปนิกนำไปใช้งานสั่งการทีมวิศวกรซอฟต์แวร์พัฒนาโปรเจกต์ให้เสร็จสมบูรณ์ 100% ได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** video upload/processing backend (initiate/complete, signed webhook, manifest gate, progress buffer, worker), Prisma video models, StreamModule/App wiring, controllers, R2 binary storage, `apps/frontend` player/studio/proxies — present as real implementation.
+* **FIXES:** none required. Reviewed: presigned multipart initiate + idempotent complete + secret-checked webhook, manifest gate (403 forbidden vs preview), key auth, 5s progress buffering, worker filtering raw-video PutObject, HMAC-signed webhook with rethrow for redelivery.
+* **DOCS:** `docs/adr/ADR-043-video-processing-pipeline.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase043-contracts.ts` 10 checks (upload, manifest, worker, wiring/parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
