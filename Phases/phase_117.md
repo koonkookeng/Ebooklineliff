@@ -515,3 +515,13 @@ export const CouponSelector: React.FC\<CouponSelectorProps\> \= ({ cartItems, sh
 
 มาตรฐานการขยายเฟส **Atomic Phase 117: Platform-Wide Coupon & Global Campaign Manager** ฉบับนี้ได้รับการวิเคราะห์ ปรับปรุง และอนุมัติจากสภาผู้เชี่ยวชาญทั้ง 10,000 ร่าง ครบถ้วน 100% พร้อมให้นำไปปฏิบัติตามบัญชาของ **ท่านอัครมหาสถาปนิก** ได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** coupon-campaign backend (campaign service, REST/GQL, Prisma models, module), SDL, `apps/frontend` 5-state UI + coupon selector + IndexedDB + 4 proxies, barrel, ADR-117 — present as real implementation.
+* **FIXES:** none required. Reviewed: Prisma Gate 1, module/GQL/SDL/REST wiring, campaign issuance/redemption, the coupon selector with offline queue, and proxy coverage.
+* **DOCS:** `docs/adr/ADR-117-coupon-campaign.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase117-contracts.ts` 12/12 groups (campaign, wiring, frontend) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
