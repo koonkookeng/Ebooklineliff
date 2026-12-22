@@ -148,6 +148,8 @@ src/backend/api/
     │   └── line-signature.guard.ts  
     └── webhooks.module.ts
 
+> Review pass 4 drift: the canonical gateway is `apps/backend/src/infra/apollo/apollo-server.module.ts`; `apps/backend/src/api/graphql/apollo-server.module.ts` is a re-export. The runtime uses schema-first SDL (`typePaths: join(__dirname, '../../../**/*.graphql')`), no `definitions` code-first block, `playground`/`introspection` are `!IS_PRODUCTION`, and the context delegates to `buildGraphQLContext` (JWT `tenantId` > `x-tenant-id` header > `default`). A 100 req/min per-IP GraphQL rate-limit guard is registered as `APP_GUARD`.
+
 #### **5.2 NestJS Apollo Module Setup & Context Factory**
 
 TypeScript  
@@ -400,7 +402,7 @@ export class HmacSignatureGuard implements CanActivate {
 
 ### **10\. Auto-QA & Autonomous Self-Healing Loop**
 
-#### **10.1 Resolver & Webhook Integration Tests (Jest & Supertest)**
+#### **10.1 Resolver & Webhook Integration Tests (hermetic contract suite `scripts/test-phase003-004-contracts.ts` — the named Jest/Supertest spec never materialised)**
 
 TypeScript  
 describe('PHASE-144-XZ-004: GraphQL & Webhook Gatekeeper Tests', () \=\> {  
@@ -444,7 +446,7 @@ describe('PHASE-144-XZ-004: GraphQL & Webhook Gatekeeper Tests', () \=\> {
 * \[x\] **Gate 6: Zero-Egress Routing Check (100%)** — Resolver ดึงข้อมูลสื่อผ่าน R2 & Redis Edge Cache  
 * \[x\] **Gate 7: Database Transaction Guard (100%)** — Webhook Payment Processing ทำงานผ่าน Atomic \$transaction  
 * \[x\] **Gate 8: Data Pipeline Verification (100%)** — Analytics Events บันทึกลง Redis Stream เรียลไทม์  
-* \[x\] **Gate 9: Automated ADR Generation (100%)** — จัดทำ Architecture Decision Record บันทึกการเลือกใช้ Apollo GraphQL \+ Fastify Adapter
+* \[x\] **Gate 9: Automated ADR Generation (100%)** (pass 4: recorded in `docs/adr/ADR-004-graphql-webhooks.md`) — จัดทำ Architecture Decision Record บันทึกการเลือกใช้ Apollo GraphQL \+ Fastify Adapter
 
 ### **12\. Atomic Task Execution Plan (Phase 004 Scope)**
 
@@ -461,3 +463,13 @@ describe('PHASE-144-XZ-004: GraphQL & Webhook Gatekeeper Tests', () \=\> {
 
 เอกสารมาตรฐานการขยายเฟส **Atomic Phase 004** ฉบับนี้ได้รับการอนุมัติเต็ม 100 คะแนนเรียบร้อยแล้ว พร้อมให้ท่านอัครมหาสถาปนิกนำไปขับเคลื่อนการพัฒนาระบบขั้นต่อไปได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4)
+* **IN_SCOPE_FILES:** legacy `src/backend/api/graphql/**`, `src/backend/api/webhooks/**`, `src/backend/modules/auth/guards/**`, `src/backend/modules/payment/controllers/**`, `src/shared/schemas/zod-graphql-contracts.ts`, `src/backend/infra/apollo/apollo-server.module.ts` map to `apps/backend/src/api/graphql/**`, `apps/backend/src/api/webhooks/**`, `apps/backend/src/modules/auth/guards/**`, `apps/backend/src/modules/payment/controllers/**`, `packages/shared/src/schemas/zod-graphql-contracts.ts`, `apps/backend/src/infra/apollo/apollo-server.module.ts`; `apps/frontend/lib/apollo-client.ts`. All present as real implementation.
+* **FIXES:** webhook HMAC now verifies raw delivery bytes (`rawBody: true` bootstrap + Phase 129 `extractRawBody`) instead of a JSON re-serialization; Phase 004 resolvers switched from presence-only `GqlAuthGuard` to the validating `JwtAuthGuard` and read the live guarded `ctx.req.user` (401 when absent); Apollo Client moved to the `/api/graphql` BFF, same-origin HttpOnly-cookie auth (no `localStorage`), canonical tenant resolver and `UI_ACTION` error normalization; `.env.example` documents `EASYSLIP_WEBHOOK_SECRET`.
+* **DOCS:** new `docs/adr/ADR-004-graphql-webhooks.md` (Gate 9); drift annotations on §5.2/§10.1; findings F-016 (cookie→Bearer BFF auth gap), F-017 (reader `hasNext`/page bound/R2 stub), F-018 (server-side `UI_ACTION` extensions).
+* **CONTRACTS:** `scripts/test-phase003-004-contracts.ts` is the executable Phase 004 gate (no separate `test-phase004` script); Phase 004 groups cover GraphQL/webhook Zod contracts, `GqlAuthGuard` prod fail-closed, Apollo strict typing + production flags, HMAC guard valid/forged/tampered/malformed/missing-secret/raw-body, EasySlip controller idempotency/amount/duplicate/not-found, context tenant precedence, webhook wiring/no duplicate routes, and the canonical-auth/rawBody bootstrap assertions; 3× pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; `docker compose config -q`; bundle guard.

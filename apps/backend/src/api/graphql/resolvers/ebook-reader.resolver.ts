@@ -1,9 +1,9 @@
 // SSOT Phase 004 §5.3 — E-Book reader resolver (entitlement gate + edge chunk + watermark)
 import { Resolver, Query, Args, Context } from '@nestjs/graphql';
-import { ForbiddenException, UseGuards } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { PrismaService } from '../../../infra/database/prisma.service';
 import { RedisClusterService } from '../../../infra/redis/redis-cluster.service';
-import { GqlAuthGuard } from '../../../modules/auth/guards/gql-auth.guard';
+import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
 import { GetEbookChunkInputSchema } from '@repo/shared';
 import type { GraphQLContext } from '../context/graphql-context.factory';
 
@@ -15,17 +15,21 @@ export class EbookReaderResolver {
   ) {}
 
   @Query('getEbookPageChunk')
-  @UseGuards(GqlAuthGuard)
+  @UseGuards(JwtAuthGuard)
   async getEbookPageChunk(
     @Args('productId') productId: string,
     @Args('pageNumber') pageNumber: number,
-    @Context() ctx: GraphQLContext & { user: { id: string; displayName?: string; lineUserId?: string } },
+    @Context() ctx: GraphQLContext,
   ) {
+    // JwtAuthGuard validates the Bearer/cookie token and attaches req.user; the
+    // context snapshot can predate the guard, so read the live request user.
+    const user = ctx.req?.user ?? ctx.user;
+    if (!user?.id) throw new UnauthorizedException('Missing authenticated user');
     const { productId: pid, pageNumber: page } = GetEbookChunkInputSchema.parse({
       productId,
       pageNumber,
     });
-    const userId = ctx.user.id;
+    const userId = user.id;
 
     // 1. Entitlement check (Redis edge -> Prisma fallback)
     const entitlementKey = `user:entitlement:${userId}:${pid}`;
@@ -57,7 +61,7 @@ export class EbookReaderResolver {
     return {
       pageNumber: page,
       vectorSvgContent,
-      watermarkText: `${ctx.user.displayName ?? 'reader'} (${ctx.user.lineUserId ?? userId})`,
+      watermarkText: `${user.displayName ?? 'reader'} (${user.lineUserId ?? userId})`,
       userIdHash: Buffer.from(userId).toString('hex').substring(0, 8),
       timestamp: new Date().toISOString(),
       hasPrevious: page > 1,

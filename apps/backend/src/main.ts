@@ -40,7 +40,10 @@ async function bootstrap() {
   }
   const envConfig = AppConfigSchema.parse(process.env);
   const adapter = new FastifyAdapter({ logger: false, trustProxy: true });
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter);
+  // rawBody keeps the exact delivery bytes on req.rawBody. Webhook HMAC guards
+  // (EasySlip/LINE) must verify what the sender signed, not a JSON re-encode
+  // whose key order/whitespace can differ and reject valid callbacks.
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, { rawBody: true });
   await app.register(helmet, { contentSecurityPolicy: false });
   const origins = allowedOrigins();
   // Never reflect arbitrary origins with credentials (the previous

@@ -1,8 +1,8 @@
 // SSOT Phase 004 Task 004.5 — order/payment resolver (dynamic PromptPay; slip verify = webhook)
 import { Resolver, Mutation, Args, Context } from '@nestjs/graphql';
-import { BadRequestException, UseGuards } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { PrismaService } from '../../../infra/database/prisma.service';
-import { GqlAuthGuard } from '../../../modules/auth/guards/gql-auth.guard';
+import { JwtAuthGuard } from '../../../guards/jwt-auth.guard';
 import type { GraphQLContext } from '../context/graphql-context.factory';
 
 @Resolver('OrderPayload')
@@ -10,11 +10,13 @@ export class OrderPaymentResolver {
   constructor(private readonly prisma: PrismaService) {}
 
   @Mutation('createOrder')
-  @UseGuards(GqlAuthGuard)
+  @UseGuards(JwtAuthGuard)
   async createOrder(
     @Args('productIds', { type: () => [String] }) productIds: string[],
-    @Context() ctx: GraphQLContext & { user: { id: string } },
+    @Context() ctx: GraphQLContext,
   ) {
+    const user = ctx.req?.user ?? ctx.user;
+    if (!user?.id) throw new UnauthorizedException('Missing authenticated user');
     if (!productIds || productIds.length === 0) {
       throw new BadRequestException('Order must contain at least one item');
     }
@@ -27,7 +29,7 @@ export class OrderPaymentResolver {
     const order = await this.prisma.order.create({
       data: {
         orderNumber,
-        userId: ctx.user.id,
+        userId: user.id,
         netAmount,
         orderItems: {
           create: products.map((p) => ({

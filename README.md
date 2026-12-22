@@ -6,7 +6,7 @@
 
 > **อ่านก่อนติดตั้ง**
 >
-> Repository นี้ผ่าน `typecheck`, contract tests และ bundle guard ของแต่ละ phase แล้ว แต่ **การ boot backend แบบ end-to-end ยังมีจุดที่ต้องแก้** (DI wiring และ path prefix) รวมถึงหน้าล็อกอิน `/login` ที่ยังไม่มีในโค้ด
+> Repository นี้ผ่าน `typecheck`, contract tests และ bundle guard ของแต่ละ phase แล้ว แต่ **การ boot backend แบบ end-to-end ยังมีจุดที่ต้องแก้** (DI wiring และ path prefix) รวมถึงหน้าล็อกอิน `/login` (สถานะล่าสุดดู §11.4)
 >
 > คู่มือนี้จึงแยกให้เห็นชัดระหว่าง “สิ่งที่พร้อมใช้” กับ “สิ่งที่ต้องแก้ก่อน production” ดูสรุปทั้งหมดที่ [§11 Known limits](#11-known-limits--สิ่งที่ต้องแก้ก่อน-production)
 
@@ -89,7 +89,7 @@ pnpm dev                      # backend :4000, frontend :3000
 | Frontend pages / admin UI | ✅ | มีครบตาม phase ที่อ้างอิง |
 | Backend module wiring | ⚠️ | มี DI error ตอน boot (ดู §11.1) |
 | API path consistency | ⚠️ | controller หลายตัวมี `api/v1` ซ้ำกับ global prefix (ดู §11.2) |
-| Admin login ผ่าน LINE | 🟡 | โค้ด auth มี แต่หน้า `/login` และ BFF `/api/graphql` ยังขาด |
+| Admin login ผ่าน LINE | ✅ | หน้า `/login` และ BFF `/api/graphql` มีแล้ว (§11.4/§11.5); production ต้องให้ frontend/backend อยู่ origin เดียวกัน |
 | Cloudflare production lane | 🟡 | workflow พร้อม; backend Worker เป็น edge API proxy (ADR-132) |
 | Kubernetes blue/green | 🟡 | manifest เป็น contract; ต้องมี cluster + image registry จริง |
 
@@ -756,9 +756,9 @@ npx prisma studio --schema packages/db/prisma/schema.prisma
 
 #### สถานะปัจจุบัน
 
-- หน้า `/login` ที่ middleware ใช้ redirect **ยังไม่มีใน repo**
+- ~~หน้า `/login` ที่ middleware ใช้ redirect ยังไม่มีใน repo~~ → มีแล้ว (§11.4)
 - หน้า LIFF auth คือ `/auth` แต่ไม่ได้อยู่ใน public bypass ของ middleware
-- BFF `/api/graphql` ที่ `LiffAuthProvider` เรียก **ยังไม่มี route**
+- ~~BFF `/api/graphql` ที่ `LiffAuthProvider` เรียก ยังไม่มี route~~ → มีแล้ว (§11.5)
 - backend callback `/api/v1/auth/line/callback` ตั้ง cookie บน host ของ backend (`__Host-` ไม่มี Domain) ดังนั้น production ต้องให้ frontend/backend อยู่ origin เดียวกันผ่าน reverse proxy
 
 ก่อนแก้ส่วนเหล่านี้ การทดสอบ admin console ในเครื่องทำได้โดย mint token เอง (development only)
