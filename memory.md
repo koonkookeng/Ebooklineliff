@@ -635,3 +635,5 @@
 - Phase 021 REVIEW (pass 4): LIFF segment real (tenant-aware provider, channel-id resolution, retryable SDK import). FIX closed F-010/C-024: per-tenant LIFF ID now read from middleware tenant-theme cookie + static NEXT_PUBLIC fallbacks (dynamic env lookup never inlined in the browser; dead meta read removed). CONTRACTS test-phase021 7→8 groups x3. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 022 review.
 
 - Phase 022 REVIEW (pass 4, verification-only): environment detection + safe-area real (viewport validation, uuid/datetime payload bounds + warn, 3 layout modes + fire-and-forget persist, SDL↔Zod parity, CSS safe-area vars); ADR-022 exists; test-phase022 8 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 023 review.
+
+- Phase 023 REVIEW (pass 4, verification-only): dynamic header real (edge cache hit <5ms no DB, miss computes + 1h persist, lesson search/LIVE/override/404 guards, SDL parity, null-safe mount); ADR-023 exists; test-phase023 9 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 024 review.

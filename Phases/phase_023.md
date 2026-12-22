@@ -500,3 +500,13 @@ describe('Phase 023: Dynamic Header Title Integrator', () \=\> {
 
 ระบบพร้อมสำหรับการนำไปสร้างสรรค์และลุยงานจริงได้ทันทีครับ ท่านอัครมหาสถาปนิก\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** `apps/backend/src/modules/header/**` (resolver, cache, search), `apps/frontend/components/header/DynamicHeaderIntegrator.tsx`, `packages/shared` header contracts, header GraphQL SDL, LIFF layout mount — present as real implementation.
+* **FIXES:** none required. Reviewed: edge cache hit path without DB (<5ms), cache-miss computes chapter subtitle and persists a 1h entry, lesson search + LIVE mode + config override + 404/invalid guards, SDL mirrors the Zod enum, and the layout mounts the integrator null-safely.
+* **DOCS:** `docs/adr/ADR-023-dynamic-header.md` already existed and matches the implementation.
+* **CONTRACTS:** `scripts/test-phase023-contracts.ts` 9 groups (cache hit/miss, search/LIVE/override/guards, SDL parity, layout mount) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
