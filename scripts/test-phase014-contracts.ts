@@ -296,6 +296,30 @@ async function sectionVerify(): Promise<void> {
     assert.equal(p.orders.get(OID2)?.paymentStatus, 'PENDING_SLIP');
     ok('failure semantics (mismatch→FAILED, outage→PENDING_SLIP)');
   }
+  {
+    // Phase 014 REVIEW: unset merchant account must fail closed in production
+    // (previously the recipient check was skipped and any account accepted).
+    const f = fakeRedis();
+    const p = fakePrisma();
+    const savedEnv = process.env.NODE_ENV;
+    const savedAccount = process.env.COMPANY_PROMPTPAY_ACCOUNT;
+    try {
+      process.env.NODE_ENV = 'production';
+      delete process.env.COMPANY_PROMPTPAY_ACCOUNT;
+      const verify = new SlipVerifyService(castP(p.api), castR(f.redis), mockEasyslip('NOACC1', 450), grants(f.redis));
+      await assert.rejects(verify.verify(OID, 'https://cdn/s.png', UID), /not configured/);
+      assert.equal(p.orders.get(OID)?.paymentStatus, 'PENDING_SLIP', 'stays retryable until configured');
+      process.env.COMPANY_PROMPTPAY_ACCOUNT = '1234567890';
+      const good = new SlipVerifyService(castP(p.api), castR(f.redis), mockEasyslip('ACC2', 450), grants(f.redis));
+      await assert.rejects(good.verify(OID, 'https://cdn/s.png', UID), /does not match enterprise account/);
+    } finally {
+      if (savedEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = savedEnv;
+      if (savedAccount === undefined) delete process.env.COMPANY_PROMPTPAY_ACCOUNT;
+      else process.env.COMPANY_PROMPTPAY_ACCOUNT = savedAccount;
+    }
+    ok('unset merchant account fails closed in production');
+  }
 }
 
 // ---------- 5. Upload service: sha + analytics ----------

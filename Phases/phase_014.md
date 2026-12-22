@@ -673,3 +673,13 @@ describe('Phase 014 \- Auto Slip Verification SLA Test', () \=\> {
 
 มาตรฐานการขยายเฟส **Atomic Phase 014** ฉบับนี้สมบูรณ์แบบ 100% ตามบัญชา พร้อมให้นำไปปฏิบัติตามมาตรฐานระดับโลกทันทีครับ อัครมหาสถาปนิก\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4; contract suite 14 → 15 groups)
+* **IN_SCOPE_FILES:** `apps/backend/src/modules/payment/**` (EasySlip adapter/provider, slip verification facade), `apps/backend/src/modules/order/services/slip-verify.service.ts`, `apps/backend/src/modules/wallet/application/wallet-topup.controller.ts`, `packages/shared` slip contracts, `apps/frontend/hooks/useSlipVerification.ts` — present as real implementation.
+* **FIXES:** closed **F-004** (C-022) — recipient-account verification was skipped when `COMPANY_PROMPTPAY_ACCOUNT` was unset; both the order slip path and the wallet top-up path now fail closed in production (order stays retryable as `PENDING_SLIP`), the wallet path normalizes the account to digits before comparing, and `.env.example` documents the variable. Registered **F-022** (P1, Phase 017): `POST /api/v1/wallet/topup/from-slip` has no auth/HMAC guard and trusts the body `userId`.
+* **DOCS:** `docs/adr/ADR-014-slip-verification.md` already existed; this status block records the pass-4 reconciliation and the new finding.
+* **CONTRACTS:** `scripts/test-phase014-contracts.ts` 14 → 15 groups (production fail-closed without the merchant account + configured mismatch); 3× pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.

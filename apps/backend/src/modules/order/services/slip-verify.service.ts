@@ -110,14 +110,23 @@ export class SlipVerifyService {
       }
       const expectedAccount = (process.env.COMPANY_PROMPTPAY_ACCOUNT ?? '').replace(/\D/g, '');
       const slipAccount = String(slip.receiverAccount ?? '').replace(/\D/g, '');
-      const accountMatch =
-        expectedAccount.length > 0 &&
-        expectedAccount.length === slipAccount.length &&
-        timingSafeEqual(Buffer.from(expectedAccount), Buffer.from(slipAccount));
-      if (expectedAccount && !accountMatch) {
-        await this.markFailed(orderId, 'FAILED');
-        await this.guard?.recordSlipFailure(actorUserId).catch(() => undefined);
-        throw new BadRequestException('Recipient account does not match enterprise account');
+      if (!expectedAccount) {
+        // Fail closed in production: an unset recipient account used to skip
+        // the check entirely and accept a slip paid to any account. Keep the
+        // order retryable once the deployment is configured.
+        if (process.env.NODE_ENV === 'production') {
+          await this.markFailed(orderId, 'PENDING_SLIP');
+          throw new BadRequestException('Recipient account verification is not configured');
+        }
+      } else {
+        const accountMatch =
+          expectedAccount.length === slipAccount.length &&
+          timingSafeEqual(Buffer.from(expectedAccount), Buffer.from(slipAccount));
+        if (!accountMatch) {
+          await this.markFailed(orderId, 'FAILED');
+          await this.guard?.recordSlipFailure(actorUserId).catch(() => undefined);
+          throw new BadRequestException('Recipient account does not match enterprise account');
+        }
       }
       // Phase 014 BDD scenario 2: atomic Redis anti-replay claim (<10ms).
       // A lost race surfaces as P2002 on transRef @unique inside the txn.

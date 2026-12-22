@@ -40,7 +40,14 @@ export class WalletTopupController {
     void tenant;
     const slip = await this.easyslip.verify(parsed.data.slipImageUrl);
     const expectedAccount = (process.env.COMPANY_PROMPTPAY_ACCOUNT ?? '').replace(/\D/g, '');
-    if (expectedAccount && slip.receiverAccount !== expectedAccount) {
+    const slipAccount = String(slip.receiverAccount ?? '').replace(/\D/g, '');
+    if (!expectedAccount) {
+      // Fail closed in production: without the merchant account the recipient
+      // check cannot run and any paid slip would credit the wallet.
+      if (process.env.NODE_ENV === 'production') {
+        throw new BadRequestException('Recipient account verification is not configured');
+      }
+    } else if (slipAccount !== expectedAccount) {
       throw new BadRequestException('Recipient account does not match enterprise account');
     }
     return this.wallet.topupFromSlip(parsed.data.userId, slip.amount, slip.transRef, {
