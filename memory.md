@@ -717,3 +717,5 @@
 - Phase 062 REVIEW (pass 4, verification-only): PWA offline engine real (stale replay never rewinds + per-item failedIds + ledger, bulk REST/GQL, vanilla SW/IDB kit, host/manifest, ADR parity). test-phase062 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 063 review.
 
 - Phase 063 REVIEW (pass 4, verification-only): offline chunk cache real (stale replay kept + audit + Zod gate, lease/sync + IDB kit + SW + readers + shelf + ADR parity). test-phase063 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 064 review.
+
+- Phase 064 REVIEW (pass 4, verification-only): progress background sync real (monotonic merge + conflict resolved=1 + ownership, verifier/sync/GQL/REST + queue/bg/hook/badge/proxy/ADR parity). test-phase064 10 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 065 review.

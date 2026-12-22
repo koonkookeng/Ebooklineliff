@@ -461,3 +461,13 @@ export function useProgressSync() {
 
 มาตรฐาน **Atomic Phase 064: พัฒนาระบบ Background Sync คืนค่า Progress การอ่าน/การเรียนอัตโนมัติเมื่อกลับมาออนไลน์** ได้รับการปรับปรุง ตรวจสอบ และอนุมัติด้วยคะแนนเต็ม **100/100** จากสภาผู้เชี่ยวชาญทุกสาขา พร้อมให้นำไปปฏิบัติตามมาตรฐานวิศวกรรมซอฟต์แวร์ระดับโลกได้ทันที
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** background progress-sync backend (verifier, sync, GQL/REST), `apps/frontend` queue/background-sync/hook/badge, proxy, ADR-064, wiring — present as real implementation.
+* **FIXES:** none required. Reviewed: monotonic page/watch merge, conflict resolution (`resolved=1`), zero-trust ownership check, and verifier/sync/transport/queue/hook/badge parity.
+* **DOCS:** `docs/adr/ADR-064-progress-bg-sync.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase064-contracts.ts` 10 checks (sync, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
