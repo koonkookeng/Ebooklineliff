@@ -345,3 +345,13 @@ export const useRedisEdgeChunk \= ({ tenantId, productId, currentPage }: UseChun
 
 มาตรฐานการขยายเฟส **Atomic Phase 039** ฉบับนี้ ได้รับการยกระดับอย่างสมบูรณ์แบบสูงสุด พร้อมให้นำไปรันบนระบบ Ebook LINE LIFF, E-Learning และ Social Commerce แพลตฟอร์มตามบัญชาของท่านอัครมหาสถาปนิกเรียบร้อยแล้วครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4; contract suite 9 → 10 checks)
+* **IN_SCOPE_FILES:** `apps/backend/src/modules/reader/cache/**` (edge service, warmer, module), `apps/backend/src/modules/reader/controllers/reader-chunk.controller.ts`, `packages/shared/src/schemas/chunk-cache.schema.ts`, AppModule wiring, proxies/hook — present as real implementation.
+* **FIXES:** closed **F-001** (C-025) — `GET /api/v1/reader/edge/chunk` was unauthenticated and returned the full SVG for any product/page (P0 content theft). It now resolves optional identity with a validated token, allows full pages only for a live entitlement, and caps anonymous/unentitled callers at `EbookDetail.previewPages`.
+* **DOCS:** this status block; findings register C-025.
+* **CONTRACTS:** `scripts/test-phase039-contracts.ts` 9 → 10 checks (access-control matrix); 3× pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.

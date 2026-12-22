@@ -667,3 +667,5 @@
 - Phase 037 REVIEW (pass 4, verification-only): TOC/curriculum real (ordered repos + next-index, server-side order + 409/404 races, atomic reorder guards, hours rollup, hook 5-state/sorts, middleware bypass, Prisma uniques). test-phase037 6 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 038 review.
 
 - Phase 038 REVIEW (pass 4, verification-only): book ingestion pipeline real (EPUB spine delegate, FIFO queue + 1 retry + DLQ, COMPLETED/FAILED lifecycle, vector cache CRUD, Prisma/SDL/parity). test-phase038 8 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 039 review.
+
+- Phase 039 REVIEW (pass 4): edge chunk cache real (Zod-gated payloads, gzip edge, warmer R2 fallback + read-ahead, tenant-isolated keys, <100ms invalidation). FIX closed F-001/C-025 (P0): public edge chunk route now resolves optional validated identity, full pages only with live entitlement, anonymous/unentitled capped at EbookDetail.previewPages (default 10) with PREVIEW_LIMIT_EXCEEDED. CONTRACTS test-phase039 9→10 x3. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 040 review.

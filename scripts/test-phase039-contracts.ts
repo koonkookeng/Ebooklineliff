@@ -318,6 +318,51 @@ async function main(): Promise<void> {
 
   const edgeSrc = readFileSync('apps/backend/src/modules/reader/cache/services/redis-edge.service.ts', 'utf8');
   assert.ok(edgeSrc.includes('RedisChunkPayloadSchema.safeParse'), 'edge chunk must be Zod-gated before reader delivery');
+
+  // ---------- F-001 / C-025: the public edge route is entitlement-capped ----------
+  {
+    const { ReaderChunkController } = await import(
+      '../apps/backend/src/modules/reader/controllers/reader-chunk.controller'
+    );
+    const payload = { pageNumber: 1, vectorSvgContent: '<svg/>' };
+    const warmer = { getOrWarm: async (): Promise<typeof payload> => payload };
+    const edge = { invalidateEbookCache: async (): Promise<number> => 0 };
+    const make = (opts: { entitled: boolean; previewPages?: number | null; userId?: string | null }) =>
+      new ReaderChunkController(
+        edge as never,
+        warmer as never,
+        {
+          entitlement: {
+            findFirst: async (): Promise<{ id: string } | null> => (opts.entitled ? { id: 'ent-1' } : null),
+          },
+          ebookDetail: {
+            findUnique: async (): Promise<{ previewPages: number } | null> =>
+              opts.previewPages === null ? null : { previewPages: opts.previewPages ?? 10 },
+          },
+        } as never,
+        {
+          validate: async (): Promise<{ sub: string }> => {
+            if (!opts.userId) throw new Error('bad token');
+            return { sub: opts.userId };
+          },
+        } as never,
+      );
+    const q = (page: number) => ({ tenantId: 'tenant_001', productId: '123e4567-e89b-12d3-a456-426614174000', page: String(page) });
+    const req = (userId?: string) =>
+      userId
+        ? { headers: { authorization: 'Bearer valid-token-123' } }
+        : { headers: {} };
+    // anonymous: preview pages only
+    assert.equal((await make({ entitled: false, userId: null }).getChunk(q(10), req())).pageNumber, 1);
+    await assert.rejects(() => make({ entitled: false, userId: null }).getChunk(q(11), req()), /PREVIEW_LIMIT|อ่านตัวอย่าง/);
+    // entitled user: any page
+    assert.equal((await make({ entitled: true, userId: 'u1' }).getChunk(q(500), req('u1'))).pageNumber, 1);
+    // authenticated but not entitled: still capped
+    await assert.rejects(() => make({ entitled: false, userId: 'u1' }).getChunk(q(11), req('u1')), /อ่านตัวอย่าง/);
+    // missing EbookDetail falls back to the default preview cap
+    await assert.rejects(() => make({ entitled: false, previewPages: null, userId: null }).getChunk(q(11), req()), /อ่านตัวอย่าง/);
+    ok('edge chunk caps anonymous/unentitled at previewPages, full only with live entitlement (F-001)');
+  }
   console.log(`\nPhase 039 contracts: ${passed + 1} checks passed`);
 }
 
