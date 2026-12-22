@@ -314,3 +314,13 @@ export const LiffCanvasErrorBoundary: React.FC\<Props\> \= ({ productId, tenantI
 
 สภาผู้เชี่ยวชาญทุกฝ่ายได้ประเมินและลงคะแนนให้มาตรฐาน **Atomic Phase 121** ฉบับปรับปรุงนี้ด้วย **คะแนนเต็ม 100/100** พร้อมสำหรับการนำไปปรับใช้เขียนโค้ดและขึ้นระบบผลิตจริงได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** observability backend (OpenTelemetry SDK init, Sentry bridge, structured logger, redaction), Prisma LogLevel + 2 models (redacted default + keys), module wiring, barrel, ADR-121 — present as real implementation.
+* **FIXES:** none required. Reviewed: fail-open idempotent OTel bootstrap, redacted-by-default log model, Sentry integration, tree parity and scope discipline.
+* **DOCS:** `docs/adr/ADR-121-otel-sentry-logs.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase121-contracts.ts` 12/12 groups (logging, Prisma, tree parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.

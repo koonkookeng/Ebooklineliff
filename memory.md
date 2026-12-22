@@ -831,3 +831,5 @@
 - Phase 119 REVIEW (pass 4, verification-only): device binding real (binding + fingerprint collector + revoke/limit gates, Prisma union/models/106 extend/relations, SDL/resolver/module, frontend 5-state + collector + modal + 7 proxies + barrel). test-phase119 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 120 review.
 
 - Phase 120 REVIEW (pass 4, verification-only): IP anomaly real (detector + risk scoring + challenge/block gates, Prisma enum reuse/4 models/keys/relations, SDL/resolver/module, frontend 5-state sheet/modal + proxy + barrel). test-phase120 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 121 review.
+
+- Phase 121 REVIEW (pass 4, verification-only): observability real (OTel fail-open idempotent init, Sentry bridge, structured redacted logger, Prisma LogLevel + 2 models redacted default, module/barrel, scope discipline). test-phase121 12/12 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 122 review.
