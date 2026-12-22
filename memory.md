@@ -705,3 +705,5 @@
 - Phase 056 REVIEW (pass 4, verification-only): runtime environment router real (entitlement gate, LIFF 30MB/Web 512MB, watermark, session cache/sync, expand-contract Prisma, zero heavy media deps on LIFF viewport, backend/frontend parity). test-phase056 5 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 057 review.
 
 - Phase 057 REVIEW (pass 4, verification-only): realtime device sync real (edge-cache→room broadcast→write-back queue + Zod, 30s batch + max-progress + poison-safe, Pub/Sub filter malformed-safe, additive Prisma cursors/registry, SSE gateway/module/SDL/hook/overlay/proxy parity). test-phase057 5 groups pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 058 review.
+
+- Phase 058 REVIEW (pass 4, verification-only): thumbnail sprite pipeline real (edge hit + gate + cue + 24h TTL + heatmap, 10x10 WebP + VTT + R2 + atomic ledger, REST/GQL/SDL/LIFF bar/tooltip/proxy parity). test-phase058 12 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 059 review.

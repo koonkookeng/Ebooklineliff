@@ -496,3 +496,13 @@ Plaintext
 
 มาตรฐานการขยายเฟส **Atomic Phase 058: High-Performance Video Thumbnail Scrubbing Engine** ฉบับนี้ ได้รับการออกแบบ ปรับปรุง และตรวจสอบโดยสภาผู้เชี่ยวชาญทุกสาขาแล้ว การประมวลผลผ่านระบบจำลองได้ผลลัพธ์คะแนนเต็ม **100/100** ในทุกหมวดหมู่ มีความสมบูรณ์ พร้อมให้นำไปปฏิบัติตามมาตรฐานวิศวกรรมซอฟต์แวร์ระดับโลกได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** thumbnail sprite service + pipeline, REST/GQL/SDL, `apps/frontend` LIFF bar/tooltip and proxies, R2 asset ledger — present as real implementation.
+* **FIXES:** none required. Reviewed: edge-cache hit path with entitlement gate, cue build with 24h TTL and heatmap beacon, 10×10 WebP sprite plan + VTT index + R2 upload + atomic ledger, and service/pipeline/REST/GQL/SDL/bar/tooltip/proxy parity.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase058-contracts.ts` 12 checks (service, pipeline, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
