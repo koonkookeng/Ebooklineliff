@@ -845,3 +845,5 @@
 - Phase 126 REVIEW (pass 4, verification-only): stress-test tooling real (load profiles + 100k-CCU scenarios + metrics sinks, Prisma untouched, module/barrel, core-untouched); real 50k-VU fleet run remains a production item. test-phase126 12/12 groups pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 127 review.
 
 - Phase 127 REVIEW (pass 4, verification-only): OWASP pentest + DR real (pentest harness, CSP/CSRF checks, secret hygiene, restore runbooks, Prisma Gate 1, barrel, core-untouched). test-phase127 12/12 groups pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 128 review.
+
+- Phase 128 REVIEW (pass 4, verification-only): DB query optimization real (cached-query single-flight + stale fallback + index audit, cores untouched, BDD/SLA coherent, barrel). test-phase128 12/12 groups pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 129 review.

@@ -682,3 +682,13 @@ model Entitlement {
 
 ข้อกำหนดมาตรฐานการขยายเฟส **Atomic Phase 128: Performance Tuning สำหรับ Database Indexes และ Query Optimization** ได้รับการปรับปรุงและส่งมอบอย่างสมบูรณ์แบบ 100% ครอบคลุมทุกชั้นสถาปัตยกรรมระดับ Enterprise พร้อมนำไปลงมือปฏิบัติงานทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** DB query optimization layer (cached-query service, single-flight, stale fallback, index audit), module wiring, barrel, ADR-128 — present as real implementation.
+* **FIXES:** none required. Reviewed: payment/grant/reader/pool cores untouched, single-flight + stale fallback, and BDD/SLA budget coherence.
+* **DOCS:** `docs/adr/ADR-128-db-query-optimization.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase128-contracts.ts` 12/12 groups (optimization, cores untouched, SLA coherence) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
