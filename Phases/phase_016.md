@@ -1123,3 +1123,13 @@ export const SlipPhotoPicker: React.FC\<SlipPhotoPickerProps\> \= ({ orderId, ne
 * Task 7: ทดสอบ Stress Test ด้าน Latency (\< 1 วินาที) และ RAM Consumption (\< 30MB)  
 * Task 8: ผ่านการตรวจรับ 9 Enterprise Golden Gatekeepers ครบถ้วน 100 คะแนนเต็ม
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** `apps/frontend/lib` slip-picker fetchers, `apps/frontend/components` picker UI, `apps/backend/src/modules/payment/**` picker analytics controller/service, `packages/shared` picker Zod contracts — present as real implementation.
+* **FIXES:** none required. Reviewed: picker source SSOT + 3 analytics events + policy constants, analytics ingest with auth/input guards, ack and ordered fan-out, Redis-outage resilience (still acks), order read + error mapping, graceful offline/LIFF guards, and a visible ERROR state when the image exceeds the size gate.
+* **DOCS:** `docs/adr/ADR-016-slip-picker.md` already existed and matches the implementation.
+* **CONTRACTS:** `scripts/test-phase016-contracts.ts` 6 groups (Zod SSOT, analytics ingest, resilience, fetchers, offline guards, size gate) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
