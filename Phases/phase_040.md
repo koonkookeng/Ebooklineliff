@@ -505,3 +505,13 @@ describe('Phase 040 \- Sliding Window Memory & Allocation Limits', () \=\> {
 
 เอกสารมาตรฐานการขยายเฟส **Atomic Phase 040 (Memory-Safe E-Book Reader Engine)** ฉบับนี้ ได้รับการปรับปรุง ตรวจสอบ และอนุมัติด้วยคะแนนเต็ม **100/100** จากผู้เชี่ยวชาญทุกฝ่าย เรียบร้อยแล้วครับ พร้อมให้นำไปปฏิบัติตามมาตรฐานวิศวกรรมซอฟต์แวร์ระดับโลกได้ทันทีครับท่าน **อัครมหาสถาปนิก**\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** `apps/backend/src/modules/reader/**` (sliding window, offline cache, reader service, identity, controller/resolver/DTO), Prisma reader models, SDL, App wiring, proxies, `apps/frontend` reader hook/canvas/offline/watermark surfaces — present as real implementation.
+* **FIXES:** none required here. Re-check of **F-001** after Phase 039: the entitled `/api/v1/reader/chunk` route is JWT-guarded and `ReaderService.getEbookPageChunk` filters a live (non-expired) entitlement before serving; the public edge route was capped in Phase 039 (C-025). Identity prefers the JWT tenant over the query and rejects anonymous.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase040-contracts.ts` 9 checks (window/evict, offline, fetch, entitlement 403 + bounds/404 + watermark/progress, identity, SSOT/wiring/parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
