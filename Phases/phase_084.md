@@ -486,3 +486,13 @@ export const useAbandonedCartRecovery \= () \=\> {
 
 มาตรฐานการขยายเฟส **Atomic Phase 084: พัฒนาระบบ Automated Behavioral Messaging** ฉบับปรับปรุงนี้ พร้อมนำไปพัฒนาและปรับใช้เข้ากับระบบหลักได้เสร็จสมบูรณ์ 100% เรียบร้อยแล้วครับท่านอัครมหาสถาปนิก\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** abandoned-cart recovery processor, module, GQL/SDL, `apps/frontend` sheet/hook/recover, proxies, barrel, ADR-084 — present as real implementation.
+* **FIXES:** none required. Reviewed: send + log + retry with the four eligibility skips, and 5-state zero-dependency UI parity (Phase 088 untouched).
+* **DOCS:** `docs/adr/ADR-084-abandoned-cart-recovery.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase084-contracts.ts` 10 checks (processor, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
