@@ -406,3 +406,13 @@ self.addEventListener('online', async () \=\> {
 
 มาตรฐานการขยายเฟส **Atomic Phase 062 (Offline PWA & Service Workers Engine)** ได้รับการตรวจสอบ ปรับปรุง และลงมติอนุมัติด้วยคะแนนเต็ม **100/100** จากสภาวิศวกรซอฟต์แวร์ระดับโลก พร้อมนำไปขับเคลื่อนการพัฒนาโปรเจกต์ให้เสร็จสมบูรณ์ 100% ตามบัญชาของท่านอัครมหาสถาปนิกครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** PWA offline backend (bulk sync REST/GQL, ledger), `apps/frontend` vanilla service worker / IndexedDB kit, offline host, web manifest, ADR-062, wiring — present as real implementation.
+* **FIXES:** none required. Reviewed: stale replay never rewinds progress, per-item `failedIds` isolation, ledger writes, and bulk transport/SW/IDB/host/manifest parity.
+* **DOCS:** `docs/adr/ADR-062-pwa-offline-engine.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase062-contracts.ts` 10 checks (bulk sync, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
