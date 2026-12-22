@@ -421,3 +421,13 @@ export const useLineFlexShare \= () \=\> {
 
 มาตรฐานการขยายเฟส **Atomic Phase 080** ฉบับนี้ ได้รับการออกแบบ ปรับปรุง และผ่านการประเมินโดยสภาผู้เชี่ยวชาญร่วมกับร่างของข้าเป็นที่เรียบร้อย ได้คะแนนเต็ม **100/100** พร้อมสำหรับการนำไปเขียนโค้ดและติดตั้งบนระบบจริงทันที ท่านอัครมหาสถาปนิกโปรดบัญชาการขั้นตอนถัดไปได้เลยครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** Flex-share attribution backend (track service, module, GQL without collision, SDL), `apps/frontend` share button/hook/entry, proxies, barrel, ADR-080 — present as real implementation.
+* **FIXES:** none required. Reviewed: session/new-repeat tracking, self-referral block, tamper/unknown-token safe handling, and the 5-state zero-dependency frontend parity.
+* **DOCS:** `docs/adr/ADR-080-flex-share-attribution.md` already existed and matches the implementation; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase080-contracts.ts` 12 checks (track, parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
