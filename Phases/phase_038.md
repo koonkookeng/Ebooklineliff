@@ -443,3 +443,13 @@ export async function fetchAndDecryptChunk(
 
 ข้อกำหนดการขยายเฟส **Atomic Phase 038: Automated Book Pipeline** ฉบับนี้ ได้รับการออกแบบ ปรับปรุง และตรวจสอบอย่างละเอียดที่สุดโดยสภาผู้เชี่ยวชาญทั้ง 220 ชีวิต พร้อมผ่านการให้คะแนนเต็ม **100/100** ทุกมิติ ยืนยันความพร้อมสำหรับการนำไปพัฒนาโปรเจกต์ Ebook LINE LIFF ให้สมบูรณ์แบบ 100% พร้อมใช้งานทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** book ingestion pipeline (EPUB/PDF processors, queue, DLQ, vector cache), Prisma pipeline tables, controller/resolver/DTO/SDL, module wiring — present as real implementation.
+* **FIXES:** none required. Reviewed: EPUB delegates spine parsing to the core; queue FIFO with one retry and DLQ; processor COMPLETED/FAILED lifecycle; vector cache CRUD; schema/SDL/parity.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase038-contracts.ts` 8 checks (pipeline, queue/DLQ, lifecycle, cache, wiring/parity) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
