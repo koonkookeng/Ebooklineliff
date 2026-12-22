@@ -743,3 +743,5 @@
 - Phase 075 REVIEW (pass 4, verification-only): fulfillment/warehouse real (PDF/ZPL labels via vault + cross-tenant isolation, module/GQL/SDL/workspace/hook/proxies/barrel parity). test-phase075 13 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 076 review.
 
 - Phase 076 REVIEW (pass 4, verification-only): shipping label processor/print real (chunk drain + vault/TSPL/HMAC + booked-only gate, module/GQL/SDL/printer/hook/proxies/barrel parity, no heavy deps). test-phase076 12 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 077 review.
+
+- Phase 077 REVIEW (pass 4, verification-only): logistics engine real (webhook HMAC + replay/stale/dupe guards + atomic + LINE retry seam, module/GQL/SDL/studio/LIFF/proxies/barrel parity, no node-fetch). test-phase077 12 checks pass. No rewrite. Verified: verify-all 157/157 x3, BE+FE tsc, bundle guard. Next: Phase 078 review.
