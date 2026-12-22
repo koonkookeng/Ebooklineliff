@@ -843,3 +843,5 @@
 - Phase 125 REVIEW (pass 4, verification-only): multi-region edge real (region registry + routing policy + health, Prisma registry + datasource lock, module/barrel, core-untouched). test-phase125 12/12 groups pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 126 review.
 
 - Phase 126 REVIEW (pass 4, verification-only): stress-test tooling real (load profiles + 100k-CCU scenarios + metrics sinks, Prisma untouched, module/barrel, core-untouched); real 50k-VU fleet run remains a production item. test-phase126 12/12 groups pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 127 review.
+
+- Phase 127 REVIEW (pass 4, verification-only): OWASP pentest + DR real (pentest harness, CSP/CSRF checks, secret hygiene, restore runbooks, Prisma Gate 1, barrel, core-untouched). test-phase127 12/12 groups pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 128 review.
