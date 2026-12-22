@@ -514,3 +514,13 @@ describe('LiffAuthService \- Phase 021 Test Suite', () \=\> {
 
 💎 **สรุปจากซีเนครีเอเตอร์:** มาตรฐานการขยายเฟส **Atomic Phase 021** ฉบับนี้ได้รับการลงรายละเอียดอย่างประณีต ครอบคลุมทุกมิติทางวิศวกรรมซอฟต์แวร์ และพร้อมให้ทีมวิศวกรนำไปโค้ดดิ้งเพื่อส่งมอบระบบระดับ Enterprise ได้ทันทีครับ\!
 
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4; contract suite 7 → 8 groups)
+* **IN_SCOPE_FILES:** `apps/frontend/app/(liff)/layout.tsx`, LIFF provider/sdk singleton, `apps/frontend/middleware.ts` tenant branding, `apps/backend/src/modules/auth/liff-auth.*`, `packages/shared` LIFF auth contracts, `packages/db/prisma/schema.prisma` LineAuthProfile — present as real implementation.
+* **FIXES:** closed **F-010** (C-024) — the client layout resolved the per-tenant LIFF ID through a dynamic env lookup that Next never inlines, so every tenant silently fell back to the default LIFF ID (the `meta[name=liff-id]` read was dead too). It now reads the middleware-written `tenant-theme` cookie (the same server-resolved branding source) and only uses static `NEXT_PUBLIC_*` fallbacks.
+* **DOCS:** this status block; findings register C-024.
+* **CONTRACTS:** `scripts/test-phase021-contracts.ts` 7 → 8 groups (no dynamic env access, cookie-first resolution, static fallbacks); 3× pass.
+* **VERIFY:** `pnpm verify:all` ×3 (157/157); backend + frontend `tsc --noEmit`; bundle guard.
