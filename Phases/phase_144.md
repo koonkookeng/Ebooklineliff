@@ -87,3 +87,14 @@ exempt path classifier (prefix confusion, global prefix, query), guard ordering 
 * Health probes ไม่ทำให้ pod ตกหล่นใต้โหลด
 * Latency วัดได้จริง และตัวเลขอยู่ในเอกสาร
 * ข้อจำกัดด้าน scale ระบุชัด
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** rate-limiting infrastructure (global limiter, blocked-IP rejection, fail-open policy), module wiring, memory record, ADR-144 — present as real implementation.
+* **FIXES:** none required. Reviewed: 30/min default, blocked-IP rejection, and the preserved fail-open policy.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase144-contracts.ts` 6 checks (rule, memory) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
