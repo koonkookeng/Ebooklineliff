@@ -88,3 +88,14 @@ Docker mount demonstrated: `docker run -v /tmp/opencode/secrets:/run/secrets:ro 
 * Secret จาก file mount ใช้งานได้จริง
 * ความผิดพลาดของ secret ไม่ถูกกลืนเงียบ
 * ไม่มี dependency หรือ secret รั่วไหล
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** secret-file hydration (`*_FILE` → env in `env-loader.ts`), `main.ts` bootstrap order, Kubernetes `secretRef` manifests, docs, memory record, ADR-146 — present as real implementation.
+* **FIXES:** none required. Reviewed: `main.ts` hydrates secret files after `.env` and before config parsing, `secretRef` kept in K8s, `*_FILE` documented. (The pass-4 decision that `*_FILE` secrets are sufficient without Vault is recorded in memory.)
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase146-contracts.ts` 6 checks (wiring, deploy) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
