@@ -1,7 +1,11 @@
 'use client';
 
-// SSOT Phase 131 §6.9 — Provider chooser + email magic-link form
+// SSOT screenshot/2_login/login.md + Phase 131 §6.9 — provider chooser + email OTP.
 // Canonical: apps/frontend/app/login/login-panel.tsx
+// - LINE / Google go through the same-origin BFF (/api/auth/start).
+// - Email sends a one-time sign-in link (the backend has no password grant, so
+//   the design's password field is intentionally not rendered as a fake).
+// - 5 states for the email form: IDLE -> LOADING -> SUCCESS | ERROR (+ retry).
 import { useState } from 'react';
 import styles from './login.module.css';
 
@@ -11,36 +15,47 @@ interface LoginPanelProps {
   error?: string;
 }
 
-type EmailState = 'idle' | 'submitting' | 'sent' | 'error';
+type EmailState = 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
 
 const ERROR_MESSAGES: Record<string, string> = {
-  oauth_unavailable: 'This sign-in provider is not configured yet.',
-  oauth_failed: 'We could not complete the sign-in. Please try again.',
-  oauth_denied: 'Sign-in was cancelled.',
-  unsupported_provider: 'Unknown sign-in provider.',
-  magic_link_invalid: 'This sign-in link is invalid or has expired.',
-  session_expired: 'Your session expired. Please sign in again.',
-  rate_limited: 'Too many attempts. Please wait a minute and try again.',
+  oauth_unavailable: 'ผู้ให้บริการเข้าสู่ระบบนี้ยังไม่พร้อมใช้งาน',
+  oauth_failed: 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง',
+  oauth_denied: 'คุณยกเลิกการเข้าสู่ระบบ',
+  unsupported_provider: 'ไม่รู้จักผู้ให้บริการเข้าสู่ระบบ',
+  magic_link_invalid: 'ลิงก์เข้าสู่ระบบไม่ถูกต้องหรือหมดอายุ',
+  session_expired: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่',
+  rate_limited: 'พยายามหลายครั้งเกินไป กรุณารอสักครู่',
 };
 
 function withQuery(path: string, params: Record<string, string>): string {
-  const query = new URLSearchParams(params);
-  return `${path}?${query.toString()}`;
+  return `${path}?${new URLSearchParams(params).toString()}`;
+}
+
+function Crest() {
+  return (
+    <span className={styles.crest} aria-hidden="true">
+      <span className={styles.crestRing} />
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 2l8 4v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z" />
+        <path d="M8.5 12l2.4 2.4 4.6-5" />
+      </svg>
+    </span>
+  );
 }
 
 export function LoginPanel({ tenant, next, error }: LoginPanelProps) {
   const [email, setEmail] = useState('');
-  const [state, setState] = useState<EmailState>('idle');
+  const [state, setState] = useState<EmailState>('IDLE');
   const [message, setMessage] = useState('');
 
   const lineHref = withQuery('/api/auth/start', { provider: 'line', tenant, next });
   const googleHref = withQuery('/api/auth/start', { provider: 'google', tenant, next });
-  const errorMessage = error ? ERROR_MESSAGES[error] ?? ERROR_MESSAGES.oauth_failed : '';
+  const errorMessage = error ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.oauth_failed) : '';
 
-  async function requestMagicLink(event: React.FormEvent<HTMLFormElement>) {
+  async function requestMagicLink(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (state === 'submitting') return;
-    setState('submitting');
+    if (state === 'LOADING') return;
+    setState('LOADING');
     setMessage('');
     try {
       const res = await fetch('/api/auth/email/start', {
@@ -49,102 +64,149 @@ export function LoginPanel({ tenant, next, error }: LoginPanelProps) {
         body: JSON.stringify({ email, tenant, next }),
       });
       if (res.ok) {
-        setState('sent');
-        setMessage('Check your inbox — we sent you a one-time sign-in link.');
+        setState('SUCCESS');
+        setMessage('ส่งลิงก์เข้าสู่ระบบแล้ว — กรุณาตรวจสอบอีเมลของคุณ');
         return;
       }
       if (res.status === 429) {
-        setState('error');
+        setState('ERROR');
         setMessage(ERROR_MESSAGES.rate_limited);
         return;
       }
-      if (res.status === 400) {
-        setState('error');
-        setMessage('Please enter a valid email address.');
-        return;
-      }
-      setState('error');
-      setMessage('Email sign-in is temporarily unavailable.');
+      setState('ERROR');
+      setMessage(res.status === 400 ? 'กรุณากรอกอีเมลให้ถูกต้อง' : 'อีเมลยังไม่พร้อมใช้งานชั่วคราว');
     } catch {
-      setState('error');
-      setMessage('Network error. Please try again.');
+      setState('ERROR');
+      setMessage('เครือข่ายขัดข้อง กรุณาลองอีกครั้ง');
     }
   }
 
   return (
-    <div className={styles.card}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Sign in</h1>
-        <p className={styles.subtitle}>
-          Continue with LINE, Google, or a one-time email link. No password required.
-        </p>
-      </header>
+    <main className={styles.page}>
+      <div className={styles.authShell}>
+        {/* Left: security highlights + 2FA (desktop split screen) */}
+        <section className={styles.brandPane} aria-label="จุดเด่นด้านความปลอดภัย">
+          <span className={styles.brandGlow} aria-hidden="true" />
+          <span className={styles.brandGrid} aria-hidden="true" />
+          <Crest />
+          <p className={styles.brandTitle}>Sovereign Apex</p>
+          <p className={styles.brandTagline}>
+            ระบบเศรษฐกิจดิจิทัลครบวงจร — ร้านค้า E-Book คอร์สเรียน และสังคมการเรียนรู้ ในความปลอดภัยระดับองค์กร
+          </p>
+          <dl className={styles.brandStats}>
+            <div className={styles.brandStat}>
+              <span className={styles.statValue}>100%</span>
+              <span className={styles.statLabel}>เข้ารหัสข้อมูล (AES-256)</span>
+            </div>
+            <div className={styles.brandStat}>
+              <span className={styles.statValue}>2 ชั้น</span>
+              <span className={styles.statLabel}>ยืนยันตัวตน (LINE OAuth + 2FA)</span>
+            </div>
+            <div className={styles.brandStat}>
+              <span className={styles.statValue}>0 บาท</span>
+              <span className={styles.statLabel}>ค่า Egress (Zero-Egress R2)</span>
+            </div>
+          </dl>
+          <p className={styles.brandFoot}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <rect x="4" y="10" width="16" height="10" rx="2" />
+              <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+            </svg>
+            ความปลอดภัยระดับองค์กร • PDPA • Zero-Egress Storage
+          </p>
+        </section>
 
-      {errorMessage ? (
-        <p role="alert" className={styles.alert}>
-          {errorMessage}
-        </p>
-      ) : null}
+        {/* Right: sign-in form */}
+        <section className={styles.formPane} aria-label="แบบฟอร์มเข้าสู่ระบบ">
+          <div className={styles.card}>
+            <header className={styles.cardHead}>
+              <h1 className={styles.title}>
+                เข้าสู่ระบบ <span className={styles.titleAccent}>/ Sign In</span>
+              </h1>
+              <p className={styles.subtitle}>ยินดีต้อนรับกลับสู่ Sovereign Apex Ecosystem</p>
+            </header>
 
-      <div className={styles.providers}>
-        <a className={`${styles.button} ${styles.line}`} href={lineHref}>
-          <span aria-hidden="true" className={styles.badge}>
-            LINE
-          </span>
-          Continue with LINE
-        </a>
-        <a className={`${styles.button} ${styles.google}`} href={googleHref}>
-          <span aria-hidden="true" className={styles.badge}>
-            G
-          </span>
-          Continue with Google
-        </a>
+            {errorMessage ? (
+              <p role="alert" className={styles.alert}>
+                {errorMessage}
+              </p>
+            ) : null}
+
+            <div className={styles.providers}>
+              <a className={`${styles.button} ${styles.line}`} href={lineHref}>
+                <span className={styles.badge} aria-hidden="true">
+                  LINE
+                </span>
+                เข้าสู่ระบบด้วย LINE
+              </a>
+              <a className={`${styles.button} ${styles.google}`} href={googleHref}>
+                <span className={styles.badge} aria-hidden="true">
+                  G
+                </span>
+                เข้าสู่ระบบด้วย Google
+              </a>
+            </div>
+
+            <div className={styles.divider}>หรือใช้อีเมล / OTP</div>
+
+            <form className={styles.form} onSubmit={requestMagicLink} noValidate>
+              <label className={styles.label} htmlFor="login-email">
+                อีเมล
+              </label>
+              <input
+                id="login-email"
+                className={styles.input}
+                type="email"
+                name="email"
+                autoComplete="email"
+                inputMode="email"
+                required
+                placeholder="you@example.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                disabled={state === 'LOADING' || state === 'SUCCESS'}
+              />
+              <p className={styles.inputHint}>เราจะส่งลิงก์เข้าสู่ระบบแบบใช้ครั้งเดียวให้คุณ (ไม่มีรหัสผ่าน)</p>
+              <button
+                className={`${styles.button} ${styles.primary} ${styles.submit}`}
+                type="submit"
+                disabled={state === 'LOADING' || state === 'SUCCESS' || email.trim().length === 0}
+              >
+                {state === 'LOADING' ? 'กำลังส่ง…' : state === 'SUCCESS' ? 'ส่งลิงก์แล้ว' : 'ส่งลิงก์เข้าสู่ระบบ'}
+              </button>
+            </form>
+
+            {message ? (
+              <p role="status" className={state === 'ERROR' ? styles.error : styles.success}>
+                {message}
+              </p>
+            ) : null}
+
+            <div className={styles.quickRow}>
+              <a className={styles.quickLink} href={withQuery('/auth/qr-login', { tenant, next })}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                  <path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1" />
+                </svg>
+                สแกน QR Code เข้าสู่ระบบ
+              </a>
+              <a className={styles.quickLink} href="/support">
+                ต้องการความช่วยเหลือ?
+              </a>
+            </div>
+
+            <footer className={styles.footer}>
+              <p className={styles.note}>
+                เปิดหน้านี้ภายในแอป LINE? ระบบจะยืนยันตัวตนให้อัตโนมัติผ่าน LINE Mini App
+              </p>
+            </footer>
+          </div>
+        </section>
       </div>
-
-      <div className={styles.divider}>
-        <span>or use email</span>
-      </div>
-
-      <form className={styles.form} onSubmit={requestMagicLink} noValidate>
-        <label className={styles.label} htmlFor="login-email">
-          Email address
-        </label>
-        <input
-          id="login-email"
-          className={styles.input}
-          type="email"
-          name="email"
-          autoComplete="email"
-          inputMode="email"
-          required
-          placeholder="you@example.com"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          disabled={state === 'submitting' || state === 'sent'}
-        />
-        <button
-          className={`${styles.button} ${styles.primary}`}
-          type="submit"
-          disabled={state === 'submitting' || state === 'sent' || email.trim().length === 0}
-        >
-          {state === 'submitting' ? 'Sending…' : state === 'sent' ? 'Link sent' : 'Email me a sign-in link'}
-        </button>
-      </form>
-
-      {message ? (
-        <p role="status" className={state === 'error' ? styles.error : styles.success}>
-          {message}
-        </p>
-      ) : null}
-
-      <div className={styles.footer}>
-        <a className={styles.link} href={withQuery('/auth/qr-login', { tenant })}>
-          Sign in with your phone (QR)
-        </a>
-        <span className={styles.hint}>
-          Opening this app inside LINE? It signs you in automatically.
-        </span>
-      </div>
-    </div>
+    </main>
   );
 }
+
+export default LoginPanel;
