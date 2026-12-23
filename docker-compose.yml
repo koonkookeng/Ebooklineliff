@@ -32,7 +32,7 @@ services:
       - ./apps/backend/src/infra/postgres/init-extensions.sql:/docker-entrypoint-initdb.d/01-init.sql
       - ./apps/backend/src/infra/postgres/postgresql.conf:/etc/postgresql/postgresql.conf
     ports:
-      - "5432:5432"
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
     networks:
       omni-network:
         ipv4_address: 172.28.0.2
@@ -164,10 +164,13 @@ services:
       REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
     networks:
       - omni-network
-    # Wait for all six health gates, then retry the one-shot cluster create:
-    # a transient node hiccup must not leave the cluster unformed forever.
+    # Idempotent one-shot: the cluster data lives in volumes, so a restart
+    # must not retry `cluster create` against an already-formed cluster
+    # ("Node is not empty"). Only create when cluster_state is not ok yet.
     command: >
-      sh -c "for attempt in 1 2 3 4 5 6 7 8 9 10; do
+      sh -c "if redis-cli -h 172.28.0.11 -p 6379 cluster info 2>/dev/null | grep -q 'cluster_state:ok'; then
+      echo 'Redis cluster already formed - nothing to do.'; exit 0; fi;
+      for attempt in 1 2 3 4 5 6 7 8 9 10; do
       echo yes | redis-cli --cluster create 172.28.0.11:6379 172.28.0.12:6379 172.28.0.13:6379 172.28.0.14:6379 172.28.0.15:6379 172.28.0.16:6379 --cluster-replicas 1 && exit 0;
       echo \"cluster create attempt $$attempt failed, retrying\";
       sleep 3; done; exit 1"
@@ -204,12 +207,20 @@ services:
     container_name: omni-backend
     restart: unless-stopped
     ports:
-      - "3001:3000"
+      - "${BACKEND_HOST_PORT:-3001}:3000"
+    # Local secrets (gitignored). Explicit `environment` below wins on clashes,
+    # so container-network URLs (postgres/backend) always override .env.
+    env_file:
+      - .env
     environment:
       NODE_ENV: production
       PORT: "3000"
       DATABASE_URL: postgresql://${POSTGRES_USER:-omni_admin}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-omni_db}
       REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@172.28.0.11:6379
+      # This compose topology IS a cluster: force cluster mode so MOVED
+      # redirects are followed (a standalone client against one node fails
+      # any key whose slot lives on another node).
+      REDIS_MODE: cluster
       # RedisClusterService reads these directly (password + seed nodes).
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
       REDIS_CLUSTER_NODES: 172.28.0.11:6379,172.28.0.12:6379,172.28.0.13:6379,172.28.0.14:6379,172.28.0.15:6379,172.28.0.16:6379
@@ -274,7 +285,7 @@ services:
     container_name: omni-frontend
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${FRONTEND_HOST_PORT:-3000}:3000"
     environment:
       NODE_ENV: production
       NEXT_PUBLIC_API_URL: http://localhost:3001
