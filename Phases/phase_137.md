@@ -90,3 +90,14 @@ workflow structure, pipeline-only commands, YAML hygiene (no tabs, 6 well-formed
 
 * PR ที่ไม่ผ่าน test จะถูกบล็อกด้วย gate เดียวกับ local
 * ไม่มี secret ใน workflow
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** operational tooling (ops scripts, docs §11.13/§11.14), README, memory record, ADR-137 — present as real implementation.
+* **FIXES:** none required. Reviewed: ops script behaviour, documentation accuracy, and that the Phase 136 verify-all contract stays intact.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase137-contracts.ts` 6 checks (ops, docs, regression) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
