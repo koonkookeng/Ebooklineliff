@@ -100,3 +100,14 @@ sections, severity alignment + cross-links, PII/secrets scan, handoff completene
 * ทีมสามารถเติมชื่อจริงลงตารางได้ทันที
 * SEV และ escalation ตรงกับ runbook
 * ไม่มีข้อมูลอ่อนไหวถูก commit
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** on-call/separation-of-duties policy, incident drill, postmortem review loop, docs, memory record, ADR-152 — present as real implementation.
+* **FIXES:** none required. Reviewed: no solo on-call, drill before first shift, and the postmortem review loop. Real on-call names/rotation remain a production-credential item (template only).
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase152-contracts.ts` 6 checks (hygiene, memory) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.

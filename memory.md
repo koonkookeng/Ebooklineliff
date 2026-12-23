@@ -893,3 +893,5 @@
 - Phase 150 REVIEW (pass 4, verification-only): legacy archive lane real (archive README + pnpm verify:phase000 passes from archive, README pointers). test-phase150 5 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 151 review.
 
 - Phase 151 REVIEW (pass 4, verification-only): readiness checks real (no fallback, canonical SLIP_VERIFY_PROVIDER_TIMEOUT_OR_ERROR, LINE sandbox + R2 CORS deferred to real credentials). test-phase151 11 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 152 review.
+
+- Phase 152 REVIEW (pass 4, verification-only): on-call/SOD policy real (no solo on-call, drill before first shift, postmortem loop; real names/rotation are a production item). test-phase152 6 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 153 review (docs added by the concurrent session).
