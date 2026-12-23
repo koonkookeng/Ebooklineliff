@@ -93,6 +93,25 @@ function applyCsp(
   return res;
 }
 
+/**
+ * Next.js only nonces its own script tags when the per-request CSP is visible
+ * on the REQUEST headers (it parses `'nonce-...'` out of Content-Security-Policy).
+ * Setting CSP on the response alone leaves every Next chunk blocked by
+ * `strict-dynamic`, so the page renders the SSR fallback and never hydrates.
+ */
+function pageRequestHeaders(
+  req: NextRequest,
+  nonce: string,
+  isDev: boolean,
+  allowInsecure: boolean,
+  liffFramed: boolean,
+): Headers {
+  const headers = new Headers(req.headers);
+  headers.set('x-csp-nonce', nonce);
+  headers.set('Content-Security-Policy', buildEdgeCspHeader({ nonce, isDev, allowInsecure, liffFramed }));
+  return headers;
+}
+
 export async function middleware(req: NextRequest) {
   const host = req.headers.get('host') ?? '';
   const param = req.nextUrl.searchParams.get('tenant');
@@ -128,7 +147,9 @@ export async function middleware(req: NextRequest) {
   // Non-LINE mobile browsers get a native LINE handoff (line://app/<liffId>);
   // LINE in-app + desktop fall through to the LIFF resolver route with tenant.
   if (pathname.startsWith('/r/') || pathname === '/resolve' || pathname.startsWith('/resolve/')) {
-    const res = NextResponse.next();
+    const res = NextResponse.next({
+      request: { headers: pageRequestHeaders(req, nonce, isDev, allowInsecure, liffFramed) },
+    });
     applyTenantBranding(res, tenantHint);
     if (pathname.startsWith('/r/')) {
       const shortCode = pathname.split('/')[2] ?? '';
@@ -151,7 +172,9 @@ export async function middleware(req: NextRequest) {
       rewriteUrl.pathname = '/resolve';
       if (shortCode) rewriteUrl.searchParams.set('code', shortCode);
       rewriteUrl.searchParams.set('tenant', tenantHint);
-      const rewritten = NextResponse.rewrite(rewriteUrl);
+      const rewritten = NextResponse.rewrite(rewriteUrl, {
+        request: { headers: pageRequestHeaders(req, nonce, isDev, allowInsecure, liffFramed) },
+      });
       applyTenantBranding(rewritten, tenantHint);
       return applyCsp(rewritten, nonce, isDev, allowInsecure, liffFramed);
     }
@@ -232,7 +255,9 @@ export async function middleware(req: NextRequest) {
     pathname.startsWith('/pdp/') ||
     pathname.startsWith('/catalog')
   ) {
-    const res = NextResponse.next();
+    const res = NextResponse.next({
+      request: { headers: pageRequestHeaders(req, nonce, isDev, allowInsecure, liffFramed) },
+    });
     applyTenantBranding(res, tenantHint);
     return applyCsp(res, nonce, isDev, allowInsecure, liffFramed);
   }
@@ -282,6 +307,8 @@ export async function middleware(req: NextRequest) {
   headers.set('x-tenant-id', claims.tenantId ?? tenantHint);
   headers.set('x-tenant-identifier', tenantHint);
   headers.set('x-csp-nonce', nonce);
+  // See pageRequestHeaders(): Next needs the nonce on the request CSP too.
+  headers.set('Content-Security-Policy', buildEdgeCspHeader({ nonce, isDev, allowInsecure, liffFramed }));
 
   const res = NextResponse.next({ request: { headers } });
   applyTenantBranding(res, claims.tenantId ?? tenantHint);

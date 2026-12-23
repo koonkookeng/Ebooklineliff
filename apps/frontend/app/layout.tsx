@@ -12,6 +12,12 @@ export const metadata: Metadata = {
   description: 'Next-Gen Multi-Tenant Platform powered by LINE LIFF',
 };
 
+// The edge CSP is nonce-based (`strict-dynamic`): Next can only stamp the
+// per-request nonce onto its scripts when the page is rendered per request.
+// A statically prerendered page ships nonce-less scripts that `strict-dynamic`
+// blocks, so the app would render the SSR fallback and never hydrate.
+export const dynamic = 'force-dynamic';
+
 export default function RootLayout({
   children,
 }: Readonly<{
