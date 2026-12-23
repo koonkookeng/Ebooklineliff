@@ -419,7 +419,11 @@ async function main(): Promise<void> {
   for (const e of ['SecurityAuditLoggerService', 'GraphQLSecurityGuard', 'RateLimiterGuard', 'DrmEntitlementGuard']) {
     assert.ok(sec.includes(e), `device module provides ${e}`);
   }
-  const maint = readFileSync('apps/frontend/app/(liff)/maintenance/page.tsx', 'utf8');
+  // The maintenance page became a thin entry; the DR/offline UI lives in its
+  // island. Keep the same behavioral assertions on the implementation.
+  const maintPage = readFileSync('apps/frontend/app/(liff)/maintenance/page.tsx', 'utf8');
+  assert.ok(maintPage.includes('MaintenanceStatus'), 'maintenance page mounts the status island');
+  const maint = readFileSync('apps/frontend/components/maintenance/MaintenanceStatus.tsx', 'utf8');
   assert.ok(maint.includes('DR_FAILOVER_MODE') && maint.includes('indexedDB'), 'offline-first failover UI');
   for (const st of ['LIFF_INIT', 'IDLE', 'SECURITY_ALERT', 'DR_FAILOVER_MODE', 'ERROR']) {
     assert.ok(maint.includes(st), `Gate 3 state ${st}`);

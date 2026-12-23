@@ -1,175 +1,47 @@
-// SSOT Phase 007 §6.1 — LIFF scan-login route (deep-link ?qrToken= &e= → scan → confirm drawer)
+// SSOT Phase 166 + screenshot/5_scanlogin/5_scanlogin.md + allpage.md หน้า 5/92
 // Canonical: apps/frontend/app/(liff)/scan-login/page.tsx
-// (legacy src/frontend/app/(liff)/scan-login/**)
-'use client';
+// Thin server shell: reads the deep link (?qrToken= &e= &tenant=) and the
+// request headers, then mounts the client flow. Camera/state logic lives in
+// ScanLoginFlow so this file stays free of hooks and browser APIs.
+import { headers } from 'next/headers';
+import { ScanLoginFlow } from '../../../components/auth/ScanLoginFlow';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { LiffAuthProvider, useLiffAuth } from '../../../providers/LiffAuthProvider';
-import { QrCodeScanner, type QrScanStatus } from '../../../components/auth/qr-code-scanner';
-
-function fingerprint(): string {
-  try {
-    const existing = localStorage.getItem('liff_device_fp');
-    if (existing) return existing;
-    const fp = `liff-${crypto.randomUUID()}`;
-    localStorage.setItem('liff_device_fp', fp);
-    return fp;
-  } catch {
-    return `liff-${crypto.randomUUID()}`;
-  }
+interface ScanLoginPageProps {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
 
-function ScanLoginInner({ qrToken, envelope }: { qrToken: string; envelope: string | null }) {
-  const { isAuthenticated, isLoading, getAccessToken, login } = useLiffAuth();
-  const [status, setStatus] = useState<QrScanStatus>('IDLE');
-  const [error, setError] = useState<string | null>(null);
-  const [requirePin, setRequirePin] = useState(false);
-  const scanned = useRef(false);
-
-  useEffect(() => {
-    if (isLoading || !isAuthenticated || scanned.current) return;
-    scanned.current = true;
-    const token = getAccessToken();
-    if (!token) {
-      setError('Missing LIFF session');
-      return;
-    }
-    setStatus('CONFIRMING');
-    fetch(`/auth/qr/${qrToken}/scan`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ accessToken: token }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error('QR scan rejected');
-        setStatus('IDLE');
-      })
-      .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : 'Scan failed');
-        setStatus('ERROR');
-      });
-  }, [isLoading, isAuthenticated, qrToken, getAccessToken]);
-
-  const confirm = useCallback(
-    async (pin?: string) => {
-      const token = getAccessToken();
-      if (!token) {
-        setError('Missing LIFF session');
-        return;
-      }
-      setStatus('CONFIRMING');
-      setError(null);
-      try {
-        const res = await fetch(`/auth/qr/${qrToken}/confirm`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            userAccessToken: token,
-            deviceFingerprint: fingerprint(),
-            envelope,
-            pin,
-          }),
-        });
-        const body = (await res.json()) as { requirePin?: boolean; pin?: string; success?: boolean; message?: string };
-        if (!res.ok) throw new Error(body.message ?? 'Confirm failed');
-        if (body.requirePin) {
-          setRequirePin(true);
-          setStatus('IDLE');
-          return;
-        }
-        setStatus('SUCCESS');
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Confirm failed');
-        setStatus('ERROR');
-      }
-    },
-    [qrToken, envelope, getAccessToken],
-  );
-
-  const reject = useCallback(async () => {
-    const token = getAccessToken();
-    if (!token) return;
-    await fetch(`/auth/qr/${qrToken}/reject`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ accessToken: token }),
-    }).catch(() => undefined);
-    setStatus('IDLE');
-    setError('ปฏิเสธคำขอแล้ว');
-  }, [qrToken, getAccessToken]);
-
-  if (isLoading) {
-    return (
-      <main className="min-h-screen flex items-center justify-center">
-        <p className="text-sm text-gray-500">กำลังยืนยันตัวตนปลอดภัยผ่าน LINE...</p>
-      </main>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <main className="min-h-screen flex items-center justify-center p-4">
-        <div className="text-center">
-          <p className="text-sm text-gray-600 mb-4">กรุณาเข้าสู่ระบบด้วย LINE ก่อนสแกน</p>
-          <button
-            onClick={login}
-            className="px-4 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg"
-          >
-            เข้าสู่ระบบด้วย LINE
-          </button>
-        </div>
-      </main>
-    );
-  }
-
-  return (
-    <main className="min-h-screen flex items-center justify-center p-4">
-      <QrCodeScanner
-        qrToken={qrToken}
-        requirePin={requirePin}
-        serverPinHint={null}
-        status={status}
-        error={error}
-        onConfirm={(pin) => void confirm(pin)}
-        onReject={() => void reject()}
-      />
-    </main>
-  );
+function first(value: string | string[] | undefined): string | null {
+  if (Array.isArray(value)) return value[0] ?? null;
+  return value ?? null;
 }
 
-export default function ScanLoginPage() {
-  const [params, setParams] = useState<{ qrToken: string; envelope: string | null; tenant: string } | null>(null);
+export default async function ScanLoginPage({ searchParams }: ScanLoginPageProps) {
+  const params = (await searchParams) ?? {};
+  const headerStore = await headers();
 
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    const qrToken = q.get('qrToken') ?? '';
-    if (!qrToken) {
-      setParams(null);
-      return;
-    }
-    setParams({ qrToken, envelope: q.get('e'), tenant: q.get('tenant') ?? 'default' });
-  }, []);
+  const qrToken = first(params.qrToken) ?? '';
+  const envelope = first(params.e);
+  const tenant = first(params.tenant) ?? headerStore.get('x-tenant') ?? 'default';
+  const liffId =
+    headerStore.get('x-liff-id') ??
+    process.env.NEXT_PUBLIC_DEFAULT_LIFF_ID ??
+    process.env.NEXT_PUBLIC_LIFF_ID ??
+    process.env.NEXT_PUBLIC_LINE_LIFF_ID ??
+    '';
 
-  if (!params) {
-    return (
-      <main className="min-h-screen flex items-center justify-center p-4">
-        <p className="text-sm text-red-600">ลิงก์สแกนไม่ถูกต้อง (missing qrToken)</p>
-      </main>
-    );
-  }
-
-  const liffId = process.env.NEXT_PUBLIC_LINE_LIFF_ID ?? '';
-  if (!liffId) {
-    return (
-      <main className="min-h-screen flex items-center justify-center p-4">
-        <p className="text-sm text-red-600">LIFF is not configured</p>
-      </main>
-    );
-  }
+  // Forwarded IP is only ever rendered masked by the client (maskIp).
+  const forwardedFor = headerStore.get('x-forwarded-for');
+  const clientIp = forwardedFor ? forwardedFor.split(',')[0]?.trim() ?? null : headerStore.get('x-real-ip');
+  const primaryColor = headerStore.get('x-primary-color') ?? '#10b981';
 
   return (
-    <LiffAuthProvider liffId={liffId} tenantId={params.tenant}>
-      <ScanLoginInner qrToken={params.qrToken} envelope={params.envelope} />
-    </LiffAuthProvider>
+    <ScanLoginFlow
+      qrToken={qrToken}
+      envelope={envelope}
+      tenant={tenant}
+      liffId={liffId}
+      clientIp={clientIp}
+      primaryColor={primaryColor}
+    />
   );
 }

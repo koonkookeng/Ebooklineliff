@@ -191,6 +191,10 @@ export async function middleware(req: NextRequest) {
   // Public routes bypass (branding only) — Phase 010: storefront home, PDP and
   // catalog discovery stay public (BDD: user opens LIFF storefront unauthenticated).
   if (
+    // During an incident users may be unable to sign in at all: the
+    // maintenance page and its readiness feed must stay reachable.
+    pathname === '/maintenance' ||
+    pathname.startsWith('/maintenance/') ||
     isPublicAsset ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api/public') ||
