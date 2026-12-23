@@ -897,3 +897,7 @@
 - Phase 152 REVIEW (pass 4, verification-only): on-call/SOD policy real (no solo on-call, drill before first shift, postmortem loop; real names/rotation are a production item). test-phase152 6 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 153 review (docs added by the concurrent session).
 
 - Phase 153 REVIEW (pass 4, bounded): slip approval + receiving banks real (HR-06/EMVCo/scorer/pre-flight/grace, encrypted account + blind index + last4 + immutable change audit, replay claim before txn, magic-byte check, re-verify worker; admin JWT+Tenant+Rbac SUPER/FINANCE, user route JWT). test-phase153 11 groups pass. No verified defect. ADR-153 exists. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: phase_adminfrontend review.
+
+- Phase adminfrontend REVIEW (pass 4): inventory verified 19/19 documented admin/merchant/creator/HR/super-admin routes exist; 5-state/virtualized/zero-egress enforced by passing per-phase suites. No rewrite.
+
+- Phase webappandlineminiappfrontend REVIEW (pass 4): dual-shell inventory verified (LIFF + Web routes present; non-route tokens are URLs/concepts); capability rule, __Host- cookies, CSP and RAM budget covered by passing test-phase141. No rewrite.

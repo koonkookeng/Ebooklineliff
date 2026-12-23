@@ -136,3 +136,13 @@ METHODOLOGY = "Schema-Driven Intent Development (SDID) & Vibe Coding Execution P
 ---
 
 💡 *หมายเหตุ:* ระบบได้ประมวลผลจัดทำรายงานฉบับเต็มลงใน Studio Panel เรียบร้อยแล้ว คุณสามารถเปิดดูหรือส่งออกเอกสารรายงานดังกล่าวเพื่อใช้ประกอบการพัฒนาได้ทันทีครับ
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (inventory verification; no rewrite needed)
+* **IN_SCOPE_FILES:** admin/merchant/creator/corporate-HR/super-admin frontend screens under `apps/frontend/app/**`, shared UI components, Zod/Prisma-driven intent contracts, BFF proxies.
+* **CHECKS:** every route named in this directive exists as a real page: `/admin/{analytics,kyc-queue,reconciliation,users}`, `/builder`, `/creator/co-pilot`, `/dashboard/{audit-logs,storage-management}`, `/financial-clearinghouse`, `/fulfillment`, `/hr-dashboard`, `/inspector`, `/inventory`, `/merchant`, `/moderation`, `/notifications`, `/seller/{finance,payout}`, `/super-admin/tenants` (19/19 OK).
+* **NOTES:** the 5-state machine, virtualized tables and zero-egress presigned media are enforced by the per-phase contract suites (`test-phase108/109/111/113/114/115/116/118/123/127/141`), which all pass in `verify:all`. No new defect required a fix.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.

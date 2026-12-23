@@ -459,3 +459,13 @@ apps/frontend/platform/
 ## **💎 บทสรุปการรับรองคุณภาพ**
 
 Phase 141 ไม่ได้สร้าง frontend ที่สอง แต่ยกระดับ frontend ที่มีอยู่ให้เป็น **dual-shell platform**: core เดียว (SSOT + SDID + DDD) กับ presentation สองแบบที่เลือกตาม capability ของ LINE MINI App/LIFF หรือ Web App เพื่อให้ได้ทั้งความเบาของ LINE และความสามารถเต็มของ Web โดยไม่ต้องดูแลโค้ดธุรกิจสองชุด
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (inventory verification; no rewrite needed)
+* **IN_SCOPE_FILES:** dual-shell frontend (LINE MINI App / LIFF shell + Web app shell), platform capability adapter/provider, LIFF and Web routes, shared contracts (`frontend-platform`, `storefront`, `tenant-contract`), BFF proxies, CSP/cookie policy.
+* **CHECKS:** the route inventory exists: `/cart`, `/catalog`, `/library`, `/network`, `/orders`, `/player`, `/quiz`, `/reader`, `/studio`, `/storefront`, `/login`, `/verify/cert`, `/verify/certificate`, `/merchant/**`, `/admin/**`, `/super-admin/**`. Non-route tokens in the doc (`miniapp.line.me`, `access.line.me`, custom-domain/`environment`/`tab` concepts) are not pages and were not expected as directories.
+* **NOTES:** the capability rule (user-agent logic only in the adapter), `__Host-` HttpOnly cookies, shell-specific CSP and the LIFF RAM budget are verified by `test-phase141-contracts` and the platform contract suite, both passing. No new defect required a fix.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
