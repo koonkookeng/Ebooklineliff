@@ -180,7 +180,26 @@ export class WebAuthService {
    * Resolves a tenant slug/UUID to the canonical UUID required by JWT claims.
    * `default` is auto-provisioned for local development (same behaviour as QR init).
    */
-  async resolveTenantId(identifier: string): Promise<string> {    const value = identifier.trim();
+  async resolveTenantId(identifier: string): Promise<string> {
+    const value = identifier.trim();
+    // Custom-domain routing token from the edge middleware (`custom:<host>`):
+    // resolve it the same way the tenant engine does (Tenant.domain or a
+    // VERIFIED TenantDomain), never by slug. Unverified domains are rejected.
+    if (value.startsWith('custom:')) {
+      const host = value.slice('custom:'.length).toLowerCase();
+      const custom = await this.prisma.tenant
+        .findFirst({
+          where: {
+            OR: [
+              { domain: host },
+              { customDomains: { some: { domainName: host, isVerified: true } } },
+            ],
+          },
+        })
+        .catch(() => null);
+      if (custom && custom.isActive) return custom.id;
+      throw new BadRequestException('Unknown or inactive tenant');
+    }
     const tenant = UUID_RE.test(value)
       ? await this.prisma.tenant.findUnique({ where: { id: value } }).catch(() => null)
       : await this.prisma.tenant.findUnique({ where: { slug: value } }).catch(() => null);

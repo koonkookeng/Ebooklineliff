@@ -569,6 +569,12 @@ async function main(): Promise<void> {
       );
       ok('start rejects unknown tenants');
 
+      // custom:<host> tokens resolve via Tenant.domain / verified TenantDomain,
+      // never by slug (edge middleware emits them for custom domains).
+      const webAuthSrc = readFileSync('apps/backend/src/modules/auth/services/web-auth.service.ts', 'utf8');
+      assert.ok(webAuthSrc.includes("value.startsWith('custom:')"), 'resolveTenantId understands custom:<host>');
+      assert.ok(webAuthSrc.includes('domainName: host, isVerified: true'), 'only verified domains resolve');
+
       const started = await webAuth.start(
         { provider: 'LINE_WEB', tenant: 'default', redirectUri: REDIRECT, next: '//evil.example' },
         CTX,

@@ -72,6 +72,16 @@ const UUID2 = '223e4567-e89b-12d3-a456-426614174000';
   assert.equal(resolveTenantIdentifier({ hostname: 'brand-a.com' }), 'custom:brand-a.com');
   assert.equal(resolveTenantIdentifier({ hostname: 'omnichannel.com' }), 'default');
   assert.equal(resolveTenantIdentifier({ hostname: 'localhost' }), 'default');
+  // Dev tunnels (ngrok/cloudflared/localtunnel) are not customer custom domains:
+  // treating them as `custom:<host>` made the auth start reject the tenant.
+  assert.equal(resolveTenantIdentifier({ hostname: 'fade-spider-rippling.ngrok-free.dev' }), 'default');
+  assert.equal(resolveTenantIdentifier({ hostname: 'abc.ngrok-free.app' }), 'default');
+  assert.equal(resolveTenantIdentifier({ hostname: 'x.trycloudflare.com' }), 'default');
+  assert.equal(
+    resolveTenantIdentifier({ hostname: 'fade-spider-rippling.ngrok-free.dev', queryTenant: 'academy-a' }),
+    'academy-a',
+    'explicit ?tenant= still wins on a dev tunnel',
+  );
   assert.equal(isCustomDomainIdentifier('custom:brand-a.com'), true);
   assert.equal(isCustomDomainIdentifier('academy-a'), false);
   assert.equal(customDomainOf('custom:brand-a.com'), 'brand-a.com');

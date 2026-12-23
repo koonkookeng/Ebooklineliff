@@ -25,6 +25,20 @@ function normalizeSlug(raw: string): string {
   return raw.trim().toLowerCase();
 }
 
+/** Dev tunnel hosts (ngrok/cloudflared/localtunnel) are not custom domains. */
+export const DEV_TUNNEL_SUFFIXES = [
+  '.ngrok-free.dev',
+  '.ngrok-free.app',
+  '.ngrok.io',
+  '.trycloudflare.com',
+  '.loca.lt',
+] as const;
+
+export function isDevTunnelHost(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase().split(':')[0];
+  return DEV_TUNNEL_SUFFIXES.some((suffix) => host.endsWith(suffix));
+}
+
 /**
  * Pure tenant-identifier resolution (<1ms, edge-safe).
  * Mirrors SSOT `resolveTenantIdentifier` byte-for-byte semantics.
@@ -38,7 +52,13 @@ export function resolveTenantIdentifier(input: {
   const host = input.hostname.trim().toLowerCase().split(':')[0];
   const query = (input.queryTenant ?? '').trim();
   if (query) return normalizeSlug(query);
-  if (!host || host === base || host === 'localhost' || host.startsWith('localhost:')) {
+  if (
+    !host ||
+    host === base ||
+    host === 'localhost' ||
+    host.startsWith('localhost:') ||
+    isDevTunnelHost(host)
+  ) {
     return DEFAULT_TENANT_SLUG;
   }
   if (host.endsWith(`.${base}`)) {

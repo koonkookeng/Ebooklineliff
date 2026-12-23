@@ -91,6 +91,25 @@ function normalizeSlug(raw: string): string {
 }
 
 /**
+ * Development tunnel hosts (ngrok, cloudflared quick tunnels, localtunnel)
+ * are not customer custom domains. Treat them like localhost so a dev preview
+ * URL keeps working: otherwise the host becomes `custom:<host>` and the auth
+ * engine rejects it as an unknown tenant.
+ */
+export const DEV_TUNNEL_SUFFIXES = [
+  '.ngrok-free.dev',
+  '.ngrok-free.app',
+  '.ngrok.io',
+  '.trycloudflare.com',
+  '.loca.lt',
+] as const;
+
+export function isDevTunnelHost(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase().split(':')[0];
+  return DEV_TUNNEL_SUFFIXES.some((suffix) => host.endsWith(suffix));
+}
+
+/**
  * Pure tenant-identifier resolution (edge-safe, no I/O, <1ms).
  * Precedence: LIFF `?tenant=` query > `<slug>.<baseDomain>` subdomain >
  * custom domain (`custom:<host>`) > `default`.
@@ -104,7 +123,13 @@ export function resolveTenantIdentifier(input: {
   const host = input.hostname.trim().toLowerCase().split(':')[0];
   const query = (input.queryTenant ?? '').trim();
   if (query) return normalizeSlug(query);
-  if (!host || host === base || host === 'localhost' || host.startsWith('localhost:')) {
+  if (
+    !host ||
+    host === base ||
+    host === 'localhost' ||
+    host.startsWith('localhost:') ||
+    isDevTunnelHost(host)
+  ) {
     return DEFAULT_TENANT_SLUG;
   }
   if (host.endsWith(`.${base}`)) {
