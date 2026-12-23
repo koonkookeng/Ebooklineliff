@@ -110,3 +110,14 @@ Feature: EasySlip adapter over real HTTP
 * Provider หลักและ fallback ถูกพิสูจน์ด้วย HTTP จริงในเครื่อง
 * กรณี error/timeout/legacy payload ครอบคลุม
 * งานที่ยังต้องใช้ sandbox จริงถูกบันทึกอย่างซื่อสัตย์
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** production readiness / external-integration checks, canonical slip-provider error code, deferred-credential documentation, memory record, ADR-151 — present as real implementation.
+* **FIXES:** none required. Reviewed: no fallback path, canonical `SLIP_VERIFY_PROVIDER_TIMEOUT_OR_ERROR`, and the documented deferrals (LINE sandbox, R2 bucket CORS) that need real credentials.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase151-contracts.ts` 11 checks (error contract, deferrals) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
