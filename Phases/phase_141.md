@@ -106,3 +106,14 @@ Regression: `scripts/test-phase010-contracts.ts` และ `scripts/verify-phase
 * LINE users ได้ flow auth/keep-alive เดิม
 * Route ทุก path มี owner เดียว
 * Capability contract ถูกใช้แทนการเช็ค platform กระจัดกระจาย
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** frontend dual shell (platform capability provider/adapter, LIFF and Web shells), `apps/frontend/platform/**`, barrel, ADR-141, phase document — present as real implementation.
+* **FIXES:** none required. Reviewed: the capability rule (user-agent access confined to the adapter), provider wiring, and shell selection.
+* **DOCS:** `docs/adr/ADR-141-frontend-dual-shell.md` already existed; this status block records the pass-4 verification.
+* **CONTRACTS:** `scripts/test-phase141-contracts.ts` 6 groups (capability rule, docs) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.

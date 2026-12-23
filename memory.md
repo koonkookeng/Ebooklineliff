@@ -871,3 +871,5 @@
 - Phase 139 REVIEW (pass 4, verification-only): K8s manifests real (secretRef only, non-root/read-only/no-escalation/drop-ALL, probes/HPA, README §11.14). test-phase139 6 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 140 review.
 
 - Phase 140 REVIEW (pass 4, verification-only): ops runbook real (6 documented error codes exist in backend, deploy/rollback/incident/on-call, README §11.14 link). test-phase140 6 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 141 review.
+
+- Phase 141 REVIEW (pass 4, verification-only): frontend dual shell real (capability provider/adapter, UA confined to adapter, LIFF + Web shells, barrel/ADR). test-phase141 6 groups pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 142 review.
