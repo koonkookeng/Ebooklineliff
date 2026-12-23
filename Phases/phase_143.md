@@ -84,3 +84,14 @@ document freshness (generate ใหม่ต้องเท่าไฟล์ท
 * มีเอกสารกลางที่ตอบได้ว่า endpoint ไหนใครเรียกได้
 * เอกสารไม่สามารถ stale เงียบ ๆ ได้ (มี check)
 * สถานะ "รอยืนยัน" ชัดเจน ไม่กล่าวอ้างเกินจริง
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only; the matrix was already regenerated in this pass)
+* **IN_SCOPE_FILES:** admin role matrix generator (`scripts/ops/admin-role-matrix.ts`), generated `docs/admin-role-matrix.md`, `scripts/test-phase143-contracts.ts`, README, memory record, ADR-143 — present as real implementation.
+* **FIXES:** none required now. The matrix was regenerated during the Phase 003 review (C-014: KYC console roles aligned to `SUPER_ADMIN/FINANCE_ADMIN/SUPPORT_STAFF`), and the concurrent Phase 153 work regenerated it again for its two new finance controllers (15 rows at that point). This phase verifies freshness, coverage, allow-list, sign-off and generator discipline.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase143-contracts.ts` 6 checks (freshness, coverage, roles, status, generator, docs) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.

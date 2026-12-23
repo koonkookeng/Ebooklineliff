@@ -875,3 +875,5 @@
 - Phase 141 REVIEW (pass 4, verification-only): frontend dual shell real (capability provider/adapter, UA confined to adapter, LIFF + Web shells, barrel/ADR). test-phase141 6 groups pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 142 review.
 
 - Phase 142 REVIEW (pass 4, verification-only): DB baseline real (PostgreSQL 16 + pgvector target matches Prisma datasource). test-phase142 5 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 143 review.
+
+- Phase 143 REVIEW (pass 4, verification-only): admin role matrix generator + doc real (freshness, coverage, allow-list, confirmed sign-off, --check drift mode, direct-run guard). Matrix regenerated earlier in this pass (C-014) and by concurrent Phase 153 work. test-phase143 6 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 144 review.
