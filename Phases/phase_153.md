@@ -537,3 +537,14 @@ export function evaluateHr06Amount(
   * \[x\] Dual-Layer Auto-Failover & HR-06 Tolerance (\>= 95% \+ Overpaid)  
   * \[x\] No Slip Expiry Policy Verified  
   * \[x\] Atomic Entitlement Transaction & Outbox Event
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (bounded review; contract suite 11 groups pass)
+* **IN_SCOPE_FILES:** `packages/shared/src/schemas/slip-approval.schema.ts` (HR-06 evaluator, EMVCo TLV/CRC, pre-flight, scorer, masked-name/account match, grace/risk-cap decision), receiving-bank/approval/slip-audit backend modules, Prisma `ReceivingBankAccount`/`SlipVerificationLog`/`SlipAuditQueue`/`BankAccountChangeAudit` + partial indexes, admin finance pages + LIFF receiving-bank panel (5 UI states), ADR-153.
+* **FINDINGS:** the admin surfaces carry `JwtAuthGuard + TenantGuard + AdminRbacGuard` with `SUPER_ADMIN/FINANCE_ADMIN` role metadata and the user slip route is JWT-guarded; account numbers are AES-256-GCM encrypted with a blind index and last4, changes are immutably audited, the replay claim is taken before the transaction, and the re-verify worker consumes the persisted evidence image. No verified defect required a fix in this pass.
+* **DOCS:** `docs/adr/ADR-153-slip-approval-receiving-banks.md` exists; this status block records the pass-4 review.
+* **CONTRACTS:** `scripts/test-phase153-contracts.ts` 11 groups (approval flow, wiring) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
