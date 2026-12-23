@@ -93,3 +93,14 @@ guarded surface count, guard order, roles within allow-list, impersonation ban +
 
 * ไม่มี admin REST route ที่เข้าถึงได้ด้วย JWT เปล่า ๆ
 * Role ที่อนุญาตตรวจสอบได้จากที่เดียว
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only; the KYC role mismatch was fixed earlier in this pass under Phase 003)
+* **IN_SCOPE_FILES:** `scripts/test-phase138-contracts.ts` (admin surface authorization audit), admin RBAC guard + console allow-list, README §11.7, memory record, ADR-138 — present as real implementation.
+* **FIXES:** none required now. The audit originally caught the KYC controllers declaring `CONTENT_MODERATOR` outside `ADMIN_CONSOLE_ROLES`; that was reconciled in C-014 (route/handler/service aligned on `SUPER_ADMIN/FINANCE_ADMIN/SUPPORT_STAFF` and the matrix regenerated).
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase138-contracts.ts` 6 checks (guarded controllers, guard order, allow-list roles, guard behaviour, tenant console regression, docs) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.

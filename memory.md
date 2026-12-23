@@ -865,3 +865,5 @@
 - Phase 136 REVIEW (pass 4, verification-only): verification runner real (execRunner subprocess pass/fail + output tail, verify:all wiring, README/memory, node builtins only). test-phase136 6 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 137 review.
 
 - Phase 137 REVIEW (pass 4, verification-only): ops tooling real (README §11.13/§11.14, memory, 136 verify-all regression intact). test-phase137 6 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 138 review.
+
+- Phase 138 REVIEW (pass 4, verification-only): admin authorization audit real (13 guarded controllers, JWT before RBAC, allow-list roles, impersonation ban, tenant console regression, docs). The KYC role mismatch it flags was fixed in C-014 (Phase 003 review). test-phase138 6 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 139 review.
