@@ -1,5 +1,5 @@
-// SSOT Phase 140 (WLF) §10.1 — dual-shell frontend contracts.
-// Run: npx tsx scripts/test-phase140-contracts.ts
+// SSOT Phase 141 (WLF) §10.1 — dual-shell frontend contracts.
+// Run: npx tsx scripts/test-phase141-contracts.ts
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -12,6 +12,7 @@ import {
 } from '../packages/shared/src/index';
 import { resolvePlatformCapabilities } from '../apps/frontend/platform/domain/capabilities';
 import { resolveShell } from '../apps/frontend/platform/domain/shell-policy';
+import { isSessionExpired, toSessionView } from '../apps/frontend/platform/domain/session-view';
 
 let passed = 0;
 function ok(label: string): void {
@@ -186,11 +187,93 @@ function main(): void {
     for (const symbol of ['PlatformKindEnum', 'CapabilityFlagsSchema', 'platformKindForEnvironment']) {
       assert.ok(barrel.includes(symbol), `barrel missing ${symbol}`);
     }
-    const phase = 'Phases/phase_webappandlineminiappfrontend.md';
-    assert.ok(existsSync(phase), 'phase document exists');
+    const phaseCandidates = [
+      'Phases/phase_webappandlineminiappfrontend.md',
+      'Phases/phase_155:webappandlineminiappfrontend.md',
+    ];
+    const phase = phaseCandidates.find((candidate) => existsSync(candidate));
+    assert.ok(phase, `phase document exists (${phaseCandidates.join(' | ')})`);
     assert.ok(readFileSync(phase, 'utf8').includes('PHASE-141-WLF'), 'phase id is PHASE-141-WLF');
     assert.ok(existsSync('docs/adr/ADR-141-frontend-dual-shell.md'), 'ADR exists');
     ok('docs: barrel exports + phase document + ADR');
+  }
+
+  // 7. Shell extraction, adapters and platform analytics (§6/§7).
+  {
+    const required = [
+      'apps/frontend/platform/application/use-platform.ts',
+      'apps/frontend/platform/application/use-capability.ts',
+      'apps/frontend/platform/application/use-session-view.ts',
+      'apps/frontend/platform/domain/session-view.ts',
+      'apps/frontend/platform/infrastructure/web-adapter.ts',
+      'apps/frontend/platform/infrastructure/platform-analytics.ts',
+      'apps/frontend/platform/presentation/liff-shell.tsx',
+      'apps/frontend/platform/presentation/web-shell.tsx',
+    ];
+    for (const file of required) assert.ok(existsSync(file), `missing ${file}`);
+
+    const liffLayout = readFileSync('apps/frontend/app/(liff)/layout.tsx', 'utf8');
+    assert.ok(liffLayout.includes('LiffShell'), 'LIFF layout composes LiffShell');
+    assert.ok(liffLayout.includes('WebShell'), 'LIFF layout falls back to WebShell');
+    assert.ok(liffLayout.includes('useShell'), 'segment layout resolves the shell from platform policy');
+    const webLayout = readFileSync('apps/frontend/app/(web)/layout.tsx', 'utf8');
+    assert.ok(webLayout.includes('WebShell'), 'Web layout composes WebShell');
+
+    const liffShell = readFileSync('apps/frontend/platform/presentation/liff-shell.tsx', 'utf8');
+    assert.ok(liffShell.includes("useCapability('needsKeepAlive')"), 'keep-alive is capability-gated');
+    assert.ok(liffShell.includes('dynamic('), 'null-render hosts are lazily imported');
+
+    const webShell = readFileSync('apps/frontend/platform/presentation/web-shell.tsx', 'utf8');
+    assert.ok(!webShell.includes('KeepAliveProvider'), 'web shell has no keep-alive');
+    assert.ok(!/from\s+['"]@line\/liff['"]/.test(webShell), 'web shell never imports the LINE SDK');
+
+    const webAdapter = readFileSync('apps/frontend/platform/infrastructure/web-adapter.ts', 'utf8');
+    assert.ok(!webAdapter.includes('@line/liff'), 'web adapter never touches the LINE SDK');
+    assert.ok(webAdapter.includes('navigator.share'), 'web share uses the Web Share API');
+
+    const analytics = readFileSync('apps/frontend/platform/infrastructure/platform-analytics.ts', 'utf8');
+    for (const event of [
+      'platform_shell_selected',
+      'liff_init_duration',
+      'web_vitals',
+      'liff_memory_sample',
+      'capability_denied',
+    ]) {
+      assert.ok(analytics.includes(event), `analytics missing ${event}`);
+    }
+    assert.ok(analytics.includes('platform: event.platform'), 'platform dimension is part of the payload');
+
+    // Static (non-dynamic, non-type) @line/liff imports stay out of the platform layer.
+    for (const file of walkFiles('apps/frontend/platform')) {
+      const src = readFileSync(file, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/.*$/gm, '');
+      const staticImport = /^\s*import\s+(?!type\b)[^;]*from\s+['"]@line\/liff['"]/m.test(src);
+      assert.ok(!staticImport, `static LINE SDK import in ${file}`);
+    }
+    ok('dual shell: LiffShell/WebShell, capability-gated keep-alive, web adapter, platform analytics');
+  }
+
+  // 8. Session façade: one normalized view for LIFF and Web (Task 10).
+  {
+    assert.equal(toSessionView({ userId: null, platform: 'WEB' }), null, 'no user → no session view');
+
+    const liff = toSessionView({ userId: 'u1', tenantId: 't1', platform: 'LINE_LIFF', expiresAt: Date.now() + 60_000 });
+    assert.ok(liff);
+    assert.equal(liff.role, 'USER', 'role defaults');
+    assert.equal(liff.tenantId, 't1');
+    assert.equal(liff.platform, 'LINE_LIFF');
+    assert.equal(isSessionExpired(liff), false);
+    assert.equal(isSessionExpired({ ...liff, expiresAt: Date.now() - 1 }), true);
+
+    const web = toSessionView({ userId: 'u2', role: 'ADMIN', platform: 'WEB' });
+    assert.ok(web);
+    assert.equal(web.platform, 'WEB');
+    assert.equal(web.role, 'ADMIN');
+    assert.equal(web.tenantId, 'default', 'tenant defaults');
+    assert.equal(web.expiresAt, 0, 'unknown expiry is explicit');
+    assert.equal(isSessionExpired(web), false, 'unknown expiry is not treated as expired');
+    ok('session façade: one SessionView for both shells');
   }
 
   console.log(`\nPhase141 contracts: ${passed} groups passed`);

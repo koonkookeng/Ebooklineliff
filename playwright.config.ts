@@ -8,6 +8,12 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
   reporter: 'html',
+  // Phase 166: screenshot baselines are per project (viewport/engine) and a
+  // small anti-aliasing drift is tolerated.
+  snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{arg}{ext}',
+  expect: {
+    toHaveScreenshot: { maxDiffPixelRatio: 0.02, animations: 'disabled' },
+  },
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3000',
     trace: 'on-first-retry',
@@ -18,16 +24,25 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'chromium',
+      name: 'web-desktop',
       use: { ...devices['Desktop Chrome'] },
     },
     {
-      name: 'Mobile Chrome',
+      name: 'web-mobile',
       use: { ...devices['Pixel 5'] },
     },
     {
       name: 'Mobile Safari',
       use: { ...devices['iPhone 12'] },
+    },
+    {
+      // Phase 165/166: LINE in-app shell. The LINE suffix makes the app's
+      // runtime detection resolve the LIFF shell without a real LINE client.
+      name: 'liff-mock',
+      use: {
+        ...devices['Pixel 5'],
+        userAgent: `${devices['Pixel 5'].userAgent} Line/14.0.0`,
+      },
     },
   ],
   webServer: {

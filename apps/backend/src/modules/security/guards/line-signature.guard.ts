@@ -8,7 +8,7 @@
 // - Zero new deps (node:crypto rides the 034 lane).
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException, Optional } from '@nestjs/common';
 import { LINE_SIGNATURE_BUDGET_MS } from '@repo/shared';
-import { verifyLineSignature } from '../../line-oa/line-oa.service';
+import { verifyLineSignatureFromEnv } from '../../line-oa/line-oa.service';
 
 export interface LineAuditPort {
   logImmutable(row: {
@@ -43,9 +43,8 @@ export class LineSignatureGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<Record<string, unknown>>();
     const headers = (req['headers'] as Record<string, string> | undefined) ?? {};
     const signature = headers['x-line-signature'] ?? '';
-    const channelSecret = process.env.LINE_CHANNEL_SECRET ?? process.env.LINE_OA_CHANNEL_SECRET ?? '';
     const started = Date.now();
-    const valid = verifyLineSignature(extractRawBody(req), signature, channelSecret);
+    const valid = verifyLineSignatureFromEnv(extractRawBody(req), signature);
     const elapsedMs = Date.now() - started;
     if (!valid) {
       const ip =

@@ -24,7 +24,7 @@ cp .env.example .env          # แก้ DATABASE_URL / JWT_SECRET / LINE / R2
 docker compose up -d          # Postgres 16 + Redis 6-node cluster
 set -a; source .env; set +a
 pnpm db:generate && pnpm db:push
-pnpm dev                      # backend :4000, frontend :3000
+pnpm dev                      # backend :4000, frontend :3000 (Next dev ใช้ .next-dev)
 ```
 
 จากนั้น:
@@ -152,12 +152,16 @@ NestJS + Fastify (apps/backend, port 4000, prefix /api/v1)
 
 | Group | ตัวอย่าง URL | ใช้กับ |
 |---|---|---|
-| `(liff)` | `/`, `/auth`, `/scan-login`, `/library`, `/checkout` | LINE Mini App |
-| `(web)` | `/`, `/auth/qr-login`, `/pdp/[slug]`, `/admin/kyc` | เว็บทั่วไป |
-| `(admin)` | `/admin/users`, `/admin/kyc-queue`, `/dashboard/audit-logs`, `/financial-clearinghouse`, `/super-admin/tenants` | Admin console |
-| `(dashboard)` | `/admin/analytics`, `/admin/reconciliation`, `/merchant/*`, `/seller/*`, `/inventory/*` | Dashboard ผู้ขาย/การเงิน |
-| `(public)` | `/verify/cert/[certificateNo]` | ตรวจใบประกาศแบบไม่ต้องล็อกอิน |
+| `(liff)` | `/catalog`, `/cart`, `/library`, `/orders`, `/reader/[productId]`, `/verify/cert/[id]` | LINE Mini App (storefront/reader) |
+| `(web)` | `/checkout`, `/wallet`, `/hr-dashboard`, `/auth/qr-login`, `/admin/kyc` | เว็บทั่วไป |
+| `(admin)` | `/admin/users`, `/admin/kyc-queue`, `/financial-clearinghouse`, `/super-admin/tenants`, `/users/[id]/inspector` | Admin console |
+| `(dashboard)` | `/admin/analytics`, `/admin/reconciliation`, `/merchant/*`, `/seller/*`, `/inventory/*`, `/corporate` | Dashboard ผู้ขาย/การเงิน |
+| `(creator)` | `/payout-center` | Creator payout |
+| `(studio)` | `/builder`, `/courses/[id]/builder` | Course studio |
+| `(public)` | `/verify/certificate/[certificateNo]` | ตรวจใบประกาศแบบไม่ต้องล็อกอิน |
 | `api` | `/api/admin/*`, `/api/v1/*` | BFF proxy ไป backend |
+
+> Route group เป็นเรื่องของ layout ไม่ใช่ URL: หนึ่ง path มี page เจ้าของเดียว และ `(liff)` segment จะเลือก shell ตาม runtime (`resolveShell` ใน `apps/frontend/platform/domain/shell-policy.ts`) — ผู้ใช้เว็บทั่วไปจะได้ Web shell แบบเบา ขณะที่ผู้ใช้ใน LINE ได้ LIFF shell (keep-alive, safe-area, LINE share) และ `@line/liff` จะถูกโหลดเฉพาะใน LINE environment เท่านั้น
 
 ---
 

@@ -77,17 +77,10 @@ export const SafeAreaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return { state, metrics, layoutMode: toLayoutMode(metrics.environment) };
   }, [metrics, detected]);
 
-  // ENV_DETECTING — skeleton with 44px spacers to prevent UI jitter (§2.2)
-  if (value.state === 'ENV_DETECTING') {
-    return (
-      <div className="safe-area-skeleton">
-        <div style={{ height: 44 }} />
-        <div className="safe-area-skeleton-body" />
-        <div style={{ height: 44 }} />
-      </div>
-    );
-  }
-
+  // ENV_DETECTING — render children immediately with the default context
+  // (Phase 157 Task 2): a full skeleton for one frame caused a visible flash
+  // and layout shift. Insets are applied as CSS variables, so content stays
+  // stable while the probe finishes.
   return <SafeAreaContext.Provider value={value}>{children}</SafeAreaContext.Provider>;
 };
 

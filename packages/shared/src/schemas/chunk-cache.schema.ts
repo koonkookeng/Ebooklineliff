@@ -37,6 +37,24 @@ export const CacheMetricsSchema = z.object({
 });
 export type CacheMetrics = z.infer<typeof CacheMetricsSchema>;
 
+// Phase 158 §3.2 additive contracts: offline chunk cache entry + RAM sample.
+export const ChunkCacheEntrySchema = z.object({
+  productId: z.string().min(1),
+  page: z.number().int().positive(),
+  byteSize: z.number().int().nonnegative(),
+  cachedAt: z.number().int().nonnegative(),
+  expiresAt: z.number().int().nonnegative(),
+});
+export type ChunkCacheEntry = z.infer<typeof ChunkCacheEntrySchema>;
+
+export const ReaderMemorySampleSchema = z.object({
+  usedMB: z.number().nonnegative(),
+  budgetMB: z.number().int().positive(),
+  window: z.array(z.number().int().positive()).max(5),
+  route: z.string().startsWith('/'),
+});
+export type ReaderMemorySample = z.infer<typeof ReaderMemorySampleSchema>;
+
 /** Sliding-window TTL (24h) — every read renews via EXPIRE (§4.1). */
 export const CHUNK_CACHE_TTL_SEC = 86400;
 /** BDD Scenario 1 budget: edge HIT must land within 10ms. */

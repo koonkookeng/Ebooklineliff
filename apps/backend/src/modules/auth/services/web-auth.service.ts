@@ -165,7 +165,10 @@ export class WebAuthService {
       throw new BadRequestException('redirectUri must use https');
     }
     const configured = (process.env.WEB_APP_URL ?? '').trim();
-    if (configured) {
+    // Loopback is the local-dev escape hatch: the BFF may be reached on
+    // localhost while WEB_APP_URL still points at the public tunnel.
+    const isLocalDev = loopback && process.env.NODE_ENV !== 'production';
+    if (configured && !isLocalDev) {
       let allowedOrigin: string;
       try {
         allowedOrigin = new URL(configured).origin;

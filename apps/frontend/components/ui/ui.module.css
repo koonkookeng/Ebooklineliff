@@ -1,0 +1,197 @@
+/* SSOT Phase 166 §5.1/§6.2 (Task 3) — UI primitives (token-only, no brand colors) */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast);
+}
+.button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.button[disabled] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.button_primary {
+  background: var(--primary);
+  color: var(--primary-foreground, #fff);
+}
+.button_secondary {
+  background: var(--secondary);
+  color: var(--primary-foreground, #fff);
+}
+.button_outline {
+  background: transparent;
+  border-color: var(--border, #e2e8f0);
+  color: var(--foreground);
+}
+.button_ghost {
+  background: transparent;
+  color: var(--foreground);
+}
+.button_danger {
+  background: var(--danger);
+  color: #fff;
+}
+.size_sm {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: var(--text-sm);
+}
+.size_md {
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: var(--text-base);
+}
+.size_lg {
+  min-height: 48px;
+  padding: 12px 22px;
+  font-size: var(--text-lg);
+}
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: var(--radius-full);
+  animation: spin 700ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--foreground);
+}
+.input {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: var(--radius);
+  background: var(--surface, var(--background));
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--text-base);
+}
+.input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.error {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge_neutral {
+  background: var(--surface-muted, #f8fafc);
+  color: var(--muted-foreground);
+}
+.badge_brand {
+  background: var(--primary);
+  color: var(--primary-foreground, #fff);
+}
+.badge_success {
+  background: var(--success);
+  color: #fff;
+}
+.badge_warning {
+  background: var(--warning);
+  color: #fff;
+}
+.badge_danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.skeleton {
+  display: block;
+  background: linear-gradient(90deg, var(--surface-muted, #f1f5f9) 25%, var(--border, #e2e8f0) 50%, var(--surface-muted, #f1f5f9) 75%);
+  background-size: 200% 100%;
+  border-radius: var(--radius-sm);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.skeleton_text {
+  height: 12px;
+}
+.skeleton_card {
+  height: 120px;
+}
+.skeleton_avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+}
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 16px;
+  text-align: center;
+}
+.stateTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--foreground);
+}
+.stateText {
+  margin: 0;
+  max-width: 36ch;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+.stateActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}

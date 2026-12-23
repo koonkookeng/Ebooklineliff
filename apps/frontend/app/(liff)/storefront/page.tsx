@@ -5,6 +5,7 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { StorefrontHome, type StorefrontUiState } from '../../../components/storefront/StorefrontHome';
+import { BottomTabNav } from '../../../components/navigation/BottomTabNav';
 import { fetchStorefrontFeed, type StorefrontFeed } from '../../../lib/storefront';
 
 const EMPTY_FEED: StorefrontFeed = {
@@ -44,6 +45,8 @@ function LiffHomeInner() {
         uiState={uiState}
         onRetry={load}
       />
+      <div style={{ height: 'calc(72px + env(safe-area-inset-bottom, 0px))' }} aria-hidden="true" />
+      <BottomTabNav />
     </main>
   );
 }

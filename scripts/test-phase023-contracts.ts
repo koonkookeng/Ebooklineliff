@@ -179,7 +179,7 @@ async function main(): Promise<void> {
   for (const mode of HeaderDisplayModeEnum.options) assert.ok(sdl.includes(mode), `SDL missing ${mode}`);
   assert.ok(sdl.includes('getHeaderContext(productId: ID!, chapterOrLessonId: String)'));
   assert.ok(sdl.includes('updateHeaderContext(input: DynamicHeaderInput!)'));
-  const layout = readFileSync('apps/frontend/app/(liff)/layout.tsx', 'utf8');
+  const layout = readFileSync('apps/frontend/platform/presentation/liff-shell.tsx', 'utf8');
   assert.ok(layout.includes('DynamicHeaderIntegrator'));
   ok('GraphQL SDL mirrors Zod enum + layout mounts integrator');
 }

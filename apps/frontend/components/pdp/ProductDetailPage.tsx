@@ -4,6 +4,7 @@
 import React, { useState } from 'react';
 import type { ProductDetail } from '@repo/shared';
 import { effectivePrice } from '@repo/shared';
+import { Badge, Button, ErrorState, Skeleton } from '../ui';
 import { PreviewModal, type PreviewKind } from './PreviewModal';
 
 export type PdpUiState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
@@ -26,10 +27,10 @@ export function ProductDetailPage({ product, uiState, previewAssetUrl = null, on
   if (uiState === 'LIFF_INIT' || uiState === 'LOADING') {
     return (
       <div className="min-h-screen bg-white pb-24" aria-busy="true">
-        <div className="w-full aspect-4/3 bg-gray-100 animate-pulse" />
+        <Skeleton variant="card" />
         <div className="p-4 space-y-2">
-          <div className="h-5 w-2/3 rounded bg-gray-100 animate-pulse" />
-          <div className="h-8 w-1/3 rounded bg-gray-100 animate-pulse" />
+          <Skeleton width="66%" />
+          <Skeleton width="33%" />
         </div>
       </div>
     );
@@ -37,15 +38,12 @@ export function ProductDetailPage({ product, uiState, previewAssetUrl = null, on
 
   if (uiState === 'ERROR' || !product) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-3 p-6 text-center">
-        <p className="text-sm text-gray-600">ไม่พบข้อมูลสินค้า</p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="text-sm px-5 py-2 rounded-full bg-[var(--tenant-primary,#06C755)] text-white font-bold"
-        >
-          ลองใหม่อีกครั้ง
-        </button>
+      <div className="flex items-center justify-center min-h-screen">
+        <ErrorState
+          title="ไม่พบข้อมูลสินค้า"
+          description="สินค้าอาจถูกปิดการขายหรือการเชื่อมต่อขัดข้อง"
+          onRetry={onRetry}
+        />
       </div>
     );
   }
@@ -63,17 +61,13 @@ export function ProductDetailPage({ product, uiState, previewAssetUrl = null, on
 
       <div className="p-4 space-y-3">
         <div className="flex items-center gap-2">
-          <span className="text-xs bg-[var(--tenant-primary,#06C755)] text-white px-2 py-0.5 rounded-full font-semibold">
-            {product.productType}
-          </span>
+          <Badge tone="brand">{product.productType}</Badge>
           <span className="text-xs text-gray-500">ขายแล้ว {product.soldCount} ชิ้น</span>
-          {product.isBestseller && (
-            <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-semibold">ขายดี</span>
-          )}
+          {product.isBestseller && <Badge tone="warning">ขายดี</Badge>}
         </div>
         <h1 className="text-lg font-bold text-gray-900">{product.title}</h1>
         <div className="flex items-baseline gap-2">
-          <span className="text-2xl font-extrabold text-[var(--tenant-primary,#06C755)]">
+          <span className="text-2xl font-extrabold text-primary">
             ฿{effectivePrice(product).toLocaleString()}
           </span>
           {product.discountPrice !== null && product.discountPrice < product.price && (
@@ -91,13 +85,15 @@ export function ProductDetailPage({ product, uiState, previewAssetUrl = null, on
         product.productType === 'ELEARNING_COURSE' ||
         product.productType === 'LIVE_CLASS') && (
         <div className="px-4 py-2 border-y border-gray-100 flex gap-2">
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
+            className="flex-1"
             onClick={openPreview}
-            className="flex-1 py-2 text-xs font-semibold bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-200"
           >
             {product.productType === 'EBOOK' ? '📖 ทดลองอ่าน 10 หน้าแรกฟรี' : '▶️ ทดลองเรียนบทแรกฟรี'}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -116,9 +112,11 @@ export function ProductDetailPage({ product, uiState, previewAssetUrl = null, on
           <button
             type="button"
             role="tab"
+            id="pdp-tab-overview"
+            aria-controls="pdp-panel-overview"
             aria-selected={activeTab === 'overview'}
             onClick={() => setActiveTab('overview')}
-            className={`pb-2 px-4 text-sm font-medium ${activeTab === 'overview' ? 'border-b-2 border-[var(--tenant-primary,#06C755)] text-[var(--tenant-primary,#06C755)]' : 'text-gray-500'}`}
+            className={`pb-2 px-4 text-sm font-medium ${activeTab === 'overview' ? 'border-b-2 border-primary text-primary' : 'text-gray-500'}`}
           >
             รายละเอียด
           </button>
@@ -126,9 +124,11 @@ export function ProductDetailPage({ product, uiState, previewAssetUrl = null, on
             <button
               type="button"
               role="tab"
+              id="pdp-tab-curriculum"
+              aria-controls="pdp-panel-curriculum"
               aria-selected={activeTab === 'curriculum'}
               onClick={() => setActiveTab('curriculum')}
-              className={`pb-2 px-4 text-sm font-medium ${activeTab === 'curriculum' ? 'border-b-2 border-[var(--tenant-primary,#06C755)] text-[var(--tenant-primary,#06C755)]' : 'text-gray-500'}`}
+              className={`pb-2 px-4 text-sm font-medium ${activeTab === 'curriculum' ? 'border-b-2 border-primary text-primary' : 'text-gray-500'}`}
             >
               เนื้อหาคอร์ส ({product.courseDetail.totalLessons} บทเรียน)
             </button>
@@ -136,11 +136,16 @@ export function ProductDetailPage({ product, uiState, previewAssetUrl = null, on
         </div>
 
         {activeTab === 'overview' ? (
-          <div className="text-xs leading-relaxed text-gray-600 space-y-2">
+          <div
+            role="tabpanel"
+            id="pdp-panel-overview"
+            aria-labelledby="pdp-tab-overview"
+            className="text-xs leading-relaxed text-gray-600 space-y-2"
+          >
             <p>{product.description}</p>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div role="tabpanel" id="pdp-panel-curriculum" aria-labelledby="pdp-tab-curriculum" className="space-y-2">
             {product.courseDetail?.sections.map((s, idx) => (
               <div key={s.id} className="border rounded-lg p-2.5 text-xs">
                 <div className="font-semibold text-gray-800 mb-1">
@@ -162,21 +167,22 @@ export function ProductDetailPage({ product, uiState, previewAssetUrl = null, on
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t p-3 px-4 flex items-center justify-between gap-3 shadow-lg z-50">
-        <button
+        <Button
           type="button"
+          variant="outline"
           aria-label="หยิบใส่ตะกร้า"
           onClick={() => onAddToCart?.(product)}
-          className="p-2.5 border border-gray-200 rounded-xl text-gray-600"
         >
           🛒
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          size="lg"
+          className="flex-1"
           onClick={() => onBuyNow?.(product)}
-          className="flex-1 py-3 bg-[var(--tenant-primary,#06C755)] text-white font-bold rounded-xl text-sm shadow-md active:scale-95 transition-transform"
         >
           ซื้อทันที · ฿{effectivePrice(product).toLocaleString()}
-        </button>
+        </Button>
       </div>
 
       <PreviewModal

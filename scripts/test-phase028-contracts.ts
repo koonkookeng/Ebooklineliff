@@ -155,6 +155,7 @@ const CAMEL = {
     { nonce: 'x', isDev: true },
     { nonce: '', isDev: true },
     { nonce: 'n', allowInsecure: true },
+    { nonce: 'n', liffFramed: false },
   ]) {
     assert.equal(buildEdgeCspHeader(opts), buildCspHeader(opts), `edge parity failed for ${JSON.stringify(opts)}`);
   }

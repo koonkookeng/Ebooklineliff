@@ -901,3 +901,18 @@
 - Phase adminfrontend REVIEW (pass 4): inventory verified 19/19 documented admin/merchant/creator/HR/super-admin routes exist; 5-state/virtualized/zero-egress enforced by passing per-phase suites. No rewrite.
 
 - Phase webappandlineminiappfrontend REVIEW (pass 4): dual-shell inventory verified (LIFF + Web routes present; non-route tokens are URLs/concepts); capability rule, __Host- cookies, CSP and RAM budget covered by passing test-phase141. No rewrite.
+
+## Phases 156–166 (Dual-shell workspace → go-live)
+
+- Phase 156 REVIEW: Web workspace on one capability contract (`workspace-layout` 1/2/3 panes, `use-workspace` atomic pane state, `WorkspaceSplitView`/`CommandPalette`/`PrintAction`, `useWorkspaceShortcuts`). FIX: `use-workspace` active pane could point at a missing pane on duplicate-route open → single atomic state object. `test-phase156` 6/6.
+- Phase 157 REVIEW: LINE Mini App native shell (safe-area, dynamic header, share target, permission sheet, keep-alive, service-message contract). `test-phase157` 5/5.
+- Phase 158 DONE: content delivery + offline PWA. `ChunkCacheEntrySchema`/`ReaderMemorySampleSchema`; offline chunk cache TTL(7d)+300-entry/50MB LRU; DRM chunk 403 → one token refresh; HLS backBuffer 20s + 720p ABR cap; reader window uses shared `readerWindowPages` (no component radius). `test-phase158` 8/8, ADR-158.
+- Phase 159 REVIEW: payment-intent 7-state machine, 15-min PromptPay expiry (fail-closed), idempotent entitlement grant (`EntitlementGrantResult`), duplicate-transRef guard. `test-phase159` 4/4.
+- Phase 160 REVIEW: creator finance/tax (WHT 3% individual / 5% juristic / 0 exempt, 2-decimal split, affiliate after WHT, 082 compatibility). `test-phase160` 6/6.
+- Phase 161 REVIEW: AI/social/B2B consolidation; social-reading notes now entitlement-scoped through an injected port (fail-closed, expiry aware). `test-phase161` 4/4.
+- Phase 162 REVIEW: live classroom (1.5s budget, 5-min playback token, capped chat window, 4-state player with backoff + manual retry, OBS runbook). `test-phase162` 5/5.
+- Phase 163 REVIEW: security/DRM/PDPA (device binding limit 2, LINE-only frame-ancestors, PII mask + immutable audit chain, consent/DSR page + engine, CSP per shell). `test-phase163` 4/4.
+- Phase 164 DONE: observability/chaos/load. `SloTargetSchema`/`TraceSpanSchema`; R2 readiness probe (DB critical, Redis/R2 degraded) + R2 chaos interceptor behind the drill gate. `test-phase164` 9/9, ADR-164.
+- Phase 165 DONE: release engineering. `ReleaseManifestSchema`; trilingual token-only `global-error` (reset retry) + `not-found`; Playwright projects `web-desktop`/`web-mobile`/`liff-mock`; `docs/nfr-baseline.md`. `test-phase165` 8/8, ADR-165.
+- Phase 166 REVIEW: design system (tokens, SM..XXL breakpoints, bottom-tab contract, primitives barrel, a11y + visual-regression specs). `test-phase166` 8/8.
+- Cross-phase: `check-bundle-size` no longer crashes on `.next-dev` broken symlinks; stale layout-mount assertions in 023/027/029/030/031/033/066/069/072/130/149 moved to the shells/current test inventory. `verify:all` 169/169.

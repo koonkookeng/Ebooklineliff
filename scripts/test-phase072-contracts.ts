@@ -255,9 +255,9 @@ function sectionParity(): void {
     assert.ok(provider.includes(t), `provider missing: ${t}`);
   }
   assert.ok(!provider.includes('<head>'), 'no <head> in client component (App Router)');
-  const liff = readFileSync('apps/frontend/app/(liff)/layout.tsx', 'utf8');
+  const liff = readFileSync('apps/frontend/platform/presentation/liff-shell.tsx', 'utf8');
   assert.ok(liff.includes('DynamicCompanyThemeProvider'));
-  const web = readFileSync('apps/frontend/app/(web)/layout.tsx', 'utf8');
+  const web = readFileSync('apps/frontend/platform/presentation/web-shell.tsx', 'utf8');
   assert.ok(web.includes('DynamicCompanyThemeProvider'));
   const proxy = readFileSync('apps/frontend/app/api/v1/tenant/company-theme/route.ts', 'utf8');
   assert.ok(proxy.includes('/api/v1/tenant/company-theme'));

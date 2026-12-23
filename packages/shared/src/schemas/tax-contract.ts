@@ -58,6 +58,65 @@ export type WithholdingTaxCertificate = z.infer<typeof WithholdingTaxCertificate
 
 /** Standard 3% rate (§6.1,มาตรา 40). */
 export const TAX_STANDARD_RATE = 0.03;
+
+// ---------- Phase 160: settlement breakdown (creator economy SSOT) ----------
+/** Spec §3.2: 3% individual, 5% corporate, 0% exempt. */
+export const SETTLEMENT_WHT_RATE = { INDIVIDUAL: 0.03, JURISTIC_PERSON: 0.05 } as const;
+
+export const WithholdingTaxRateEnum = z.enum(['INDIVIDUAL_3', 'CORPORATE_5', 'EXEMPT_0']);
+export type WithholdingTaxRate = z.infer<typeof WithholdingTaxRateEnum>;
+
+export const SettlementBreakdownSchema = z.object({
+  grossAmount: z.number().nonnegative(),
+  platformFee: z.number().nonnegative(),
+  creatorGross: z.number().nonnegative(),
+  withholdingTax: z.number().nonnegative(),
+  whtRate: WithholdingTaxRateEnum,
+  affiliateCommission: z.number().nonnegative().default(0),
+  netPayout: z.number().nonnegative(),
+});
+export type SettlementBreakdown = z.infer<typeof SettlementBreakdownSchema>;
+
+export interface SettlementInput {
+  grossAmount: number;
+  /** Creator share of gross, 0..1 (0.8 = 80/20). */
+  revenueShareRate: number;
+  payerType?: 'INDIVIDUAL' | 'JURISTIC_PERSON';
+  isTaxExempt?: boolean;
+  affiliateCommission?: number;
+}
+
+function roundMoney(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+/** Fractional WHT rate for a payer type (exempt wins over everything). */
+export function withholdingTaxRate(
+  payerType: 'INDIVIDUAL' | 'JURISTIC_PERSON' = 'INDIVIDUAL',
+  isTaxExempt = false,
+): number {
+  if (isTaxExempt) return 0;
+  return SETTLEMENT_WHT_RATE[payerType];
+}
+
+/** Settlement split: creator share → platform fee → WHT → affiliate → net. */
+export function calculateSettlementBreakdown(input: SettlementInput): SettlementBreakdown {
+  if (!(input.grossAmount > 0)) throw new Error('Gross amount must be positive');
+  if (!(input.revenueShareRate >= 0 && input.revenueShareRate <= 1)) {
+    throw new Error('Revenue share rate must be between 0 and 1');
+  }
+  const grossAmount = roundMoney(input.grossAmount);
+  const creatorGross = roundMoney(grossAmount * input.revenueShareRate);
+  const platformFee = roundMoney(grossAmount - creatorGross);
+  const rate = withholdingTaxRate(input.payerType, input.isTaxExempt);
+  const withholdingTax = roundMoney(creatorGross * rate);
+  const affiliateCommission = roundMoney(Math.max(0, input.affiliateCommission ?? 0));
+  const available = roundMoney(creatorGross - withholdingTax);
+  if (affiliateCommission > available) throw new Error('Affiliate commission exceeds creator net');
+  const netPayout = roundMoney(available - affiliateCommission);
+  const whtRate: WithholdingTaxRate = rate === 0 ? 'EXEMPT_0' : rate === 0.05 ? 'CORPORATE_5' : 'INDIVIDUAL_3';
+  return { grossAmount, platformFee, creatorGross, withholdingTax, whtRate, affiliateCommission, netPayout };
+}
 /** Corporate exemption flag lives on the profile (isTaxExempt). */
 export const TAX_DOWNLOAD_TTL_SEC = 15 * 60;
 /** Tax event stream (Gate 8, BullMQ-style async handoff). */
@@ -74,12 +133,12 @@ export function calculate3PercentWithholding(
   payerType: 'INDIVIDUAL' | 'JURISTIC_PERSON' = 'INDIVIDUAL',
 ): { grossAmount: number; taxRate: number; taxWithheld: number; netAmount: number } {
   if (!(grossAmount > 0)) throw new Error('Gross amount must be positive');
-  void payerType;
-  const taxRate = 0.03;
-  const rawTax = grossAmount * taxRate;
-  const taxWithheld = Math.round((rawTax + Number.EPSILON) * 100) / 100;
-  const netAmount = Math.round((grossAmount - taxWithheld + Number.EPSILON) * 100) / 100;
-  return { grossAmount, taxRate: 3.0, taxWithheld, netAmount };
+  // Phase 160: single tax-math source. 3% individual (default, §6.1 verbatim),
+  // 5% juristic person per the V2 spec; exempt profiles use the settlement path.
+  const rate = SETTLEMENT_WHT_RATE[payerType];
+  const taxWithheld = roundMoney(grossAmount * rate);
+  const netAmount = roundMoney(grossAmount - taxWithheld);
+  return { grossAmount, taxRate: rate * 100, taxWithheld, netAmount };
 }
 
 /** Thai 13-digit national Tax-ID checksum (mod-11). */

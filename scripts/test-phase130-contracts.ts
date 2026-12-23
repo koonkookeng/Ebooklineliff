@@ -205,8 +205,17 @@ async function main(): Promise<void> {
   assert.ok(!/lucide-react|recharts|framer-motion|chart\\.js/.test(gate), 'zero heavy UI deps');
   const bff = readFileSync('apps/frontend/app/api/v1/infra/golive/route.ts', 'utf8');
   assert.ok(bff.includes('/api/v1/healthz/readiness') && bff.includes('no-store') && bff.includes('AbortController'));
+  // Phase 141/155/156 moved the gate from the segment layouts into the two
+  // shells; every segment layout now resolves one of them.
+  for (const shell of [
+    'apps/frontend/platform/presentation/liff-shell.tsx',
+    'apps/frontend/platform/presentation/web-shell.tsx',
+  ]) {
+    assert.ok(readFileSync(shell, 'utf8').includes('ProductionStateGate'), `${shell} mounts gate`);
+  }
   for (const layout of ['apps/frontend/app/(liff)/layout.tsx', 'apps/frontend/app/(web)/layout.tsx']) {
-    assert.ok(readFileSync(layout, 'utf8').includes('ProductionStateGate'), `${layout} mounts gate`);
+    const src = readFileSync(layout, 'utf8');
+    assert.ok(src.includes('LiffShell') || src.includes('WebShell'), `${layout} resolves a shell`);
   }
   ok('3. 5-state UI machine + readiness (healthy/degraded/critical + redaction)');
 }

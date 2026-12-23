@@ -247,7 +247,7 @@ async function main(): Promise<void> {
   for (const t of ['CHECKOUT_FORM', 'SLIP_DRAFT_EVENT', "'ADDRESS'", "'PROMPTPAY_QR'", "'SLIP_UPLOAD'", 'expiresAt', 'promptpay-checkout']) {
     assert.ok(checkout.includes(t), `checkout shell missing ${t}`);
   }
-  const layout = readFileSync('apps/frontend/app/(liff)/layout.tsx', 'utf8');
+  const layout = readFileSync('apps/frontend/platform/presentation/liff-shell.tsx', 'utf8');
   assert.ok(layout.includes('KeepAliveProvider'));
   for (const [f, marker] of [
     ['apps/frontend/app/api/v1/keep-alive/sync/route.ts', '/api/v1/keep-alive/sync'],

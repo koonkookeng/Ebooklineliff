@@ -18,6 +18,10 @@ interface WebhookReq {
 
 function deliveryBytes(body: unknown, rawBody: unknown): string {
   if (typeof rawBody === 'string' && rawBody) return rawBody;
+  // Fastify rawBody is a Buffer: HMAC must run over the exact delivery bytes,
+  // never JSON.stringify(Buffer) (which changes the signed payload).
+  if (Buffer.isBuffer(rawBody)) return rawBody.toString('utf8');
+  if (rawBody instanceof Uint8Array) return Buffer.from(rawBody).toString('utf8');
   if (typeof rawBody !== 'undefined') {
     try {
       return JSON.stringify(rawBody) ?? '';

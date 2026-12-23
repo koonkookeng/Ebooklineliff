@@ -322,7 +322,7 @@ async function main(): Promise<void> {
     assert.ok(rum.includes(t), `RUM missing ${t}`);
   }
   assert.ok(!/from ['"]web-vitals['"]|require\(['"]web-vitals/.test(rum), 'zero new deps: no web-vitals import');
-  const layout = readFileSync('apps/frontend/app/(liff)/layout.tsx', 'utf8');
+  const layout = readFileSync('apps/frontend/platform/presentation/liff-shell.tsx', 'utf8');
   assert.ok(layout.includes('PrefetchObserver') && layout.includes('RumReporter'));
   const mw = readFileSync('apps/frontend/middleware.ts', 'utf8');
   assert.ok(mw.includes("'/api/v1/performance/telemetry'"));

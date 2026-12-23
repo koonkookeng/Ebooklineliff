@@ -35,7 +35,7 @@ When in doubt, declare one level higher.
 ## 3. Signals & dashboards
 
 - **Liveness:** `GET /api/v1/healthz/live` (no deps, instant).
-- **Readiness:** `GET /api/v1/healthz/readiness` (db + redis; HTTP 503 on `CRITICAL_FAILURE`).
+- **Readiness:** `GET /api/v1/healthz/readiness` (db + redis + r2; HTTP 503 on `CRITICAL_FAILURE`, `DEGRADED` stays 200).
 - **Legacy health:** `GET /api/v1/health`.
 - **Edge worker:** `GET /health` (200 always) and `GET /ready` (503 until `API_ORIGIN` is set).
 - **Metrics/traces:** OpenTelemetry collector → Grafana; errors → Sentry.

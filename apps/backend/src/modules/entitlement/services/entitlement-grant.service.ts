@@ -2,6 +2,7 @@
 // Canonical: apps/backend/src/modules/entitlement/services/entitlement-grant.service.ts
 // Works with a Prisma transaction client (atomic with order+slip) or standalone.
 import { Injectable } from '@nestjs/common';
+import type { EntitlementGrantResult } from '@repo/shared';
 import { RedisClusterService } from '../../../infra/redis/redis-cluster.service';
 
 export type EntitlementAccessType = 'FULL_PURCHASE' | 'SUBSCRIPTION' | 'CORPORATE_LICENSE' | 'TIME_LIMITED_RENTAL';
@@ -33,11 +34,55 @@ export class EntitlementGrantService {
       });
       granted.push(row.productId);
     }
+    await this.publishGrant(userId, granted);
+    return granted;
+  }
+
+  /**
+   * Phase 159: explicit grant outcome for the payment flow. Existing rows are
+   * reported as skipped (never re-granted), so a replayed slip is auditable.
+   */
+  async grantForOrderDetailed(
+    tx: TxClient,
+    input: {
+      orderId: string;
+      userId: string;
+      productIds: string[];
+      accessType?: EntitlementAccessType;
+    },
+  ): Promise<EntitlementGrantResult> {
+    const accessType = input.accessType ?? 'FULL_PURCHASE';
+    const granted: string[] = [];
+    const skipped: string[] = [];
+    for (const productId of new Set(input.productIds)) {
+      const existing = await tx.entitlement
+        .findUnique({ where: { userId_productId: { userId: input.userId, productId } } })
+        .catch(() => null);
+      if (existing) {
+        skipped.push(productId);
+        continue;
+      }
+      const row = await tx.entitlement.upsert({
+        where: { userId_productId: { userId: input.userId, productId } },
+        update: { accessType },
+        create: { userId: input.userId, productId, accessType },
+      });
+      granted.push(row.productId);
+    }
+    if (granted.length > 0) await this.publishGrant(input.userId, granted);
+    return {
+      orderId: input.orderId,
+      granted,
+      skipped,
+      idempotent: granted.length === 0,
+    };
+  }
+
+  private async publishGrant(userId: string, granted: string[]): Promise<void> {
     await this.redis.del(`cache:entitlements:${userId}`).catch(() => undefined);
     await this.redis
       .publish('stream:entitlement:granted', JSON.stringify({ userId, productIds: granted, at: new Date().toISOString() }))
       .catch(() => undefined);
-    return granted;
   }
 
   /** Gatekeeper read: does the user hold access to this product? */

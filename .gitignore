@@ -5,6 +5,7 @@ node_modules/
 
 # build
 .next/
+.next-dev/
 out/
 dist/
 build/

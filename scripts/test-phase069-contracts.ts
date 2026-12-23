@@ -212,7 +212,7 @@ function sectionParity(): void {
   assert.ok(!banner.includes("from 'framer-motion'") && !banner.includes('from "framer-motion"'), 'banner must not import framer-motion');
   const provider = readFileSync('apps/frontend/providers/NetworkMonitorProvider.tsx', 'utf8');
   assert.ok(provider.includes('NetworkMonitorProvider') && provider.includes('NetworkStatusBanner'));
-  const layout = readFileSync('apps/frontend/app/(liff)/layout.tsx', 'utf8');
+  const layout = readFileSync('apps/frontend/platform/presentation/liff-shell.tsx', 'utf8');
   assert.ok(layout.includes('NetworkMonitorProvider'));
   for (const p of [
     'apps/frontend/app/api/v1/network/ping/route.ts',

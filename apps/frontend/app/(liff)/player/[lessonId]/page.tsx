@@ -13,6 +13,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { collectDeviceFingerprint } from '@/lib/fingerprint/fingerprint-collector';
 import { deviceSessionApi, subscribeEvictions, type DeviceSessionState } from '@/lib/fingerprint/device-session-client';
 import { DeviceEvictionModal } from '@/components/security/device-eviction-modal';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui';
 
 function SecurePlayerInner() {
   const params = useParams<{ lessonId: string }>();
@@ -108,7 +109,12 @@ function SecurePlayerInner() {
   }
 
   if (state === 'LIFF_INIT' || state === 'LOADING') {
-    return <p>กําลังตรวจสอบความปลอดภัยอุปกรณ์…</p>;
+    return (
+      <main className="p-4 flex flex-col gap-4" aria-busy="true">
+        <Skeleton variant="card" />
+        <Skeleton width="60%" />
+      </main>
+    );
   }
 
   return (
@@ -116,7 +122,7 @@ function SecurePlayerInner() {
       {src ? (
         <video ref={videoRef} src={src} controls style={{ width: '100%' }} data-testid="secure-player" />
       ) : (
-        <p>ไม่พบแหล่งวิดีโอ (?src=)</p>
+        <EmptyState title="ไม่พบแหล่งวิดีโอ" description="ลิงก์บทเรียนอาจไม่สมบูรณ์ (?src=)" />
       )}
       <div aria-hidden data-testid="forensic-overlay" style={{ opacity: 0.15 }}>
         {fingerprint.slice(0, 12)} · {new Date().toISOString().slice(0, 10)}
@@ -137,12 +143,13 @@ function SecurePlayerInner() {
         {ticket}
       </p>
       {state === 'ERROR' && !evicted && (
-        <p role="alert">
-          {locked ? 'บัญชีถูกล็อกชั่วคราว — ยืนยัน OTP เพื่อปลดล็อก' : (error ?? 'เกิดข้อผิดพลาด')}{' '}
-          <button type="button" onClick={() => void start()}>
-            ลองใหม่
-          </button>
-        </p>
+        <ErrorState
+          title={locked ? 'บัญชีถูกล็อกชั่วคราว' : 'เล่นวิดีโอไม่สำเร็จ'}
+          description={
+            locked ? 'ยืนยัน OTP เพื่อปลดล็อก แล้วลองใหม่อีกครั้ง' : (error ?? 'เกิดข้อผิดพลาด')
+          }
+          onRetry={() => void start()}
+        />
       )}
       {evicted !== undefined && (
         <DeviceEvictionModal
@@ -160,7 +167,13 @@ function SecurePlayerInner() {
 
 export default function SecurePlayerPage() {
   return (
-    <Suspense fallback={<p>กําลังตรวจสอบความปลอดภัยอุปกรณ์…</p>}>
+    <Suspense
+      fallback={
+        <main className="p-4" aria-busy="true">
+          <Skeleton variant="card" />
+        </main>
+      }
+    >
       <SecurePlayerInner />
     </Suspense>
   );

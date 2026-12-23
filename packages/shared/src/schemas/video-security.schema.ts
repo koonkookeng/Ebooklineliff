@@ -55,6 +55,8 @@ export const VIDEO_KEY_ROTATION_SEC = 10;
 export const VIDEO_TOKEN_RENEW_SEC = 8;
 export const VIDEO_PLAYER_MAX_BUFFER_SEC = 10;
 export const VIDEO_PLAYER_MAX_MAX_BUFFER_SEC = 20;
+/** Back-buffer kept for instant rewind; older segments are dropped (RAM guard). */
+export const VIDEO_PLAYER_BACK_BUFFER_SEC = 20;
 export const VIDEO_429_RETRY_BASE_MS = 3000;
 
 export function videoRateLimitKey(userId: string, lessonId: string): string {

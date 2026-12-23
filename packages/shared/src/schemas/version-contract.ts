@@ -106,6 +106,21 @@ export const LatestReleaseSchema = z.object({
 });
 
 /**
+ * Phase 165 §3.2 (additive) — release manifest shared by CI, the client build
+ * stamp and the LINE Mini App review package. The version/hash shown in the
+ * client must come from the same build environment as this manifest (SSOT).
+ */
+export const ReleaseManifestSchema = z.object({
+  version: z.string().min(1),
+  buildHash: z.string().min(8),
+  releasedAt: z.string().datetime(),
+  targets: z.array(z.enum(['LINE_MINI_APP', 'WEB_APP'])).min(1),
+  rollbackFlag: z.string().min(1),
+  notesUrl: z.string().url().optional(),
+});
+export type ReleaseManifest = z.infer<typeof ReleaseManifestSchema>;
+
+/**
  * Single update-decision source (§5.2 rule): hash mismatch = stale; force when
  * the release demands it OR the client fell below min-supported.
  */

@@ -6,7 +6,11 @@
 // - verifyThaiTaxId gates profiles; exempt profiles resolve rate 0.
 // - Zero new deps.
 import { Injectable } from '@nestjs/common';
-import { calculate3PercentWithholding, verifyThaiTaxId } from '@repo/shared';
+import {
+  calculate3PercentWithholding,
+  withholdingTaxRate,
+  verifyThaiTaxId,
+} from '@repo/shared';
 
 export type TaxPayerKind = 'INDIVIDUAL' | 'JURISTIC_PERSON';
 
@@ -19,9 +23,9 @@ export class TaxCalculatorDomainService {
     return calculate3PercentWithholding(grossAmount, payerType);
   }
 
-  /** Effective rate: exempt profiles withhold 0, everyone else 3%. */
-  static effectiveRate(isTaxExempt: boolean): number {
-    return isTaxExempt ? 0 : 0.03;
+  /** Effective fractional rate: exempt 0, individual 3%, juristic 5%. */
+  static effectiveRate(isTaxExempt: boolean, payerType: TaxPayerKind = 'INDIVIDUAL'): number {
+    return withholdingTaxRate(payerType, isTaxExempt);
   }
 
   static isValidTaxId(taxId: string): boolean {

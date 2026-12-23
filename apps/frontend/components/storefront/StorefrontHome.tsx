@@ -5,6 +5,7 @@ import React from 'react';
 import Link from 'next/link';
 import type { ProductCard, StorefrontBanner } from '@repo/shared';
 import { discountPercent, effectivePrice } from '@repo/shared';
+import { EmptyState, ErrorState, Skeleton } from '../ui';
 
 export type StorefrontUiState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
 
@@ -60,15 +61,13 @@ export function StorefrontHome({ banners, products, uiState, onRetry }: Props) {
     return (
       <div className="flex flex-col min-h-screen bg-[var(--tenant-bg,#F8F9FA)] pb-20" aria-busy="true">
         <div className="h-14 bg-white/80 border-b px-4 py-3">
-          <div className="h-6 w-32 rounded bg-gray-100 animate-pulse" />
+          <Skeleton width={128} />
         </div>
         <div className="p-4">
-          <div className="h-40 rounded-2xl bg-gray-100 animate-pulse" />
+          <Skeleton variant="card" />
         </div>
         <div className="px-4 grid grid-cols-2 gap-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-48 rounded-xl bg-gray-100 animate-pulse" />
-          ))}
+          <Skeleton variant="card" count={4} />
         </div>
       </div>
     );
@@ -76,15 +75,12 @@ export function StorefrontHome({ banners, products, uiState, onRetry }: Props) {
 
   if (uiState === 'ERROR') {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-3 p-6 text-center">
-        <p className="text-sm text-gray-600">โหลดหน้าร้านไม่สำเร็จ กรุณาลองใหม่</p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="text-sm px-5 py-2 rounded-full bg-[var(--tenant-primary,#06C755)] text-white font-bold"
-        >
-          ลองใหม่อีกครั้ง
-        </button>
+      <div className="flex items-center justify-center min-h-screen">
+        <ErrorState
+          title="โหลดหน้าร้านไม่สำเร็จ"
+          description="กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่อีกครั้ง"
+          onRetry={onRetry}
+        />
       </div>
     );
   }
@@ -126,7 +122,10 @@ export function StorefrontHome({ banners, products, uiState, onRetry }: Props) {
       <section className="px-4 mt-4">
         <h2 className="text-base font-bold mb-3 text-gray-900">สินค้าแนะนำสำหรับคุณ</h2>
         {products.length === 0 ? (
-          <p className="text-xs text-gray-500">ยังไม่มีสินค้าแนะนำในขณะนี้</p>
+          <EmptyState
+            title="ยังไม่มีสินค้าแนะนำ"
+            description="กลับมาดูใหม่ภายหลัง หรือเลือกดูจากแค็ตตาล็อก"
+          />
         ) : (
           <div className="grid grid-cols-2 gap-3">
             {products.slice(0, 20).map((p) => (

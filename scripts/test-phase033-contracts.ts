@@ -266,7 +266,7 @@ async function main(): Promise<void> {
   assert.ok(!checker.includes("from '@line/liff'"), 'RAM guard: no static SDK import');
   const sw = readFileSync('apps/frontend/service-workers/sw-update-handler.ts', 'utf8');
   assert.ok(sw.includes('VERSION_RELEASED') && sw.includes('serviceWorker'));
-  const layout = readFileSync('apps/frontend/app/(liff)/layout.tsx', 'utf8');
+  const layout = readFileSync('apps/frontend/platform/presentation/liff-shell.tsx', 'utf8');
   assert.ok(layout.includes('AutoUpdateChecker') && layout.includes('NEXT_PUBLIC_APP_VERSION'));
   const mw = readFileSync('apps/frontend/middleware.ts', 'utf8');
   assert.ok(mw.includes("'/api/v1/version/check'"));

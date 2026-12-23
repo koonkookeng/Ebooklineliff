@@ -106,6 +106,7 @@ export { SlipVerificationPayloadSchema } from './schemas/sdid-contract';
 export type { SlipVerificationPayload } from './schemas/sdid-contract';
 export {
   PaymentStatusEnum,
+  PaymentIntentStateEnum,
   VerifySlipInputSchema,
   SlipVerificationResultSchema,
   PromptPayPayloadSchema,
@@ -114,6 +115,7 @@ export {
 } from './schemas/payment.schema';
 export type {
   PaymentStatus,
+  PaymentIntentState,
   VerifySlipInput,
   SlipVerificationResult,
   PromptPayPayload,
@@ -123,8 +125,13 @@ export {
   ContentAccessTypeEnum as ContentAccessTypeEnumFromEntitlement,
   GrantEntitlementInputSchema,
   EntitlementSchema,
+  EntitlementGrantResultSchema,
 } from './schemas/entitlement.schema';
-export type { GrantEntitlementInput, Entitlement } from './schemas/entitlement.schema';
+export type {
+  GrantEntitlementInput,
+  Entitlement,
+  EntitlementGrantResult,
+} from './schemas/entitlement.schema';
 export {
   PromptPayStatusEnum,
   CreatePromptPayQRInputSchema,
@@ -399,6 +406,8 @@ export {
   PrefetchRequestSchema,
   PrefetchPayloadSchema,
   TelemetryIngestSchema,
+  SloTargetSchema,
+  TraceSpanSchema,
   BUNDLE_MAX_BYTES,
   BUNDLE_CHUNK_MAX_BYTES,
   PREFETCH_TTL_SEC,
@@ -417,6 +426,8 @@ export type {
   PrefetchRequest,
   PrefetchPayload,
   TelemetryIngest,
+  SloTarget,
+  TraceSpan,
 } from './schemas/performance.schema';
 export {
   NavigationBarIconThemeEnum,
@@ -502,6 +513,7 @@ export {
   versionCacheKey,
   compareSemver,
   evaluateUpdate,
+  ReleaseManifestSchema,
 } from './schemas/version-contract';
 export type {
   UpdatePolicy,
@@ -511,6 +523,7 @@ export type {
   VersionCheckResponse,
   ClientDeviceLog,
   LatestRelease,
+  ReleaseManifest,
 } from './schemas/version-contract';
 export {
   BotPromptModeEnum,
@@ -629,6 +642,8 @@ export {
   ChunkCacheKeyParamsSchema,
   RedisChunkPayloadSchema,
   CacheMetricsSchema,
+  ChunkCacheEntrySchema,
+  ReaderMemorySampleSchema,
   CHUNK_CACHE_TTL_SEC,
   EDGE_HIT_SLA_MS,
   EDGE_SELFHEAL_MS,
@@ -643,6 +658,8 @@ export type {
   ChunkCacheKeyParams,
   RedisChunkPayload,
   CacheMetrics,
+  ChunkCacheEntry,
+  ReaderMemorySample,
 } from './schemas/chunk-cache.schema';
 export {
   ForensicWatermarkSchema,
@@ -893,6 +910,7 @@ export {
   VIDEO_TOKEN_RENEW_SEC,
   VIDEO_PLAYER_MAX_BUFFER_SEC,
   VIDEO_PLAYER_MAX_MAX_BUFFER_SEC,
+  VIDEO_PLAYER_BACK_BUFFER_SEC,
   VIDEO_429_RETRY_BASE_MS,
   videoRateLimitKey,
   videoHeartbeatKey,
@@ -1087,10 +1105,24 @@ export {
   PlatformKindEnum,
   CapabilityFlagsSchema,
   PlatformContextSchema,
+  WorkspacePaneSchema,
+  WorkspaceStateSchema,
+  BreakpointEnum,
+  NavTabSchema,
+  DesignTokenSetSchema,
   FRONTEND_INITIAL_JS_BUDGET_KB,
   platformKindForEnvironment,
 } from './schemas/frontend-platform.schema';
-export type { PlatformKind, CapabilityFlags, PlatformContext } from './schemas/frontend-platform.schema';
+export type {
+  PlatformKind,
+  CapabilityFlags,
+  PlatformContext,
+  WorkspacePane,
+  WorkspaceState,
+  Breakpoint,
+  NavTab,
+  DesignTokenSet,
+} from './schemas/frontend-platform.schema';
 export {
   ThumbnailCueSchema,
   VideoSpriteManifestSchema,
@@ -1751,6 +1783,11 @@ export {
   TAX_WITHHELD_STREAM,
   TAX_PDF_BUDGET_MS,
   calculate3PercentWithholding,
+  SETTLEMENT_WHT_RATE,
+  WithholdingTaxRateEnum,
+  SettlementBreakdownSchema,
+  withholdingTaxRate,
+  calculateSettlementBreakdown,
   verifyThaiTaxId,
   completeThaiTaxId,
   tawiCertificateNo,
@@ -1767,6 +1804,8 @@ export type {
   TaxProfile,
   CalculateTaxRequest,
   WithholdingTaxCertificate,
+  WithholdingTaxRate,
+  SettlementBreakdown,
 } from './schemas/tax-contract';
 export {
   BadgeCategoryEnum,

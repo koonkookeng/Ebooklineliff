@@ -12,6 +12,8 @@ export interface EdgeCspOptions {
   isDev?: boolean;
   /** Plain-HTTP request: omit `upgrade-insecure-requests` (local dev over http). */
   allowInsecure?: boolean;
+  /** Request runs inside a LINE frame (LIFF/Mini App). Web-only pages pass false. */
+  liffFramed?: boolean;
 }
 
 export function mintEdgeNonce(): string {
@@ -23,7 +25,7 @@ export function mintEdgeNonce(): string {
 }
 
 export function buildEdgeCspHeader(options: EdgeCspOptions = {}): string {
-  const { nonce = '', isDev = false, allowInsecure = false } = options;
+  const { nonce = '', isDev = false, allowInsecure = false, liffFramed = true } = options;
   const scriptSrc = [
     "'self'",
     ...(nonce ? [`'nonce-${nonce}'`] : []),
@@ -44,7 +46,9 @@ export function buildEdgeCspHeader(options: EdgeCspOptions = {}): string {
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'self' https://liff.line.me https://*.line.me",
+    liffFramed
+      ? "frame-ancestors 'self' https://liff.line.me https://*.line.me"
+      : "frame-ancestors 'self'",
     'report-uri /api/security/csp-report',
     ...(allowInsecure ? [] : ['upgrade-insecure-requests']),
   ].join('; ');

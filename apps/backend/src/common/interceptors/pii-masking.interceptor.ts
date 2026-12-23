@@ -39,7 +39,15 @@ export class PiiMaskingInterceptor implements NestInterceptor {
   constructor(private readonly cryptoService: FieldEncryptionService) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const request = context.switchToHttp().getRequest() as { user?: RequestUser } | undefined;
+    const request = context.switchToHttp().getRequest() as
+      | { user?: RequestUser; url?: string }
+      | undefined;
+    // Auth endpoints exist to hand credentials to the caller. Masking
+    // `accessToken`/`refreshToken` there makes the BFF store "***MASKED***"
+    // as the session cookie, so every login immediately looks expired.
+    // PII masking stays active everywhere else.
+    const path = (request?.url ?? '').split('?')[0] ?? '';
+    if (path.startsWith('/api/v1/auth/')) return next.handle();
     const user = request?.user;
     const role = user?.role ?? 'MEMBER';
     const userId = user?.id;

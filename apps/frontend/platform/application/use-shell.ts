@@ -3,7 +3,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { usePlatform } from './platform-context';
+import { usePlatform } from './use-platform';
 import { resolveShell, type ShellKind } from '../domain/shell-policy';
 
 export function useShell(): ShellKind | null {

@@ -10,11 +10,18 @@
 // - Stream token auto-renews every 8s in the background (§2.2 SUCCESS).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  QUALITY_LADDER,
   VIDEO_PLAYER_MAX_BUFFER_SEC,
   VIDEO_PLAYER_MAX_MAX_BUFFER_SEC,
+  VIDEO_PLAYER_BACK_BUFFER_SEC,
   VIDEO_TOKEN_RENEW_SEC,
   videoBackoffMs,
 } from '@repo/shared';
+
+/** LIFF memory guard (§2.1): ABR never climbs above the 720p rung. */
+const HLS_QUALITY_CAP_BPS =
+  QUALITY_LADDER.find((rung) => rung.quality === 'QUALITY_720P')?.bandwidthBps ??
+  QUALITY_LADDER[QUALITY_LADDER.length - 1].bandwidthBps;
 
 export type HlsPlayerUiState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
 
@@ -119,6 +126,11 @@ export function HlsVideoPlayer({ lessonId, initialStreamToken, onRateLimited, sr
         const instance = new Ctor({
           maxBufferLength: VIDEO_PLAYER_MAX_BUFFER_SEC,
           maxMaxBufferLength: VIDEO_PLAYER_MAX_MAX_BUFFER_SEC,
+          // Phase 158: drop played segments so RAM stays flat on long lessons.
+          backBufferLength: VIDEO_PLAYER_BACK_BUFFER_SEC,
+          // Quality cap: never ABR above the 720p rung on a memory-tight LIFF.
+          capLevelToPlayerSize: true,
+          abr: { maxBitrate: HLS_QUALITY_CAP_BPS },
           enableWorker: true,
           xhrSetup: (xhr: XMLHttpRequest, url: string) => {
             if (url.includes('/segments/') || url.includes('/key')) {

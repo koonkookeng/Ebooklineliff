@@ -56,6 +56,17 @@ export function resolvePublicOrigin(req: NextRequest): string {
  * provider console); without it the proxy-aware request origin is used.
  */
 export function publicAppOrigin(req: NextRequest): string {
+  const requestOrigin = resolvePublicOrigin(req);
+  // Local development: keep the OAuth redirect on the exact origin the browser
+  // is using (the state cookie is origin-bound). WEB_APP_URL may still point at
+  // an ngrok tunnel for LINE MINI App/webhook work, which must not hijack a
+  // localhost login round-trip.
+  try {
+    const host = new URL(requestOrigin).hostname;
+    if (host === 'localhost' || host === '127.0.0.1') return requestOrigin;
+  } catch {
+    // fall through to the configured origin
+  }
   const configured = (process.env.WEB_APP_URL ?? process.env.NEXT_PUBLIC_WEB_APP_URL ?? '').trim();
   if (configured) {
     try {
@@ -64,7 +75,7 @@ export function publicAppOrigin(req: NextRequest): string {
       // fall through to request origin
     }
   }
-  return resolvePublicOrigin(req);
+  return requestOrigin;
 }
 
 export function safeNextPath(next: unknown): string {

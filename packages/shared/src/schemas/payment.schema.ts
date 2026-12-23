@@ -8,6 +8,18 @@ export { OrderStatusEnum };
 export const PaymentStatusEnum = z.enum(['UNPAID', 'PENDING_SLIP', 'VERIFIED', 'FAILED', 'REFUNDED']);
 export type PaymentStatus = z.infer<typeof PaymentStatusEnum>;
 
+/** Phase 159: server-owned payment intent lifecycle. */
+export const PaymentIntentStateEnum = z.enum([
+  'CREATED',
+  'AWAITING_PAYMENT',
+  'VERIFYING',
+  'PAID',
+  'NEEDS_REVIEW',
+  'FAILED',
+  'REFUNDED',
+]);
+export type PaymentIntentState = z.infer<typeof PaymentIntentStateEnum>;
+
 export const VerifySlipInputSchema = z.object({
   orderId: z.string().uuid(),
   slipImageUrl: z.string().url('Invalid slip image URL'),

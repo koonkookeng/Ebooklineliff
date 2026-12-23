@@ -32,6 +32,11 @@ export interface ReadinessPaymentPort {
   probe(): Promise<boolean>;
 }
 
+/** Object-storage (R2) health port — injected by callers that own the vault. */
+export interface ReadinessStoragePort {
+  probe(): Promise<boolean>;
+}
+
 const CIRCUIT_KEY = 'golive:circuit-open';
 const CIRCUIT_TTL_SEC = 300;
 const PAYMENT_PROBE_TIMEOUT_MS = 1500;
@@ -69,6 +74,7 @@ export interface ReadinessCheck {
   status: ProductionHealthStatus;
   database: { up: boolean; elapsedMs: number };
   redis: { up: boolean; elapsedMs: number };
+  r2: { up: boolean; elapsedMs: number };
   elapsedMs: number;
   checkedAt: string;
 }
@@ -98,15 +104,21 @@ export class GoLiveAuditService {
     private readonly db: ReadinessDbPort,
     private readonly edge: ReadinessEdgePort,
     @Optional() private readonly payment: ReadinessPaymentPort = defaultPaymentProbe(),
+    @Optional() private readonly storage?: ReadinessStoragePort,
   ) {}
 
   /** Kubernetes readiness probe shape (redacted, fast). */
   async readiness(): Promise<ReadinessCheck> {
     const started = Date.now();
-    const [database, redis, paymentUp] = await Promise.all([
+    const [database, redis, paymentUp, r2] = await Promise.all([
       timed(() => this.db.queryRaw('SELECT 1')),
       timed(() => this.edge.get('golive:readiness:probe')),
       this.payment.probe().catch(() => false),
+      this.storage
+        ? timed(async () => {
+            if (!(await this.storage!.probe())) throw new Error('R2_UNAVAILABLE');
+          })
+        : Promise.resolve({ up: true, elapsedMs: 0 }),
     ]);
     // The circuit is sticky in the edge cache: an upstream outage trips it,
     // and only a healthy payment probe clears it. The UI gate maps
@@ -127,18 +139,20 @@ export class GoLiveAuditService {
     }
     // DB outage is unrecoverable (CRITICAL_FAILURE); a payment/upstream
     // outage means maintenance (circuit open); a Redis-only outage still
-    // serves cached reads (DEGRADED). Never report HEALTHY on a failed ping.
+    // serves cached reads and an R2 outage still serves the edge cache
+    // (DEGRADED). Never report HEALTHY on a failed ping.
     const status: ProductionHealthStatus = !database.up
       ? 'CRITICAL_FAILURE'
       : circuitOpen
         ? 'MAINTENANCE'
-        : redis.up
+        : redis.up && r2.up
           ? 'HEALTHY'
           : 'DEGRADED';
     return {
       status,
       database,
       redis,
+      r2,
       elapsedMs: Date.now() - started,
       checkedAt: new Date().toISOString(),
     };

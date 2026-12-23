@@ -23,3 +23,12 @@ export const EntitlementSchema = z.object({
   createdAt: z.string(),
 });
 export type Entitlement = z.infer<typeof EntitlementSchema>;
+
+/** Phase 159: explicit outcome of a grant run (idempotent, auditable). */
+export const EntitlementGrantResultSchema = z.object({
+  orderId: z.string().min(1),
+  granted: z.array(z.string().min(1)),
+  skipped: z.array(z.string().min(1)),
+  idempotent: z.boolean(),
+});
+export type EntitlementGrantResult = z.infer<typeof EntitlementGrantResultSchema>;

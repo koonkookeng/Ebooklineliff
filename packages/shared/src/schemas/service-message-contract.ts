@@ -25,6 +25,8 @@ export const ServiceMessageDispatchPayloadSchema = z.object({
   templateId: z.string().uuid().optional(),
   parameters: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
   fallbackPhone: z.string().optional(),
+  // Phase 157: retries must not double-send a receipt (queue + Redis window).
+  idempotencyKey: z.string().min(8).optional(),
 });
 
 export const DispatchStatusEnum = z.enum(['QUEUED', 'PROCESSING', 'DELIVERED', 'FAILED', 'FALLBACK_SENT']);

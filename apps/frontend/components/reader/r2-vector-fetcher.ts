@@ -6,6 +6,10 @@
 // - Transport is the vault proxy (/api/v1/media-vault/chunk — JWT cookie binds
 //   identity; preview pages stay server-gated, Gate 4).
 // - Zero new deps (fetch only). Framework-free: unit-tested without React.
+// - Window math delegates to the shared readerWindowPages helper (no radius
+//   duplication in the component, Phase 158 §3.2).
+import { readerWindowPages } from '@repo/shared';
+
 export interface R2VectorChunkResponse {
   pageNumber: number;
   vectorSvgContent: string;
@@ -18,7 +22,6 @@ export interface R2VectorChunkResponse {
 
 export class R2CanvasChunkFetcher {
   private readonly memoryCache = new Map<number, R2VectorChunkResponse>();
-  private readonly maxMemoryPages = 3;
 
   constructor(
     private readonly productId: string,
@@ -51,13 +54,13 @@ export class R2CanvasChunkFetcher {
 
   /** Prefetch the window around N (fire-and-forget warm, never throws). */
   async prefetchWindow(pageNumber: number): Promise<void> {
-    const targets = [pageNumber - 1, pageNumber, pageNumber + 1].filter((p) => p > 0);
+    const targets = readerWindowPages(pageNumber);
     await Promise.allSettled(targets.map((p) => this.fetchPageChunk(p).catch(() => undefined)));
   }
 
   private evictOutOfBoundsPages(currentPage: number): void {
-    if (this.memoryCache.size <= this.maxMemoryPages) return;
-    const valid = new Set([currentPage - 1, currentPage, currentPage + 1]);
+    const valid = new Set(readerWindowPages(currentPage));
+    if (this.memoryCache.size <= valid.size) return;
     for (const key of this.memoryCache.keys()) {
       if (!valid.has(key)) this.memoryCache.delete(key);
     }

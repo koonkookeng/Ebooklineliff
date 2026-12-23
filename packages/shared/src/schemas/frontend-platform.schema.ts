@@ -42,6 +42,47 @@ export const PlatformContextSchema = z.object({
 });
 export type PlatformContext = z.infer<typeof PlatformContextSchema>;
 
+// ---------- Phase 156: desktop workspace panes (client state only) ----------
+export const WorkspacePaneSchema = z.object({
+  id: z.string().min(1),
+  route: z.string().startsWith('/'),
+  title: z.string().min(1),
+  pinned: z.boolean().default(false),
+});
+export type WorkspacePane = z.infer<typeof WorkspacePaneSchema>;
+
+// ---------- Phase 166: design system contract (parity mirror of CSS tokens) ----------
+export const BreakpointEnum = z.enum(['SM', 'MD', 'LG', 'XL', 'XXL']);
+export type Breakpoint = z.infer<typeof BreakpointEnum>;
+
+export const NavTabSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  href: z.string().startsWith('/'),
+  icon: z.string().min(1),
+  requiresAuth: z.boolean().default(false),
+});
+export type NavTab = z.infer<typeof NavTabSchema>;
+
+/** Mirrors the real token values in apps/frontend/styles/globals.css. */
+export const DesignTokenSetSchema = z.object({
+  primary: z.string().min(4),
+  secondary: z.string().min(4),
+  accent: z.string().min(4),
+  background: z.string().min(4),
+  foreground: z.string().min(4),
+  radius: z.string().min(1),
+  fontTenant: z.string().min(1),
+});
+export type DesignTokenSet = z.infer<typeof DesignTokenSetSchema>;
+
+export const WorkspaceStateSchema = z.object({
+  panes: z.array(WorkspacePaneSchema).max(3),
+  activePaneId: z.string().min(1).nullable(),
+  commandPaletteOpen: z.boolean().default(false),
+});
+export type WorkspaceState = z.infer<typeof WorkspaceStateSchema>;
+
 /** LINE in-app environments map to the LIFF shell; everything else is Web. */
 export function platformKindForEnvironment(
   environment: z.infer<typeof RuntimeEnvironmentEnum>,

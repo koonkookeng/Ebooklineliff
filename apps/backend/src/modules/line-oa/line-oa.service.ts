@@ -42,6 +42,30 @@ export function verifyLineSignature(rawBody: string, signature: string, channelS
   }
 }
 
+/**
+ * Every LINE channel secret this deployment knows about (Messaging API, LINE
+ * OA, LINE Login and the MINI App developing/review/published channels).
+ * The LINE console may register the webhook under any of these channels, and
+ * each one signs with its own secret, so verification tries all of them.
+ */
+export function lineChannelSecrets(): string[] {
+  const keys = [
+    'LINE_CHANNEL_SECRET',
+    'LINE_OA_CHANNEL_SECRET',
+    'LINE_LOGIN_CHANNEL_SECRET',
+    'LINE_MINI_APP_CHANNEL_SECRET_DEVELOPING',
+    'LINE_MINI_APP_CHANNEL_SECRET_REVIEW',
+    'LINE_MINI_APP_CHANNEL_SECRET_PUBLISHED',
+  ];
+  const secrets = keys.map((key) => process.env[key]?.trim()).filter((s): s is string => Boolean(s));
+  return [...new Set(secrets)];
+}
+
+/** Verify against all configured channel secrets (see lineChannelSecrets). */
+export function verifyLineSignatureFromEnv(rawBody: string, signature: string): boolean {
+  return lineChannelSecrets().some((secret) => verifyLineSignature(rawBody, signature, secret));
+}
+
 export interface OaWebhookEvent {
   type?: unknown;
   source?: { userId?: unknown };
@@ -61,8 +85,7 @@ export class LineOAService {
   }
 
   verifySignature(rawBody: string, signature: string): boolean {
-    const secret = process.env.LINE_OA_CHANNEL_SECRET ?? process.env.LINE_CHANNEL_SECRET ?? '';
-    return verifyLineSignature(rawBody, signature, secret);
+    return verifyLineSignatureFromEnv(rawBody, signature);
   }
 
   /** Public (secret-free) OA config for the LIFF login flow. */

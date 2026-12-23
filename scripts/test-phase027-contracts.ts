@@ -298,7 +298,7 @@ async function main(): Promise<void> {
   const dialog = readFileSync('apps/frontend/components/navigation/ExitConfirmDialog.tsx', 'utf8');
   assert.ok(dialog.includes('alertdialog') && dialog.includes('อยู่ต่อ'));
   assert.ok(!dialog.includes("from 'lucide") && !dialog.includes('from "lucide'), 'zero new deps: no lucide import');
-  const layout = readFileSync('apps/frontend/app/(liff)/layout.tsx', 'utf8');
+  const layout = readFileSync('apps/frontend/platform/presentation/liff-shell.tsx', 'utf8');
   assert.ok(layout.includes('LiffRouterProvider'));
   const syncProxy = readFileSync('apps/frontend/app/api/v1/navigation/sync/route.ts', 'utf8');
   assert.ok(syncProxy.includes('/api/v1/navigation/sync'));

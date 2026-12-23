@@ -3,9 +3,10 @@
 // - Redis-first (60s per-page payload, BDD-1); DB refill on miss; privacy
 //   lattice applied per reader (Gate 4); author overlay flagged.
 // - Port-based for DB-free tests. Zero new deps.
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional, ForbiddenException } from '@nestjs/common';
 import { canViewNote, isAuthorNote, socialPageKey } from '@repo/shared';
 import type { SocialNoteRow, SocialNoteRepository } from '../domain/social-note.repository.interface';
+import type { EntitlementPort } from '../domain/entitlement.port';
 
 export interface PageCachePort {
   get(key: string): Promise<string | null>;
@@ -33,9 +34,15 @@ export class FetchPageNotesUsecase {
     private readonly repo: SocialNoteRepository,
     private readonly cache: PageCachePort,
     private readonly groups: ReaderGroupsPort,
+    @Optional() private readonly entitlement?: EntitlementPort,
   ) {}
 
   async execute(args: { readerUserId: string; ebookId: string; pageNumber: number }): Promise<PageNoteView[]> {
+    // Phase 161: notes belong to the course/book, not to the world. Fail closed
+    // when a reader does not own the content (the module always wires the port).
+    if (this.entitlement && !(await this.entitlement.hasAccess(args.readerUserId, args.ebookId).catch(() => false))) {
+      throw new ForbiddenException('No access to this content');
+    }
     const key = socialPageKey(args.ebookId, args.pageNumber);
     const hit = await this.cache.get(key).catch(() => null);
     let rows: SocialNoteRow[];

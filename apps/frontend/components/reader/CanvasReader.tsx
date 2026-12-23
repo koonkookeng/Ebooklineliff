@@ -4,6 +4,7 @@
  * States: LIFF_INIT -> IDLE -> LOADING -> SUCCESS / ERROR (retry).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { readerWindowPages } from '@repo/shared';
 import { useReaderStore } from '../../stores/useReaderStore';
 import { useViewportKeepAlive } from '../keep-alive/useKeepAlive';
 import { releaseBlobUrls } from '../../lib/keep-alive/keep-alive-client';
@@ -103,7 +104,7 @@ export default function CanvasReader({ productId, userIdHash }: { productId: str
       setError(null);
       setWatermark(null);
       try {
-        const targets = [currentPage - 1, currentPage, currentPage + 1].filter((p) => p > 0);
+        const targets = readerWindowPages(currentPage);
         const next = new Map<number, string>();
         for (const p of targets) {
           if (cache.current.has(p)) {

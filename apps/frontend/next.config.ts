@@ -7,6 +7,11 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // dev and production builds must never share an output directory: a running
+  // `next dev` rewrites `.next` while `next build` reads it, which drops route
+  // entries and surfaces as "Invariant: no direct app page entry found for ...".
+  // Production keeps `.next` (Dockerfile + turbo outputs); dev uses `.next-dev`.
+  distDir: process.env.NEXT_DIST_DIR ?? (process.env.NODE_ENV === 'development' ? '.next-dev' : '.next'),
   // Container/runtime artifact: .next/standalone + .next/static + public
   // (see apps/frontend/Dockerfile). Keeps the production image small.
   output: 'standalone',

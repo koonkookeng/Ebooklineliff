@@ -14,10 +14,12 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { createHash, createHmac, randomBytes, randomUUID, createCipheriv } from 'node:crypto';
 import {
+  DEVICE_PLAN_LIMIT,
   OFFLINE_LICENSE_DEFAULT_DAYS,
   OFFLINE_LICENSE_MAX_DAYS,
   OFFLINE_LICENSE_STREAM,
   licenseCanonical,
+  withinDeviceLimit,
   type OfflineLicenseToken,
 } from '@repo/shared';
 
@@ -103,6 +105,23 @@ export class OfflineLicenseService {
       .findUnique({ where: { userId_productId: { userId, productId } } })
       .catch(() => null);
     if (!grant) return { ok: false, error: 'FORBIDDEN' };
+
+    // Phase 163: anti-sharing device limit. Enforced only when the table port
+    // exposes findMany (Prisma does); older test doubles degrade gracefully.
+    const devicePort = this.tables.offlineLicense as unknown as {
+      findMany?: (args: unknown) => Promise<Array<{ deviceIdHash: string; isRevoked: boolean; validUntil: Date }>>;
+    };
+    if (typeof devicePort.findMany === 'function') {
+      const rows = await devicePort
+        .findMany({ where: { userId, productId, isRevoked: false } })
+        .catch(() => []);
+      const now = Date.now();
+      const active = rows.filter((row) => new Date(row.validUntil).getTime() > now);
+      const knownDevice = active.some((row) => row.deviceIdHash === deviceIdHash);
+      if (!knownDevice && !withinDeviceLimit(active.length, DEVICE_PLAN_LIMIT)) {
+        return { ok: false, error: 'DEVICE_LIMIT' };
+      }
+    }
     const days = Math.min(Math.max(1, Math.floor(maxOfflineDays)), OFFLINE_LICENSE_MAX_DAYS);
     const licenseId = randomUUID();
     const validUntil = new Date(Date.now() + days * 86400000).toISOString();

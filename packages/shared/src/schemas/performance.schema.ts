@@ -63,6 +63,26 @@ export const TelemetryIngestSchema = z.object({
 });
 export type TelemetryIngest = z.infer<typeof TelemetryIngestSchema>;
 
+// Phase 164 §3.2 additive observability contracts: one SLO vocabulary shared by
+// dashboards/alerts and one platform-tagged trace span (LINE_LIFF/WEB/BACKEND).
+export const SloTargetSchema = z.object({
+  name: z.string().min(1),
+  target: z.number().min(0).max(1),
+  window: z.enum(['1d', '7d', '30d']),
+  metric: z.enum(['AVAILABILITY', 'LATENCY_P95', 'ERROR_RATE']),
+});
+export type SloTarget = z.infer<typeof SloTargetSchema>;
+
+export const TraceSpanSchema = z.object({
+  traceId: z.string().min(16),
+  spanId: z.string().min(8),
+  name: z.string().min(1),
+  durationMs: z.number().nonnegative(),
+  platform: z.enum(['LINE_LIFF', 'WEB', 'BACKEND']),
+  status: z.enum(['OK', 'ERROR']),
+});
+export type TraceSpan = z.infer<typeof TraceSpanSchema>;
+
 /** Hard initial-bundle ceiling (bytes) — BDD Scenario 1, Gate 1. */
 export const BUNDLE_MAX_BYTES = 2 * 1024 * 1024;
 /** Per-chunk ceiling (bytes) — splitChunks maxSize mirror (Gate 5). */

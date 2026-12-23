@@ -223,7 +223,7 @@ function sectionParity(): void {
   assert.ok(client.includes('subscribePreferenceStream') && client.includes('syncOfflinePreference'));
   const reader = readFileSync('apps/frontend/components/reader/CanvasReader.tsx', 'utf8');
   assert.ok(reader.includes('--canvas-filter'));
-  const layout = readFileSync('apps/frontend/app/(liff)/layout.tsx', 'utf8');
+  const layout = readFileSync('apps/frontend/platform/presentation/liff-shell.tsx', 'utf8');
   assert.ok(layout.includes('ThemeProvider'));
   for (const p of [
     'apps/frontend/app/api/v1/preferences/route.ts',

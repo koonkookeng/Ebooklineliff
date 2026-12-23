@@ -201,6 +201,42 @@ export class R2StorageService {
     throw new Error(`R2 GET unreadable body for ${objectKey}`);
   }
 
+  /**
+   * Phase 164 readiness probe: signed HEAD on the bucket, bounded and
+   * non-throwing. Unconfigured R2 returns true (no signal to probe, matching
+   * the payment probe). Any answer below 5xx proves the origin is reachable;
+   * network faults/5xx report false. Readiness treats a false as DEGRADED.
+   */
+  async probe(timeoutMs = 1500): Promise<boolean> {
+    let cfg: R2Config;
+    try {
+      cfg = this.config();
+    } catch {
+      return true;
+    }
+    const { amzDate, dateStamp } = amzDates();
+    const payloadHash = sha256Hex('');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(`${this.endpointFor(cfg.accountId)}/${cfg.bucket}/`, {
+        method: 'HEAD',
+        headers: {
+          Authorization: this.authHeader(cfg, 'HEAD', '', payloadHash, 'application/octet-stream', amzDate, dateStamp),
+          'Content-Type': 'application/octet-stream',
+          'x-amz-date': amzDate,
+          'x-amz-content-sha256': payloadHash,
+        },
+        signal: controller.signal,
+      });
+      return res.status < 500;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   /** Signed PUT object (chunk/segment upload, BDD Scenario 3). */
   async putObject(objectKey: string, body: string | Buffer, contentType: string): Promise<{ eTag: string }> {
     const payload = typeof body === 'string' ? body : body.toString('utf-8');

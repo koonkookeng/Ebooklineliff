@@ -5,7 +5,7 @@
 export const SESSION_COOKIE = '__Host-next-auth.session-token';
 export const TENANT_HEADER = 'x-tenant-id';
 
-interface SessionUser {
+export interface SessionUser {
   id: string;
   displayName: string;
   avatarUrl: string | null;
@@ -14,6 +14,7 @@ interface SessionUser {
 
 // In-memory holder only (<5MB auth state budget); tokens stay in HTTP-Only cookies.
 let memoryUser: SessionUser | null = null;
+const sessionListeners = new Set<() => void>();
 
 export function getMemoryUser(): SessionUser | null {
   return memoryUser;
@@ -21,6 +22,23 @@ export function getMemoryUser(): SessionUser | null {
 
 export function setMemoryUser(user: SessionUser | null): void {
   memoryUser = user;
+  for (const listener of sessionListeners) listener();
+}
+
+/** useSyncExternalStore bridge (Phase 141 session façade). */
+export function subscribeSession(listener: () => void): () => void {
+  sessionListeners.add(listener);
+  return () => {
+    sessionListeners.delete(listener);
+  };
+}
+
+export function getSessionSnapshot(): SessionUser | null {
+  return memoryUser;
+}
+
+export function getServerSessionSnapshot(): SessionUser | null {
+  return null;
 }
 
 export function clearMemoryUser(): void {

@@ -66,8 +66,16 @@ export function useNetworkStatus(pingCadenceMs = NETWORK_PING_CADENCE_MS) {
         clearTimeout(timeoutId);
       }
       if (!liveRef.current) return;
+      // An HTTP error still proves the network path works. Only an
+      // unreachable endpoint means "offline" — an auth gate (401/403) or
+      // the edge rate limiter (429) must not show a false "no internet"
+      // banner.
       if (!res.ok) {
-        setState('OFFLINE_DISCONNECTED');
+        if (res.status === 401 || res.status === 403 || res.status === 429) {
+          setState('ONLINE_STABLE');
+        } else {
+          setState('OFFLINE_DISCONNECTED');
+        }
         return;
       }
       const roundTripMs = Math.round(performance.now() - start);

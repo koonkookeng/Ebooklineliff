@@ -76,7 +76,7 @@ jobs:
       - run: pnpm exec prisma db push --schema packages/db/prisma/schema.prisma --skip-generate
       - run: pnpm db:seed -- --demo
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e --project=chromium
+      - run: pnpm test:e2e --project=web-desktop
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

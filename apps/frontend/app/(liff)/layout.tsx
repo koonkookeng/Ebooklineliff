@@ -1,36 +1,18 @@
-// SSOT Phase 021 Task 5 — LIFF segment layout (tenant-aware LiffProvider wrapper)
-// Phase 023 §9: DynamicHeaderIntegrator mounted above segment content (null-safe:
-// renders nothing until a page sets header context).
+// SSOT Phase 141 §6.3/§7 (Task 7) — adaptive segment layout
 // Canonical: apps/frontend/app/(liff)/layout.tsx
-// - Reads ?tenant= for multi-tenant LIFF ID resolution (middleware injects x-liff-id)
-// - Dynamic import with ssr:false equivalent: provider is 'use client' + dynamic SDK import
+// - Reads ?tenant= and the tenant-theme cookie to resolve the LIFF ID
+//   (middleware injects x-liff-id / tenant branding).
+// - One URL, one page, two shells: resolveShell() decides from the runtime
+//   environment + route policy (web-only workspace, LIFF-first reader/player,
+//   otherwise the environment). Web visitors get the light WebShell instead of
+//   mounting LIFF providers they can never use; LINE users keep LiffShell.
 'use client';
 
 import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { LiffProvider } from './providers/liff-provider';
-import { DynamicHeaderIntegrator } from '../../components/header/DynamicHeaderIntegrator';
-import { LiffRouterProvider } from '../../components/navigation/liff-router-provider';
-// Phase 029 §6: null-render perf hosts (dwell prefetch + RUM beacons, zero-touch).
-import { PrefetchObserver } from '../../components/performance/PrefetchObserver';
-import { RumReporter } from '../../components/performance/RumReporter';
-// Phase 030 Task 5: segment theme sync (CSS vars + native navbar, null-render).
-import { TenantThemeProvider } from '../../providers/TenantThemeProvider';
-// Phase 072 Task 5: company theme switching (logo + typography + surfaces).
-import { DynamicCompanyThemeProvider } from '../../components/theme/DynamicThemeProvider';
-// Phase 066 Task 6: cross-platform reading theme (tokens + tab/device sync).
-import { ThemeProvider } from '../../providers/theme-provider';
-// Phase 031 Task 4: viewport keep-alive (chat-switch state preservation).
-import { KeepAliveProvider } from '../../components/keep-alive/KeepAliveProvider';
-// Phase 033 Task 3: instant auto-update checker (null-render when current).
-import { AutoUpdateChecker } from '../../components/updater/AutoUpdateChecker';
-// Phase 069 Task 7: network monitor banner (null-render when stable).
-import { NetworkMonitorProvider } from '../../providers/NetworkMonitorProvider';
-// Phase 130 §2.2: 5-state production UI gate (boot/degraded/circuit/critical).
-import { ProductionStateGate } from '../../components/go-live/ProductionStateGate';
-
-const CLIENT_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.0.0-dev';
-const CLIENT_BUILD_HASH = process.env.NEXT_PUBLIC_BUILD_HASH ?? 'dev-local';
+import { LiffShell } from '../../platform/presentation/liff-shell';
+import { WebShell } from '../../platform/presentation/web-shell';
+import { useShell } from '../../platform/application/use-shell';
 
 /**
  * Tenant → LIFF ID from the middleware-written `tenant-theme` cookie (the same
@@ -67,26 +49,18 @@ function LiffSegmentInner({ children }: { children: React.ReactNode }) {
   const params = useSearchParams();
   const tenantId = params.get('tenant') ?? 'default';
   const liffId = resolveLiffId(tenantId);
+  const shell = useShell();
+  // Detection runs in the first effect (PlatformProvider). Until then the
+  // lightweight Web shell is the neutral choice: it never mounts LIFF
+  // providers in a normal browser, and LINE users swap to LiffShell one frame
+  // later (LiffShell shows its own splash while liff.init() runs).
+  if (shell !== 'LINE_LIFF') {
+    return <WebShell slug={tenantId}>{children}</WebShell>;
+  }
   return (
-      <LiffProvider liffId={liffId} tenantId={tenantId}>
-        <NetworkMonitorProvider>
-        <LiffRouterProvider>
-        <TenantThemeProvider>
-          <DynamicCompanyThemeProvider slug={tenantId}>
-          <ThemeProvider>
-          <KeepAliveProvider>
-            <DynamicHeaderIntegrator />
-            <PrefetchObserver />
-            <RumReporter />
-            <AutoUpdateChecker currentVersion={CLIENT_VERSION} currentBuildHash={CLIENT_BUILD_HASH} />
-            <ProductionStateGate>{children}</ProductionStateGate>
-          </KeepAliveProvider>
-          </ThemeProvider>
-          </DynamicCompanyThemeProvider>
-        </TenantThemeProvider>
-        </LiffRouterProvider>
-        </NetworkMonitorProvider>
-      </LiffProvider>
+    <LiffShell liffId={liffId} tenantId={tenantId}>
+      {children}
+    </LiffShell>
   );
 }
 

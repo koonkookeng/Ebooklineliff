@@ -22,6 +22,50 @@
   --secondary-color: #10b981;
   --accent-color: #f59e0b;
   --brand-logo-url: url(https://cdn.omnichannel.com/logo.svg);
+
+  /* Phase 166 design system (design.md §3) */
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --info: #0284c7;
+  --surface: #ffffff;
+  --surface-muted: #f8fafc;
+  --border: #e2e8f0;
+
+  --font-reading: 'Sarabun', 'Noto Serif', serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+
+  --radius-sm: 0.25rem;
+  --radius-lg: 1rem;
+  --radius-full: 9999px;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.1);
+  --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.14);
+  --shadow-xl: 0 24px 48px rgba(15, 23, 42, 0.18);
+
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+
+  --z-sticky: 10;
+  --z-header: 20;
+  --z-bottom-nav: 30;
+  --z-sheet: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-watermark: 70;
+
+  --ram-budget-mb: 30;
+  --initial-js-kb: 180;
 }
 
 html {

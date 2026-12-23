@@ -10,6 +10,13 @@ import { reportDrmViolationBeacon } from '../../components/reader/forensic-water
 const IDB_DB = 'zene-drm-chunks';
 const IDB_STORE = 'scrambled-cells';
 
+/** A 403 means the short-lived signed blob URL/token lapsed: re-mint at most once. */
+export const DRM_TOKEN_REFRESH_LIMIT = 1;
+
+function requestDrmChunk(productId: string, page: number): Promise<Response> {
+  return fetch(`/api/v1/reader/drm-chunk?productId=${encodeURIComponent(productId)}&page=${page}`);
+}
+
 function idb(): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
     try {
@@ -29,7 +36,13 @@ function idb(): Promise<IDBDatabase | null> {
 export async function fetchDrmChunk(productId: string, page: number): Promise<EncryptedDrmChunkPayload> {
   const key = `${productId}:${page}`;
   try {
-    const res = await fetch(`/api/v1/reader/drm-chunk?productId=${encodeURIComponent(productId)}&page=${page}`);
+    let res = await requestDrmChunk(productId, page);
+    // Signed URL expired (403) → refresh the token once, then give up to cache.
+    let refreshes = 0;
+    while (res.status === 403 && refreshes < DRM_TOKEN_REFRESH_LIMIT) {
+      refreshes += 1;
+      res = await requestDrmChunk(productId, page);
+    }
     const data = (await res.json().catch(() => null)) as unknown;
     const parsed = EncryptedDrmChunkPayloadSchema.safeParse(data);
     if (!parsed.success || !res.ok) throw new Error(`drm chunk ${page}: ${res.status}`);

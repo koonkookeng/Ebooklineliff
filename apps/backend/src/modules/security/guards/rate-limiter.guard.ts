@@ -32,9 +32,10 @@ export function evaluateRateLimit(
  * Health surfaces must never be throttled: kubelet probes (startup every 2s,
  * readiness 10s, liveness 20s) share the node IP counter and would otherwise
  * be 429'd into a crash-loop / traffic cutoff. They are unauthenticated,
- * read-only and cheap.
+ * read-only and cheap. `/network/ping` is the client connectivity probe: if
+ * it were throttled the UI would report "offline" on a healthy connection.
  */
-const RATE_LIMIT_EXEMPT_PREFIXES = ['/healthz', '/health'] as const;
+const RATE_LIMIT_EXEMPT_PREFIXES = ['/healthz', '/health', '/network/ping'] as const;
 
 export function isRateLimitExemptPath(pathname: string | undefined | null): boolean {
   if (!pathname) return false;

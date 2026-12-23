@@ -36,8 +36,8 @@ function sectionConfig(): void {
   assert.ok(config.includes('retries: process.env.CI ? 2 : 0'));
   assert.ok(config.includes("command: 'pnpm run dev'"));
   assert.ok(config.includes("url: 'http://localhost:3000'"));
-  assert.equal((config.match(/name: '(chromium|Mobile Chrome|Mobile Safari)'/g) ?? []).length, 3);
-  ok('Config: e2e dir, env baseURL, CI retries/forbidOnly, webServer, 3 projects');
+  assert.equal((config.match(/name: '(web-desktop|web-mobile|Mobile Safari|liff-mock)'/g) ?? []).length, 4);
+  ok('Config: e2e dir, env baseURL, CI retries/forbidOnly, webServer, 4 projects');
 }
 
 // ---------- 3. Specs are real Playwright specs ----------
@@ -81,7 +81,7 @@ function sectionWorkflow(): void {
     'prisma db push',
     'pnpm db:seed -- --demo',
     'playwright install --with-deps chromium',
-    'pnpm test:e2e --project=chromium',
+    'pnpm test:e2e --project=web-desktop',
   ];
   let last = -1;
   for (const step of steps) {
@@ -90,7 +90,7 @@ function sectionWorkflow(): void {
     last = at;
   }
   const guardAt = yml.indexOf('Check E2E prerequisites');
-  assert.ok(guardAt > 0 && guardAt < yml.indexOf('pnpm test:e2e --project=chromium'), 'prerequisites must be guarded before running');
+  assert.ok(guardAt > 0 && guardAt < yml.indexOf('pnpm test:e2e --project=web-desktop'), 'prerequisites must be guarded before running');
   assert.ok(yml.includes('actions/upload-artifact@v4') && yml.includes('if: failure()'), 'failure report must be uploaded');
   assert.ok(!/ghp_[A-Za-z0-9]{20,}|Bearer [A-Za-z0-9]{20,}/.test(yml), 'no hardcoded credentials');
   ok('Workflow: gated, pgvector+redis services, seeded env, ordered steps, prerequisite guard');
@@ -108,9 +108,9 @@ function sectionIsolation(): void {
 // ---------- 7. Real spec discovery ----------
 function sectionList(): void {
   const out = execFileSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', '--list'], { encoding: 'utf8' });
-  assert.ok(out.includes('Total: 15 tests in 2 files'), `unexpected discovery output:\n${out.slice(-300)}`);
-  for (const project of ['[chromium]', '[Mobile Chrome]', '[Mobile Safari]']) assert.ok(out.includes(project));
-  ok('Real run: 15 tests in 2 files across 3 projects');
+  assert.ok(out.includes('Total: 96 tests in 4 files'), `unexpected discovery output:\n${out.slice(-300)}`);
+  for (const project of ['[web-desktop]', '[web-mobile]', '[Mobile Safari]', '[liff-mock]']) assert.ok(out.includes(project));
+  ok('Real run: 96 tests in 4 files across 4 projects');
 }
 
 // ---------- 8. Memory ----------

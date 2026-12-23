@@ -51,6 +51,29 @@ can afford a workspace layout with tables, charts, printing and keyboard shortcu
   root hub and the public QR verification URL is unchanged.
 - Rollout is behind `NEXT_PUBLIC_PLATFORM_SHELL_V2` with a flag-off rollback.
 
+## Implementation notes (shells, adapters, analytics)
+- **Shell ownership:** `platform/presentation/liff-shell.tsx` owns every LIFF-only
+  provider (auth → network → router → tenant theme → company theme → reading theme →
+  keep-alive → production gate). `platform/presentation/web-shell.tsx` owns the Web
+  providers (company theme → production gate → RUM) and deliberately excludes LIFF
+  auth, keep-alive and the LINE SDK. `app/(liff)/layout.tsx` and `app/(web)/layout.tsx`
+  only resolve tenant parameters and delegate to the shell.
+- **Capability gating:** `KeepAliveGate` reads
+  `useCapability('needsKeepAlive')`, so the keep-alive vault only mounts in a LINE
+  runtime. Null-render hosts (prefetch, RUM, auto-update) are `next/dynamic` imports
+  with `ssr: false` to keep the LIFF initial bundle lean.
+- **Adapters:** `platform/infrastructure/web-adapter.ts` provides capability-gated
+  Web Share / Clipboard / file-picker helpers (no LINE API), while
+  `platform/infrastructure/liff-adapter.ts` remains the only path to `@line/liff`.
+- **Analytics:** `platform/infrastructure/platform-analytics.ts` implements the §7.1
+  events (`platform_shell_selected`, `liff_init_duration`, `web_vitals`,
+  `liff_memory_sample`, `capability_denied`), each carrying the `platform` dimension.
+  Events are dispatched on the `platform:analytics` channel; web vitals also ride the
+  existing public RUM beacon. Persisting the platform dimension is a later backend
+  migration (phase §4), so no schema change happens here.
+- **Memory guard:** the LIFF shell samples `verifyMemoryUsage()` every 15s while
+  visible and reports against `maxRamBudgetMB` (30MB LIFF).
+
 ## Alternatives considered
 - **Two separate frontends** (LIFF and Web): rejected — duplicates business logic,
   doubles maintenance and drifts contracts.

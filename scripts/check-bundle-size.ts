@@ -39,8 +39,17 @@ let bad: string[] = [];
 function walk(d: string) {
   if (!fs.existsSync(d)) return;
   for (const e of fs.readdirSync(d)) {
+    // Build output (`.next`, `.next-dev`) and dependencies are not source; they
+    // can also contain broken symlinks that made statSync throw ENOENT.
+    if (e === 'node_modules' || e.startsWith('.next')) continue;
     const p = path.join(d, e);
-    const s = fs.statSync(p);
+    let s: fs.Stats;
+    try {
+      s = fs.lstatSync(p);
+    } catch {
+      continue;
+    }
+    if (s.isSymbolicLink()) continue;
     if (s.isDirectory()) walk(p);
     else if (p.endsWith('.ts') || p.endsWith('.tsx')) {
       const t = fs.readFileSync(p, 'utf8');

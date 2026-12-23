@@ -10,6 +10,7 @@ import { useSearchParams } from 'next/navigation';
 import { AddressBookManager } from '@/components/identity/AddressBookManager';
 import { LevelBadge } from '@/components/identity/LevelBadge';
 import { DailyAttendanceCalendar } from '@/components/gamification/DailyAttendanceCalendar';
+import { ErrorState, Skeleton } from '@/components/ui';
 import { gameApi, type GamificationProfile } from '@/lib/gamification/gamification-client';
 
 function ProfileInner() {
@@ -31,19 +32,24 @@ function ProfileInner() {
     return () => { cancelled = true; };
   }, [slug, reloadKey]);
 
-  if (loading) return <div className="p-8 text-center" aria-busy="true">กำลังโหลด...</div>;
+  if (loading) {
+    return (
+      <main className="p-4 flex flex-col gap-4" aria-busy="true">
+        <Skeleton variant="avatar" />
+        <Skeleton width="50%" />
+        <Skeleton variant="card" count={2} />
+      </main>
+    );
+  }
 
   if (error) {
     return (
-      <main className="p-8 text-center flex flex-col items-center gap-4 min-h-screen bg-background">
-        <p role="alert" className="text-red-600">{error}</p>
-        <button
-          type="button"
-          onClick={() => setReloadKey((k) => k + 1)}
-          className="px-4 py-2 rounded-xl bg-primary text-white font-bold"
-        >
-          ลองใหม่
-        </button>
+      <main className="p-4 min-h-screen bg-background">
+        <ErrorState
+          title="โหลดข้อมูลโปรไฟล์ไม่สำเร็จ"
+          description={error}
+          onRetry={() => setReloadKey((k) => k + 1)}
+        />
       </main>
     );
   }

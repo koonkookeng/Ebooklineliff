@@ -16,6 +16,7 @@ import { ReaderControlBar } from '../../../../components/reader/ReaderControlBar
 import { BookmarkManager } from '../../../../components/reader/BookmarkManager';
 import { hydrateReaderPreferences, useReaderStore, type ReaderUiState } from '../../../../stores/useReaderStore';
 import { useReadWatchTracker } from '../../../../hooks/useReadWatchTracker';
+import { Skeleton } from '../../../../components/ui';
 
 function LiffReaderInner({ productId }: { productId: string }) {
   const params = useSearchParams();
@@ -65,7 +66,7 @@ function LiffReaderInner({ productId }: { productId: string }) {
   return (
     <main
       className="min-h-screen"
-      style={{ '--reader-bg': '#ffffff', '--primary-color': color } as React.CSSProperties}
+      style={{ '--reader-bg': 'var(--background)', '--primary-color': color } as React.CSSProperties}
       data-ui-state={ui}
     >
       {!isVideo && !offline && isWebEnvironment && (
@@ -129,7 +130,13 @@ function LiffReaderInner({ productId }: { productId: string }) {
 
 export default function LiffReaderPage({ params }: { params: Promise<{ productId: string }> }) {
   return (
-    <Suspense fallback={<main className="p-6" aria-busy="true">กำลังเปิดหนังสือ…</main>}>
+    <Suspense
+      fallback={
+        <main className="p-4" aria-busy="true">
+          <Skeleton variant="card" count={2} />
+        </main>
+      }
+    >
       <LiffReaderParams params={params} />
     </Suspense>
   );
@@ -140,6 +147,12 @@ function LiffReaderParams({ params }: { params: Promise<{ productId: string }> }
   useEffect(() => {
     void params.then((p) => setProductId(p.productId));
   }, [params]);
-  if (!productId) return <main className="p-6" aria-busy="true">กำลังเปิดหนังสือ…</main>;
+  if (!productId) {
+    return (
+      <main className="p-4" aria-busy="true">
+        <Skeleton variant="card" count={2} />
+      </main>
+    );
+  }
   return <LiffReaderInner productId={productId} />;
 }

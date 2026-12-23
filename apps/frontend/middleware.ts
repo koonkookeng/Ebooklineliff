@@ -79,8 +79,14 @@ function applyTenantBranding(res: NextResponse, tenant: string): void {
 // SSOT Phase 028 §6.1 — strict CSP on every edge response (first millisecond,
 // before HTML render). Directives byte-mirror buildCspHeader() (@repo/shared);
 // parity enforced by scripts/test-phase028-contracts.ts.
-function applyCsp(res: NextResponse, nonce: string, isDev: boolean, allowInsecure = false): NextResponse {
-  res.headers.set('Content-Security-Policy', buildEdgeCspHeader({ nonce, isDev, allowInsecure }));
+function applyCsp(
+  res: NextResponse,
+  nonce: string,
+  isDev: boolean,
+  allowInsecure = false,
+  liffFramed = true,
+): NextResponse {
+  res.headers.set('Content-Security-Policy', buildEdgeCspHeader({ nonce, isDev, allowInsecure, liffFramed }));
   res.headers.set('X-Content-Type-Options', 'nosniff');
   res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.headers.set('X-CSP-Nonce', nonce);
@@ -102,6 +108,9 @@ export async function middleware(req: NextRequest) {
     baseDomain: process.env.NEXT_PUBLIC_BASE_DOMAIN || 'omnichannel.com',
   });
   const { pathname } = req.nextUrl;
+  // Phase 163 §9: only a LINE-framed request may be framed by LINE. A normal
+  // browser (or a web-only workspace) gets `frame-ancestors 'self'`.
+  const liffFramed = /Line\/|LIFF\//i.test(req.headers.get('user-agent') ?? '');
   // Phase 028 §6.1: per-request nonce + strict CSP (dev keeps unsafe-eval for HMR).
   const nonce = mintEdgeNonce();
   const isDev = process.env.NODE_ENV === 'development';
@@ -136,7 +145,7 @@ export async function middleware(req: NextRequest) {
           headers: { Location: nativeScheme, 'Cache-Control': 'no-store' },
         });
         applyTenantBranding(redirect, tenantHint);
-        return applyCsp(redirect, nonce, isDev, allowInsecure);
+        return applyCsp(redirect, nonce, isDev, allowInsecure, liffFramed);
       }
       const rewriteUrl = req.nextUrl.clone();
       rewriteUrl.pathname = '/resolve';
@@ -144,9 +153,9 @@ export async function middleware(req: NextRequest) {
       rewriteUrl.searchParams.set('tenant', tenantHint);
       const rewritten = NextResponse.rewrite(rewriteUrl);
       applyTenantBranding(rewritten, tenantHint);
-      return applyCsp(rewritten, nonce, isDev, allowInsecure);
+      return applyCsp(rewritten, nonce, isDev, allowInsecure, liffFramed);
     }
-    return applyCsp(res, nonce, isDev, allowInsecure);
+    return applyCsp(res, nonce, isDev, allowInsecure, liffFramed);
   }
 
   // Static files served from `public/` (covers, banners, icons, fonts, service
@@ -195,6 +204,10 @@ export async function middleware(req: NextRequest) {
     pathname === '/api/v1/infra/health' ||
     // Probe endpoint: load balancers hit this unauthenticated.
     pathname === '/api/health' ||
+    // Phase 069: connectivity ping (public on the backend, no PII). The
+    // NetworkStatusBanner calls it before/without a session; gating it made
+    // a healthy connection look offline (401 → "no internet").
+    pathname === '/api/v1/network/ping' ||
     // GraphQL endpoint (qr-login init needs it anonymously).
     pathname === '/api/graphql' ||
     // Phase 033: cold-start version check carries no auth (versions only).
@@ -221,7 +234,7 @@ export async function middleware(req: NextRequest) {
   ) {
     const res = NextResponse.next();
     applyTenantBranding(res, tenantHint);
-    return applyCsp(res, nonce, isDev, allowInsecure);
+    return applyCsp(res, nonce, isDev, allowInsecure, liffFramed);
   }
 
   const token =
@@ -229,13 +242,13 @@ export async function middleware(req: NextRequest) {
     req.headers.get('authorization')?.replace(/^Bearer /, '');
   if (!token) {
     if (pathname.startsWith('/api/')) {
-      return applyCsp(NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 }), nonce, isDev, allowInsecure);
+      return applyCsp(NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 }), nonce, isDev, allowInsecure, liffFramed);
     }
     const loginUrl = new URL('/login', req.url);
     if (req.method === 'GET' && pathname !== '/login') {
       loginUrl.searchParams.set('next', `${pathname}${req.nextUrl.search}`);
     }
-    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure);
+    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed);
   }
 
   const isProd = process.env.NODE_ENV === 'production';
@@ -244,23 +257,23 @@ export async function middleware(req: NextRequest) {
   // without a configured secret every request fails closed (401 / login).
   if (!secret && isProd) {
     if (pathname.startsWith('/api/')) {
-      return applyCsp(NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 }), nonce, isDev, allowInsecure);
+      return applyCsp(NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 }), nonce, isDev, allowInsecure, liffFramed);
     }
     const loginUrl = new URL('/login', req.url);
     loginUrl.searchParams.set('error', 'session_expired');
-    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure);
+    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed);
   }
   const claims = await verifyHs256(token, secret ?? 'secret-key-144-xz-dev-only-change-me');
   if (!claims?.sub) {
     if (pathname.startsWith('/api/')) {
-      return applyCsp(NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 }), nonce, isDev, allowInsecure);
+      return applyCsp(NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 }), nonce, isDev, allowInsecure, liffFramed);
     }
     const loginUrl = new URL('/login', req.url);
     loginUrl.searchParams.set('error', 'session_expired');
     if (req.method === 'GET' && pathname !== '/login') {
       loginUrl.searchParams.set('next', `${pathname}${req.nextUrl.search}`);
     }
-    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure);
+    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed);
   }
 
   const headers = new Headers(req.headers);
@@ -272,7 +285,7 @@ export async function middleware(req: NextRequest) {
 
   const res = NextResponse.next({ request: { headers } });
   applyTenantBranding(res, claims.tenantId ?? tenantHint);
-  return applyCsp(res, nonce, isDev, allowInsecure);
+  return applyCsp(res, nonce, isDev, allowInsecure, liffFramed);
 }
 
 export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };

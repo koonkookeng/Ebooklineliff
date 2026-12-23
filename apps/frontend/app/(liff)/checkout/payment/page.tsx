@@ -8,6 +8,7 @@ import React, { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { PromptPayQRWidget } from '../../../../components/checkout/PromptPayQRWidget';
 import { SlipUploadZone } from '../../../../components/checkout/slip-upload-zone';
+import { ErrorState, Skeleton } from '../../../../components/ui';
 
 type UiState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
 
@@ -21,9 +22,12 @@ function LiffPaymentInner() {
   if (!orderId) {
     return (
       <main className="mx-auto max-w-md px-4 py-6">
-        <div className="p-3 bg-red-50 text-red-600 text-xs rounded-lg" role="alert">
-          ไม่พบคำสั่งซื้อ กรุณากลับไปหน้า checkout
-        </div>
+        <ErrorState
+          title="ไม่พบคำสั่งซื้อ"
+          description="กรุณากลับไปหน้า checkout เพื่อสร้างคำสั่งซื้อใหม่"
+          supportHref="/checkout"
+          supportLabel="กลับไปหน้า checkout"
+        />
       </main>
     );
   }
@@ -43,7 +47,7 @@ function LiffPaymentInner() {
 
 export default function LiffPaymentPage() {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-md px-4 py-6" aria-busy="true"><div className="h-32 rounded-xl bg-gray-100 animate-pulse" /></main>}>
+    <Suspense fallback={<main className="mx-auto max-w-md px-4 py-6" aria-busy="true"><Skeleton variant="card" count={2} /></main>}>
       <LiffPaymentInner />
     </Suspense>
   );

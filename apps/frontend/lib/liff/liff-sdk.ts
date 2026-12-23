@@ -148,5 +148,63 @@ export function resetLiff(): void {
   initConfig = null;
 }
 
+// ---------- Phase 157: native capability helpers (guarded, optional APIs) ----------
+
+/** LINE share sheet. Returns null when the API is unavailable or cancelled. */
+export async function shareMessages(messages: unknown[]): Promise<{ status: string } | null> {
+  try {
+    const liff = await getLiff();
+    const api = liff as unknown as {
+      isApiAvailable?: (name: string) => boolean;
+      shareTargetPicker?: (messages: unknown[]) => Promise<{ status: string } | null>;
+    };
+    if (api.isApiAvailable && !api.isApiAvailable('shareTargetPicker')) return null;
+    if (typeof api.shareTargetPicker !== 'function') return null;
+    return await api.shareTargetPicker(messages);
+  } catch {
+    return null;
+  }
+}
+
+/** Native LINE image picker (camera/gallery). Empty array when unavailable. */
+export async function chooseImageFromDevice(): Promise<Array<{ blob?: Blob; url?: string }>> {
+  try {
+    const liff = await getLiff();
+    const api = liff as unknown as {
+      chooseImage?: () => Promise<Array<{ blob?: Blob; url?: string }>>;
+    };
+    return typeof api.chooseImage === 'function' ? await api.chooseImage() : [];
+  } catch {
+    return [];
+  }
+}
+
+/** QR/barcode scanner (v2 API preferred). Null when unavailable or cancelled. */
+export async function scanCodeFromCamera(): Promise<string | null> {
+  try {
+    const liff = await getLiff();
+    const api = liff as unknown as {
+      scanCodeV2?: () => Promise<{ value?: string } | null>;
+      scanCode?: () => Promise<{ value?: string } | null>;
+    };
+    const scan = api.scanCodeV2 ?? api.scanCode;
+    if (!scan) return null;
+    const result = await scan();
+    return result?.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Close the LIFF window (native header). No-op outside LINE. */
+export async function closeLineWindow(): Promise<void> {
+  try {
+    const liff = await getLiff();
+    (liff as unknown as { closeWindow?: () => void }).closeWindow?.();
+  } catch {
+    // ignore
+  }
+}
+
 /** Type re-export for consumers */
 export type Liff = typeof import('@line/liff').default;

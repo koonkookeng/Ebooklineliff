@@ -317,7 +317,7 @@ async function main(): Promise<void> {
     assert.ok(customizer.includes(t), `customizer missing ${t}`);
   }
   assert.ok(!customizer.includes("from 'lucide") && !customizer.includes('from "lucide'), 'zero new deps: no lucide import');
-  const layout = readFileSync('apps/frontend/app/(liff)/layout.tsx', 'utf8');
+  const layout = readFileSync('apps/frontend/platform/presentation/liff-shell.tsx', 'utf8');
   assert.ok(layout.includes('TenantThemeProvider'));
   const mw = readFileSync('apps/frontend/middleware.ts', 'utf8');
   assert.ok(mw.includes("'/api/v1/tenant/theme'"));

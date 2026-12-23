@@ -1,10 +1,15 @@
-// SSOT Phase 077 §1 — Order History List (Tabbed, Responsive, <30MB)
+// SSOT Phase 077 §1 + Phase 166 §2.3 (A7) — Order history (tabbed, responsive, <30MB)
 // Canonical: apps/frontend/components/orders/OrderList.tsx
+// - Tabs follow the WAI-ARIA tab pattern; empty state and status chips use the
+//   shared design primitives; digital quick access is a real link (was a dead
+//   button).
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import type { Order } from '../../lib/checkout';
 import { OrderStatusEnumFromOrder as OrderStatusEnum } from '@repo/shared';
+import { Badge, EmptyState, type BadgeTone } from '../ui';
 
 type TabType = 'ALL' | 'PENDING' | 'SHIPPING' | 'COMPLETED' | 'CANCELLED';
 
@@ -34,10 +39,15 @@ export function OrderList({ orders }: { orders: Order[] }) {
 
   return (
     <div className="w-full flex flex-col gap-4">
-      <div className="flex border-b border-border sticky top-0 bg-background z-10">
+      <div role="tablist" aria-label="สถานะคำสั่งซื้อ" className="flex border-b border-border sticky top-0 bg-background z-10">
         {TABS.map((t) => (
           <button
             key={t.value}
+            type="button"
+            role="tab"
+            id={`orders-tab-${t.value}`}
+            aria-controls="orders-panel"
+            aria-selected={activeTab === t.value}
             onClick={() => setActiveTab(t.value)}
             className={`flex-1 py-3 text-sm font-medium transition-colors border-b-2 ${
               activeTab === t.value ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'
@@ -48,12 +58,20 @@ export function OrderList({ orders }: { orders: Order[] }) {
         ))}
       </div>
 
-      <div className="flex flex-col gap-3 px-4 lg:px-0">
+      <div
+        id="orders-panel"
+        role="tabpanel"
+        aria-labelledby={`orders-tab-${activeTab}`}
+        className="flex flex-col gap-3 px-4 lg:px-0"
+      >
         {filtered.length === 0 ? (
-          <div className="py-12 text-center text-muted-foreground">ไม่มีรายการคำสั่งซื้อ</div>
+          <EmptyState
+            title="ไม่มีรายการคำสั่งซื้อ"
+            description="เมื่อคุณสั่งซื้อสินค้า รายการจะแสดงที่นี่"
+          />
         ) : (
           filtered.map((order) => (
-            <div
+            <article
               key={order.id}
               className="p-4 bg-card border border-border rounded-xl shadow-sm hover:border-primary/30 transition-all flex flex-col gap-3"
             >
@@ -63,9 +81,7 @@ export function OrderList({ orders }: { orders: Order[] }) {
                   <div className="font-mono text-sm font-bold">{order.orderNumber}</div>
                 </div>
                 <div className="text-right">
-                  <div className={`text-xs px-2 py-1 rounded-full font-medium ${getStatusColor(order.orderStatus)}`}>
-                    {order.orderStatus}
-                  </div>
+                  <Badge tone={statusTone(order.orderStatus)}>{order.orderStatus}</Badge>
                   <div className="text-xs text-muted-foreground mt-1">
                     {new Date(order.createdAt).toLocaleDateString('th-TH')}
                   </div>
@@ -84,20 +100,23 @@ export function OrderList({ orders }: { orders: Order[] }) {
               <div className="flex justify-between items-center pt-1">
                 <div className="text-sm font-bold text-primary">฿{order.netAmount.toLocaleString()}</div>
                 <div className="flex gap-2">
-                  <a
+                  <Link
                     href={`/orders/${order.id}/tracking`}
                     className="text-xs px-3 py-2 rounded-lg border border-border hover:bg-muted"
                   >
                     ติดตามพัสดุ
-                  </a>
+                  </Link>
                   {isDigital(order) && order.orderStatus === 'COMPLETED' && (
-                    <button className="text-xs px-3 py-2 rounded-lg bg-primary text-white font-bold">
+                    <Link
+                      href={digitalHref(order)}
+                      className="text-xs px-3 py-2 rounded-lg bg-primary text-white font-bold"
+                    >
                       เข้าชม/อ่านเลย
-                    </button>
+                    </Link>
                   )}
                 </div>
               </div>
-            </div>
+            </article>
           ))
         )}
       </div>
@@ -105,18 +124,32 @@ export function OrderList({ orders }: { orders: Order[] }) {
   );
 }
 
-function getStatusColor(status: string) {
+function statusTone(status: string): BadgeTone {
   switch (status) {
-    case 'PENDING_PAYMENT': return 'bg-yellow-100 text-yellow-800';
-    case 'PAYMENT_VERIFYING': return 'bg-blue-100 text-blue-800';
-    case 'PROCESSING': return 'bg-purple-100 text-purple-800';
-    case 'SHIPPED': return 'bg-orange-100 text-orange-800';
+    case 'PENDING_PAYMENT':
+      return 'warning';
+    case 'PAYMENT_VERIFYING':
+    case 'PROCESSING':
+    case 'SHIPPED':
+      return 'brand';
     case 'DELIVERED':
-    case 'COMPLETED': return 'bg-green-100 text-green-800';
-    default: return 'bg-gray-100 text-gray-800';
+    case 'COMPLETED':
+      return 'success';
+    case 'CANCELLED':
+    case 'REFUNDED':
+    case 'EXPIRED':
+      return 'danger';
+    default:
+      return 'neutral';
   }
 }
 
 function isDigital(order: Order) {
-  return order.orderItems.some(i => i.productType !== 'PHYSICAL_BOOK');
+  return order.orderItems.some((i) => i.productType !== 'PHYSICAL_BOOK');
+}
+
+/** Digital quick access: reader for E-Books, library for courses/bundles. */
+function digitalHref(order: Order): string {
+  const ebook = order.orderItems.find((i) => i.productType === 'EBOOK');
+  return ebook ? `/reader/${ebook.productId}` : '/library';
 }
