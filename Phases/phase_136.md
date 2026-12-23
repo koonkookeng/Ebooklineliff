@@ -90,3 +90,14 @@ discovery, composition, exhaustive run, summary exit codes, real exec runner, wi
 
 * `pnpm verify:all` ให้ผลซ้ำได้และรายงานชื่อ gate ที่ fail
 * CI เรียกคำสั่งเดียวกันได้โดยไม่ต้องมี secret
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** verification runner (`execRunner` subprocess with captured output tail), `verify:all` script wiring, README, memory record, ADR-136 — present as real implementation.
+* **FIXES:** none required. Reviewed: real subprocess pass/fail handling, output tail capture, and node-builtins-only discipline.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase136-contracts.ts` 6 checks (runner, wiring) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
