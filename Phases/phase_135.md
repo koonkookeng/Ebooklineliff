@@ -91,3 +91,15 @@ parser, apply precedence, loader precedence, production skip/force, main wiring 
 
 * Dev รันได้โดยไม่ต้อง export env เอง (หลัง Phase 141)
 * Redis standalone ใช้ได้ใน dev และ cluster ยังเป็น default
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (reviewed in pass 4; contract suite 8 → 9 checks)
+* **IN_SCOPE_FILES:** `apps/backend/src/infra/config/env-loader.ts`, secret-file loader, Redis mode config, `apps/backend/src/infra/database/prisma.service.ts`, README §11.9/§11.10, ADR-135, memory record — present as real implementation.
+* **FIXES:** **F-012 (partial)** — `DATABASE_POOL_MAX` is now applied to the Prisma datasource URL via the new pure `pooledDatabaseUrl` helper (`connection_limit`, existing params preserved, explicit limits never overridden, invalid values ignored). `DATABASE_POOL_MIN` has no Prisma relational equivalent and stays a compose sizing hint.
+* **OPEN:** **F-012** stays open for the boot-time `InfrastructureEnvSchema` parse: the strict schema requires `POSTGRES_*` and `R2_*`, which the backend compose service does not receive, so parsing it today would break production boot. It needs a compose env extension in the same change (documented rather than half-wired).
+* **DOCS:** this status block; findings F-012 note updated.
+* **CONTRACTS:** `scripts/test-phase135-contracts.ts` 8 → 9 checks (pool URL application); 3× pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.

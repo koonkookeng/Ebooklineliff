@@ -160,7 +160,7 @@ function sectionRedisMode(): void {
 }
 
 // ---------- 7. RedisClusterService parity ----------
-function sectionRedisService(): void {
+async function sectionRedisService(): Promise<void> {
   const svc = read('apps/backend/src/infra/redis/redis-cluster.service.ts');
   assert.ok(svc.includes("from './redis-mode'"));
   assert.ok(svc.includes('resolveRedisMode(process.env.REDIS_MODE)'));
@@ -170,6 +170,20 @@ function sectionRedisService(): void {
   assert.ok(svc.includes("scaleReads: 'slave'"));
   assert.ok(!svc.includes('rawNodes.push'));
   ok('Redis service: mode switch wired, cluster config preserved, password kept');
+
+  // F-012: DATABASE_POOL_MAX is applied to the Prisma datasource URL.
+  {
+    const { pooledDatabaseUrl } = await import('../apps/backend/src/infra/database/pool-config');
+    assert.equal(pooledDatabaseUrl('postgresql://u:p@h:5432/db', '50'), 'postgresql://u:p@h:5432/db?connection_limit=50');
+    assert.equal(pooledDatabaseUrl('postgresql://u:p@h:5432/db?schema=public', 50), 'postgresql://u:p@h:5432/db?schema=public&connection_limit=50');
+    assert.equal(pooledDatabaseUrl('postgresql://u:p@h:5432/db?connection_limit=9', '50'), 'postgresql://u:p@h:5432/db?connection_limit=9');
+    assert.equal(pooledDatabaseUrl('postgresql://u:p@h:5432/db', 'nope'), 'postgresql://u:p@h:5432/db');
+    assert.equal(pooledDatabaseUrl('postgresql://u:p@h:5432/db', '-1'), 'postgresql://u:p@h:5432/db');
+    assert.equal(pooledDatabaseUrl(undefined, '50'), undefined);
+    const svc = readFileSync('apps/backend/src/infra/database/prisma.service.ts', 'utf8');
+    assert.ok(svc.includes('pooledDatabaseUrl(process.env.DATABASE_URL, process.env.DATABASE_POOL_MAX)'), 'PrismaService applies the pool size');
+    ok('DATABASE_POOL_MAX applied to the Prisma datasource URL (F-012)');
+  }
 }
 
 // ---------- 8. Docs + memory ----------
@@ -182,21 +196,20 @@ function sectionDocs(): void {
   ok('Docs: README §11.9/§11.10 updated + memory.md records Phase 135');
 }
 
-function main(): void {
+async function main(): Promise<void> {
   sectionParser();
   sectionApply();
   sectionLoader();
   sectionProduction();
   sectionWiring();
   sectionRedisMode();
-  sectionRedisService();
+  await sectionRedisService();
   sectionDocs();
 }
 
-try {
-  main();
-  console.log(`\nPhase135 contracts: ${passed} checks passed`);
-} catch (e) {
-  console.error(e);
-  process.exit(1);
-}
+main()
+  .then(() => console.log(`\nPhase135 contracts: ${passed} checks passed`))
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });

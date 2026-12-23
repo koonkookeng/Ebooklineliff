@@ -859,3 +859,5 @@
 - Phase 133 REVIEW (pass 4, verification-only): Cloudflare deploy lane real (4 required compose vars documented, worker proxy wired, README/ADR/memory). test-phase133 8 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 134 review.
 
 - Phase 134 REVIEW (pass 4, verification-only): seed/migration lane real (production abort before write + allowed run proceeds, README §11.8, ADR/memory). test-phase134 8 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 135 review.
+
+- Phase 135 REVIEW (pass 4): env loader + secret files + Redis mode real. FIX F-012 partial: DATABASE_POOL_MAX now applied to Prisma datasource URL via pooledDatabaseUrl (connection_limit, preserves explicit param, ignores invalid); POOL_MIN remains a compose hint. F-012 stays open for the boot-time InfrastructureEnvSchema parse (needs compose POSTGRES_*/R2 in the same change). CONTRACTS test135 8→9 checks x3. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 136 review.

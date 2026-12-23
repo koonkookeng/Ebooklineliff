@@ -1,13 +1,17 @@
 // SSOT Phase 002 §5/§7 — Prisma service with pool lifecycle + vector search
 import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
+import { pooledDatabaseUrl } from './pool-config';
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(PrismaService.name);
 
   constructor() {
+    // F-012: apply DATABASE_POOL_MAX to the Prisma pool (connection_limit).
+    const datasourceUrl = pooledDatabaseUrl(process.env.DATABASE_URL, process.env.DATABASE_POOL_MAX);
     super({
+      ...(datasourceUrl ? { datasourceUrl } : {}),
       log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
     });
   }
