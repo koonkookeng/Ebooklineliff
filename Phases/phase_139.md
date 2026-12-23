@@ -87,3 +87,14 @@ policy shape, ingress least privilege, egress allow-list, cross-manifest labels/
 
 * API pod คุยได้เฉพาะ path ที่ประกาศ
 * Manifest ทั้งชุดตรวจสอบได้ด้วย script เดียว
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** Kubernetes deployment manifests (backend/frontend deployments, services, HPA, probes), security context, README §11.14, memory record, ADR-139 — present as real implementation.
+* **FIXES:** none required. Reviewed: `secretRef`-only secret wiring (no inline secrets), non-root, read-only root filesystem, no privilege escalation, drop ALL capabilities, probes and HPA.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase139-contracts.ts` 6 checks (security context, docs) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.

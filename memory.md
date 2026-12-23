@@ -867,3 +867,5 @@
 - Phase 137 REVIEW (pass 4, verification-only): ops tooling real (README §11.13/§11.14, memory, 136 verify-all regression intact). test-phase137 6 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 138 review.
 
 - Phase 138 REVIEW (pass 4, verification-only): admin authorization audit real (13 guarded controllers, JWT before RBAC, allow-list roles, impersonation ban, tenant console regression, docs). The KYC role mismatch it flags was fixed in C-014 (Phase 003 review). test-phase138 6 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 139 review.
+
+- Phase 139 REVIEW (pass 4, verification-only): K8s manifests real (secretRef only, non-root/read-only/no-escalation/drop-ALL, probes/HPA, README §11.14). test-phase139 6 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 140 review.
