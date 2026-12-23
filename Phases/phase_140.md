@@ -111,3 +111,14 @@ Phase 142 ต่อมาได้ทำ restore drill จริงด้วย 
 * On-call มีขั้นตอนที่ทำตามได้สำหรับเหตุการณ์สำคัญ
 * DR scripts ผ่าน syntax และไม่มี secret leakage
 * รายการ error code ใน runbook ตรวจย้อนกับโค้ดได้
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** operations runbook (deploy/rollback/incident/on-call), error-code catalog, README §11.14 link, memory record, ADR-140 reference — present as real implementation.
+* **FIXES:** none required. Reviewed: the 6 documented error codes all exist in the backend, and the runbook is linked from the README.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase140-contracts.ts` 6 checks (error codes, docs) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
