@@ -104,3 +104,14 @@ scheme handling (ทั้งสอง builder ใช้ baseUrl, production def
 * Transport พิสูจน์กับ S3-compatible server จริง
 * Endpoint ที่ไม่ใช่ HTTPS ไม่พัง
 * ข้อจำกัดภายนอกถูกบันทึก
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** R2 restore drill script + report, ops runbook §5.6/§10 references, memory record, ADR-148 — present as real implementation.
+* **FIXES:** none required. Reviewed: the drill exercises R2 backup/restore and the runbook documents the procedure and its report.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase148-contracts.ts` 5 checks (runbook references, memory) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
