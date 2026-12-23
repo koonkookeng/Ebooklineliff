@@ -889,3 +889,5 @@
 - Phase 148 REVIEW (pass 4, verification-only): R2 restore drill real (drill + report, runbook §5.6/§10, memory). test-phase148 5 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 149 review.
 
 - Phase 149 REVIEW (pass 4, verification-only): test strategy real (3 projects, 15 tests/2 files real run, vitest config, memory). test-phase149 8 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 150 review.
+
+- Phase 150 REVIEW (pass 4, verification-only): legacy archive lane real (archive README + pnpm verify:phase000 passes from archive, README pointers). test-phase150 5 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 151 review.

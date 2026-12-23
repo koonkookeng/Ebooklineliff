@@ -98,3 +98,14 @@ Feature: Legacy verifiers are archived but still runnable
 * root `scripts/` ไม่มี `verify-phase*.ts` แล้ว
 * `pnpm verify:phase000` ผ่านจาก path ใหม่
 * ทุกการอ้างอิง path ภายใน archive ถูกต้อง
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** legacy archive lane (`archive/` README + retained legacy tree), `pnpm verify:phase000` from the archive, README pointers, memory record, ADR-150..152 series — present as real implementation.
+* **FIXES:** none required. Reviewed: `pnpm verify:phase000` executes from the archive and passes; the archive README explains its status and the main README points to it.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase150-contracts.ts` 5 checks (archive real run, docs) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
