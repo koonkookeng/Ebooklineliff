@@ -21,11 +21,18 @@ import { fetchFriendship, readFriendCache, syncFriendship, writeFriendCache } fr
 
 export type LineAuthStatus = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
 
+/** LIFF profile fields the auth screen may display (masked in the UI). */
+export interface LineAuthProfile {
+  displayName: string | null;
+  userId: string | null;
+}
+
 export interface LineAuthFriendship {
   status: LineAuthStatus;
   isFriend: boolean | null;
   botPrompt: BotPromptMode;
   error: string | null;
+  profile: LineAuthProfile;
   recheck: () => Promise<boolean | null>;
 }
 
@@ -46,8 +53,24 @@ export function useLineAuthAndFriendship(liffId: string, tenant = 'default'): Li
   const [status, setStatus] = useState<LineAuthStatus>('LIFF_INIT');
   const [isFriend, setIsFriend] = useState<boolean | null>(() => readFriendCache(tenant));
   const [error, setError] = useState<string | null>(null);
+  const [profile, setProfile] = useState<LineAuthProfile>({ displayName: null, userId: null });
   const mountedRef = useRef(true);
   const startedRef = useRef(false);
+
+  /** Reads the LIFF profile once, keeps it for the auth card, returns the id. */
+  const captureProfile = useCallback(async (liff: unknown): Promise<string | undefined> => {
+    try {
+      const p = await (
+        liff as { getProfile?: () => Promise<{ displayName?: string; userId?: string }> }
+      ).getProfile?.();
+      if (mountedRef.current && p) {
+        setProfile({ displayName: p.displayName ?? null, userId: p.userId ?? null });
+      }
+      return p?.userId;
+    } catch {
+      return undefined;
+    }
+  }, []);
 
   const applyFlag = useCallback(
     async (flag: boolean | null, lineUserId?: string) => {
@@ -79,8 +102,7 @@ export function useLineAuthAndFriendship(liffId: string, tenant = 'default'): Li
     setError(null);
     try {
       const liff = await getLiff();
-      const profile = (await (liff as unknown as { getProfile?: () => Promise<{ userId?: string }> }).getProfile?.()) ?? {};
-      return await applyFlag(await readFriendFlag(), profile.userId);
+      return await applyFlag(await readFriendFlag(), await captureProfile(liff));
     } catch (err) {
       if (mountedRef.current) {
         setError(err instanceof Error ? err.message : 'ตรวจสอบสถานะเพื่อนไม่สำเร็จ');
@@ -101,6 +123,14 @@ export function useLineAuthAndFriendship(liffId: string, tenant = 'default'): Li
         if (!mountedRef.current) return;
         const loggedIn = typeof liff.isLoggedIn === 'function' ? liff.isLoggedIn() : false;
         if (!loggedIn) {
+          // Outside the LINE client (desktop browser, PWA) do not bounce to
+          // LIFF login: the redirect URI is the current page and LINE rejects
+          // unregistered origins. The card offers the web email/LINE login.
+          const inClient = typeof liff.isInClient === 'function' ? liff.isInClient() : false;
+          if (!inClient) {
+            setStatus('IDLE');
+            return;
+          }
           setStatus('LOADING');
           await liff.login({
             redirectUri: typeof window !== 'undefined' ? window.location.href : undefined,
@@ -109,8 +139,7 @@ export function useLineAuthAndFriendship(liffId: string, tenant = 'default'): Li
           return;
         }
         setStatus('LOADING');
-        const profile = (await (liff as unknown as { getProfile?: () => Promise<{ userId?: string }> }).getProfile?.()) ?? {};
-        await applyFlag(await readFriendFlag(), profile.userId);
+        await applyFlag(await readFriendFlag(), await captureProfile(liff));
       } catch (err) {
         if (mountedRef.current) {
           setError(err instanceof Error ? err.message : 'เริ่มต้น LINE ไม่สำเร็จ');
@@ -121,7 +150,7 @@ export function useLineAuthAndFriendship(liffId: string, tenant = 'default'): Li
     return () => {
       mountedRef.current = false;
     };
-  }, [liffId, applyFlag]);
+  }, [liffId, applyFlag, captureProfile]);
 
-  return { status, isFriend, botPrompt: OA_BOT_PROMPT_DEFAULT, error, recheck };
+  return { status, isFriend, botPrompt: OA_BOT_PROMPT_DEFAULT, error, profile, recheck };
 }

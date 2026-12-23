@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLineAuthAndFriendship } from '../../hooks/useLineAuthAndFriendship';
 import { LineOAPromptModal } from './LineOAPromptModal';
+import { LineAuthStatusCard } from './LineAuthStatusCard';
 import { fetchOaConfig } from '../../lib/line-oa/oa-client';
 import type { LineOAPublicConfig } from '@repo/shared';
 
@@ -21,7 +22,7 @@ interface LineAuthFlowProps {
 
 export function LineAuthFlow({ liffId, tenant }: LineAuthFlowProps) {
   const router = useRouter();
-  const { status, isFriend, error, recheck } = useLineAuthAndFriendship(liffId, tenant);
+  const { status, isFriend, error, profile, recheck } = useLineAuthAndFriendship(liffId, tenant);
   const [config, setConfig] = useState<LineOAPublicConfig | null>(null);
   const [checking, setChecking] = useState(false);
   const showModal = status === 'ERROR' || (status !== 'LIFF_INIT' && status !== 'LOADING' && isFriend === false);
@@ -58,6 +59,14 @@ export function LineAuthFlow({ liffId, tenant }: LineAuthFlowProps) {
           {error}
         </p>
       ) : null}
+      <LineAuthStatusCard
+        status={status}
+        isFriend={isFriend}
+        error={error}
+        tenant={tenant}
+        profile={profile}
+        onRetry={() => void recheck()}
+      />
       <LineOAPromptModal
         isOpen={showModal && config !== null}
         lineOaBasicId={config?.lineOaBasicId ?? ''}

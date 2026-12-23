@@ -1,0 +1,302 @@
+/* SSOT screenshot/3_lineoauth/lineoauth.md + design.md §3 tokens.
+   Canonical: apps/frontend/components/auth/line-auth.module.css
+   - Same Sovereign palette as the Hub/Login (Deep Navy Slate, Emerald, Gold).
+   - Emerald ring = --primary-color, gold accents = --accent-color. */
+
+.page {
+  --auth-bg: #070d1a;
+  --auth-surface: rgba(17, 30, 48, 0.82);
+  --auth-border: rgba(148, 163, 184, 0.16);
+  --auth-border-strong: rgba(148, 163, 184, 0.3);
+  --auth-text: #e8eef7;
+  --auth-muted: #93a7bf;
+  --auth-dim: #6b7f97;
+  --auth-emerald: var(--primary-color, #10b981);
+  --auth-gold: var(--accent-color, #f5c451);
+  --auth-danger: #f87171;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 20px;
+  color: var(--auth-text);
+  font-family: var(--font-tenant, var(--font-family, 'Prompt', sans-serif));
+  background:
+    radial-gradient(900px 520px at 82% -10%, rgba(16, 185, 129, 0.16), transparent 60%),
+    radial-gradient(700px 420px at 0% 0%, rgba(245, 196, 81, 0.07), transparent 55%),
+    linear-gradient(180deg, #070d1a 0%, #060b16 100%);
+  color-scheme: dark;
+}
+.page,
+.page *,
+.page *::before,
+.page *::after {
+  box-sizing: border-box;
+}
+
+.card {
+  width: 100%;
+  max-width: 460px;
+  padding: 26px;
+  border: 1px solid var(--auth-border);
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(18, 32, 52, 0.9), rgba(10, 18, 31, 0.94));
+  box-shadow: 0 24px 60px rgba(2, 8, 20, 0.5);
+  text-align: center;
+}
+
+.providerRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.lineBadge {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: #06c755;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+.brandCrest {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  border: 1px solid rgba(245, 196, 81, 0.35);
+  background: rgba(245, 196, 81, 0.08);
+  color: var(--auth-gold);
+}
+.bridge {
+  color: var(--auth-dim);
+}
+.providerCaption {
+  margin: 10px 0 0;
+  color: var(--auth-muted);
+  font-size: 12px;
+}
+
+.ringWrap {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  margin: 18px auto 6px;
+}
+.ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.ringTrack {
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.14);
+  stroke-width: 8;
+}
+.ringProgress {
+  fill: none;
+  stroke: var(--auth-emerald);
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 400ms ease, stroke 200ms ease;
+}
+.ringProgress[data-tone='error'] {
+  stroke: var(--auth-danger);
+}
+.ringValue {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--auth-emerald);
+}
+.ringValue[data-tone='error'] {
+  color: var(--auth-danger);
+}
+
+.title {
+  margin: 6px 0 4px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.subtitle {
+  margin: 0;
+  color: var(--auth-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.pdpaBadge {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 196, 81, 0.28);
+  background: rgba(245, 196, 81, 0.06);
+  text-align: left;
+  color: var(--auth-gold);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+.pdpaBadge small {
+  display: block;
+  margin-top: 2px;
+  color: var(--auth-muted);
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.details {
+  display: grid;
+  gap: 0;
+  margin: 14px 0 0;
+  border: 1px solid var(--auth-border);
+  border-radius: 10px;
+  overflow: hidden;
+  text-align: left;
+}
+.details div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  font-size: 11.5px;
+  border-bottom: 1px solid var(--auth-border);
+}
+.details div:last-child {
+  border-bottom: none;
+}
+.details dt {
+  color: var(--auth-dim);
+}
+.details dd {
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 62%;
+}
+
+.checklist {
+  display: grid;
+  gap: 7px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.checklist li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--auth-muted);
+}
+.checkIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: 1px solid var(--auth-border);
+  font-size: 10px;
+  color: var(--auth-dim);
+}
+.checkIcon[data-state='DONE'] {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--auth-emerald);
+}
+.checkIcon[data-state='WAIT'] {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.checklist a {
+  color: var(--auth-emerald);
+  text-decoration: none;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+.primary,
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.primary {
+  background: var(--auth-emerald);
+  color: #04120c;
+}
+.ghost {
+  background: transparent;
+  border-color: var(--auth-border);
+  color: var(--auth-text);
+}
+.ghost:hover {
+  border-color: var(--auth-border-strong);
+}
+.foot {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--auth-border);
+  color: var(--auth-dim);
+  font-size: 10px;
+}
+
+@media (max-width: 480px) {
+  .page {
+    align-items: flex-start;
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
+  }
+  .card {
+    padding: 20px;
+    border-radius: 16px;
+  }
+  .ringWrap {
+    width: 108px;
+    height: 108px;
+  }
+  .ringValue {
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ringProgress,
+  .checkIcon[data-state='WAIT'] {
+    transition: none;
+    animation: none;
+  }
+}

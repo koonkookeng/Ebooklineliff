@@ -75,7 +75,38 @@ function main(): void {
     ok('theme tokens + desktop split / tablet card / mobile safe-area');
   }
 
-  // 5. Zero new dependencies in the auth surfaces.
+  // 5. /auth LINE handshake card.
+  {
+    const page = readFileSync('apps/frontend/app/(liff)/auth/page.tsx', 'utf8');
+    assert.ok(page.includes('LineAuthFlow') && page.includes('Suspense'), 'auth page keeps the flow');
+    assert.ok(page.includes('liff-splash'), 'branded fallback persists (no white screen)');
+    assert.ok(page.includes('resolvedParams.tenant ??'), 'tenant query overrides the header hint');
+
+    const flow = readFileSync('apps/frontend/components/auth/LineAuthFlow.tsx', 'utf8');
+    assert.ok(flow.includes('LineAuthStatusCard') && flow.includes('LineOAPromptModal'), 'card + OA modal');
+
+    const card = readFileSync('apps/frontend/components/auth/LineAuthStatusCard.tsx', 'utf8');
+    for (const state of ['LIFF_INIT', 'IDLE', 'LOADING', 'SUCCESS', 'ERROR']) {
+      assert.ok(card.includes(`  ${state}:`), `progress map covers ${state}`);
+    }
+    assert.ok(card.includes('role="img"') && card.includes('aria-label={`ความคืบหน้า'), 'ring is labelled');
+    assert.ok(card.includes('aria-live="polite"') && card.includes('aria-busy={busy}'), 'card announces state');
+    assert.ok(card.includes("href: '/consent'"), 'PDPA links to consent');
+    assert.ok(card.includes('maskUserId') && !/\{profile\.userId\}/.test(card), 'LINE id is masked');
+    assert.ok(!card.includes('accessToken') && !card.includes('idToken'), 'no tokens in the card');
+
+    const hook = readFileSync('apps/frontend/hooks/useLineAuthAndFriendship.ts', 'utf8');
+    assert.ok(hook.includes('profile: LineAuthProfile') && hook.includes('captureProfile'), 'profile is exposed, not discarded');
+    assert.ok(/isInClient[\s\S]{0,300}setStatus\('IDLE'\)/.test(hook), 'external browser does not bounce to LIFF login');
+
+    const css = readFileSync('apps/frontend/components/auth/line-auth.module.css', 'utf8');
+    for (const marker of ['var(--primary-color', 'var(--accent-color', 'var(--font-tenant', 'env(safe-area-inset-bottom)', 'prefers-reduced-motion', '@media (max-width: 480px)']) {
+      assert.ok(css.includes(marker), `auth css missing ${marker}`);
+    }
+    ok('/auth: 5-state handshake card, masked profile, PDPA link, no LIFF bounce outside LINE');
+  }
+
+  // 6. Zero new dependencies in the auth surfaces.
   {
     for (const file of ['login-panel.tsx', 'success/page.tsx', 'success/success-redirect.tsx', 'success/logout-button.tsx']) {
       const src = readFileSync(`${LOGIN_DIR}/${file}`, 'utf8');
