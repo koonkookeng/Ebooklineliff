@@ -88,3 +88,14 @@ implemented/no placeholder, plan invariants, option precedence, production guard
 * `pnpm db:seed` รันซ้ำได้ผลลัพธ์เดิม
 * Production ต้องขออนุญาตชัดเจน
 * Demo data เปิดเฉพาะเมื่อสั่ง
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** seed/migration lane (production abort guard, seed runner), README §11.8, ADR-134, memory record — present as real implementation.
+* **FIXES:** none required. Reviewed: the production abort happens before any write, an allowed run proceeds, and docs are current.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase134-contracts.ts` 8 checks (guard, docs) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.

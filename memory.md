@@ -857,3 +857,5 @@
 - Phase 132 REVIEW (pass 4, verification-only): edge API proxy real (HEAD/204 bodyless relay + unconfigured 503 envelope, worker entry/wrangler/barrel/ADR parity, README gap resolved). test-phase132 12 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 133 review.
 
 - Phase 133 REVIEW (pass 4, verification-only): Cloudflare deploy lane real (4 required compose vars documented, worker proxy wired, README/ADR/memory). test-phase133 8 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 134 review.
+
+- Phase 134 REVIEW (pass 4, verification-only): seed/migration lane real (production abort before write + allowed run proceeds, README §11.8, ADR/memory). test-phase134 8 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 135 review.
