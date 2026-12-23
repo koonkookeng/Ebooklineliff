@@ -110,3 +110,14 @@ canonical hash (key order, nested, array order, null legacy), timestamp persiste
 * Chain จริงใน DB ตรวจผ่าน
 * การแก้ไขแถวถูกตรวจพบและระบุ block
 * Drill ปลอดภัยต่อ DB อื่น
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** audit drill script + report, ops runbook §5.8/§10 references, memory record, ADR-145 — present as real implementation.
+* **FIXES:** none required. Reviewed: the drill exercises the immutable audit chain and the runbook documents its procedure and report.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase145-contracts.ts` 6 checks (runbook references, memory) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
