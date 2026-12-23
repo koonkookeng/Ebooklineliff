@@ -57,12 +57,20 @@ export class RateLimiterGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const req = context.switchToHttp().getRequest() as {
+    interface LimitedRequest {
       ip?: string;
       route?: { path?: string };
       url?: string;
       headers?: Record<string, string | undefined>;
-    };
+    }
+    // A GraphQL execution context has no HTTP request at switchToHttp():
+    // it lives in the context argument (#2 of root,args,context,info).
+    // Without this fallback every guarded resolver crashed with
+    // "Cannot read properties of undefined (reading 'headers')".
+    const req =
+      (context.switchToHttp().getRequest() as LimitedRequest | undefined) ??
+      (context.getArgByIndex(2) as { req?: LimitedRequest } | undefined)?.req ??
+      {};
     const clientIp =
       req.headers?.['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || 'unknown';
     // Health probes bypass both the block-list and the counter (see helper).

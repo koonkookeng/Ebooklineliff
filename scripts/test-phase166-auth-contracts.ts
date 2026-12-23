@@ -106,7 +106,34 @@ function main(): void {
     ok('/auth: 5-state handshake card, masked profile, PDPA link, no LIFF bounce outside LINE');
   }
 
-  // 6. Zero new dependencies in the auth surfaces.
+  // 6. QR cross-login surface.
+  {
+    const page = readFileSync('apps/frontend/app/(web)/auth/qr-login/page.tsx', 'utf8');
+    assert.ok(page.includes('DesktopQrLogin'), 'page mounts the QR container');
+    assert.ok(page.includes('href="/login"') && page.includes('href="/scan-login"'), 'email + scan fallbacks');
+    assert.ok(page.includes('styles.shell') && page.includes('styles.mobileCta'), 'split shell + mobile approval CTA');
+
+    const display = readFileSync('apps/frontend/components/auth/qr-code-display.tsx', 'utf8');
+    for (const state of ['INIT', 'PENDING', 'SCANNED', 'SUCCESS', 'EXPIRED', 'ERROR']) {
+      assert.ok(display.includes(`'${state}'`), `display state ${state}`);
+    }
+    assert.ok(display.includes('strokeDashoffset'), 'countdown ring');
+    assert.ok(display.includes('aria-live="polite"') && display.includes('role="status"'), 'status announced');
+    assert.ok(display.includes('pinDisplay'), 'PIN step-up block');
+    assert.ok(!/className="[^"]*(bg-white|text-gray|flex )/.test(display), 'no Tailwind classes (plain CSS module)');
+
+    const container = readFileSync('apps/frontend/components/auth/desktop-qr-login.tsx', 'utf8');
+    assert.ok(container.includes('EventSource') && container.includes('doneRef'), 'SSE + one-time completion kept');
+    assert.ok(container.includes('onRefresh'), 'refresh wired');
+
+    const css = readFileSync('apps/frontend/components/auth/qr-login.module.css', 'utf8');
+    for (const marker of ['var(--primary-color', 'var(--accent-color', 'var(--font-tenant', 'env(safe-area-inset-bottom)', 'prefers-reduced-motion', '@media (max-width: 767px)']) {
+      assert.ok(css.includes(marker), `qr css missing ${marker}`);
+    }
+    ok('/auth/qr-login: split shell, 6 display states, countdown ring, PIN, fallbacks, tokens');
+  }
+
+  // 7. Zero new dependencies in the auth surfaces.
   {
     for (const file of ['login-panel.tsx', 'success/page.tsx', 'success/success-redirect.tsx', 'success/logout-button.tsx']) {
       const src = readFileSync(`${LOGIN_DIR}/${file}`, 'utf8');

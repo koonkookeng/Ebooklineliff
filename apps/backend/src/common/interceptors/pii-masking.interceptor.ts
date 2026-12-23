@@ -39,23 +39,36 @@ export class PiiMaskingInterceptor implements NestInterceptor {
   constructor(private readonly cryptoService: FieldEncryptionService) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const request = context.switchToHttp().getRequest() as
+    const httpRequest = context.switchToHttp().getRequest() as
       | { user?: RequestUser; url?: string }
       | undefined;
-    // Auth endpoints exist to hand credentials to the caller. Masking
-    // `accessToken`/`refreshToken` there makes the BFF store "***MASKED***"
-    // as the session cookie, so every login immediately looks expired.
-    // PII masking stays active everywhere else.
-    const path = (request?.url ?? '').split('?')[0] ?? '';
-    if (path.startsWith('/api/v1/auth/')) return next.handle();
+    // GraphQL has no HTTP request at switchToHttp(): its context argument
+    // carries the user and headers. Reading only the HTTP host left `user`
+    // undefined and masked every `*token*` field in GraphQL payloads (the QR
+    // login token came back as "***MASKED***").
+    const gqlContext = httpRequest
+      ? undefined
+      : (context.getArgByIndex(2) as { user?: RequestUser } | undefined);
+    const request = httpRequest ?? gqlContext;
+    const path = (httpRequest?.url ?? '').split('?')[0] ?? '';
+    // Auth endpoints and GraphQL exist to hand explicit credentials to the
+    // caller. Masking `accessToken`/`refreshToken`/`qrToken` there makes the
+    // BFF store "***MASKED***" as the session cookie (login looks expired) or
+    // breaks the QR handshake. PII fields stay masked; passwords always are.
+    const preserveCredentials = !!gqlContext || path.startsWith('/api/v1/auth/');
     const user = request?.user;
     const role = user?.role ?? 'MEMBER';
     const userId = user?.id;
     const bypass = isUnmaskedRole(role);
-    return next.handle().pipe(map((data) => this.maskPayload(data, bypass, userId)));
+    return next.handle().pipe(map((data) => this.maskPayload(data, bypass, userId, preserveCredentials)));
   }
 
-  private maskPayload(data: unknown, bypass: boolean, userId: string | undefined): unknown {
+  private maskPayload(
+    data: unknown,
+    bypass: boolean,
+    userId: string | undefined,
+    preserveCredentials = false,
+  ): unknown {
     if (!data || typeof data !== 'object') return data;
     if (Array.isArray(data)) return data.map((item) => this.maskPayload(item, bypass, userId));
     const source = data as Record<string, unknown>;
@@ -74,12 +87,16 @@ export class PiiMaskingInterceptor implements NestInterceptor {
     }
     for (const key of Object.keys(masked)) {
       if (/password/i.test(key)) masked[key] = '***MASKED***';
-      else if (/token/i.test(key) && typeof masked[key] === 'string') masked[key] = '***MASKED***';
+      else if (!preserveCredentials && /token/i.test(key) && typeof masked[key] === 'string') {
+        masked[key] = '***MASKED***';
+      }
     }
     // Recurse into nested objects (one level per call; depth-bounded by payload shape).
     for (const key of Object.keys(masked)) {
       const value = masked[key];
-      if (value && typeof value === 'object') masked[key] = this.maskPayload(value, bypass, userId);
+      if (value && typeof value === 'object') {
+        masked[key] = this.maskPayload(value, bypass, userId, preserveCredentials);
+      }
     }
     return masked;
   }

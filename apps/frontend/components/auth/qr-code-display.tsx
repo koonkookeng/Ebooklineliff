@@ -1,17 +1,38 @@
-// SSOT Phase 007 §6.1 — QR display (presentational: QR + countdown ring + blur/refresh states)
+// SSOT Phase 007 §6.1 + screenshot/4_qrlogin + allpage.md หน้า 4/92.
 // Canonical: apps/frontend/components/auth/qr-code-display.tsx
-// (legacy src/frontend/components/auth/qr-code-display.tsx)
+// - Presentational QR card: high-contrast QR tile, countdown ring, status pill,
+//   PIN step-up block and the 6 display states (INIT/PENDING/SCANNED/
+//   SUCCESS/EXPIRED/ERROR). Styled with the Sovereign CSS module (no Tailwind).
 'use client';
 
 import React from 'react';
 import QRCode from 'react-qr-code';
+import styles from './qr-login.module.css';
 
 export type QrDisplayStatus = 'INIT' | 'PENDING' | 'SCANNED' | 'SUCCESS' | 'EXPIRED' | 'ERROR';
+
+const STATUS_TEXT: Record<QrDisplayStatus, string> = {
+  INIT: 'กำลังสร้าง QR…',
+  PENDING: 'รอสแกนจากมือถือ (Waiting for scan…)',
+  SCANNED: 'สแกนแล้ว — ยืนยันบนมือถือ',
+  SUCCESS: 'เข้าสู่ระบบสำเร็จ',
+  EXPIRED: 'QR หมดอายุ',
+  ERROR: 'เชื่อมต่อไม่สำเร็จ',
+};
+
+const RING_RADIUS = 9;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+function mmss(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
+}
 
 export function QrCodeDisplay({
   value,
   status,
   countdownSec,
+  totalSec = 60,
   tenantName,
   pinDisplay,
   onRefresh,
@@ -19,71 +40,94 @@ export function QrCodeDisplay({
   value: string | null;
   status: QrDisplayStatus;
   countdownSec: number;
+  totalSec?: number;
   tenantName?: string;
   pinDisplay?: string | null;
   onRefresh: () => void;
 }) {
   const showQr = (status === 'PENDING' || status === 'SCANNED') && !!value;
+  const ratio = totalSec > 0 ? Math.max(0, Math.min(1, countdownSec / totalSec)) : 0;
+
   return (
-    <div className="flex flex-col items-center justify-center p-6 bg-white rounded-2xl shadow-xl border border-gray-100 max-w-sm mx-auto">
-      <h3 className="text-xl font-bold text-gray-900 mb-2">สแกนเพื่อเข้าสู่ระบบ</h3>
-      <p className="text-sm text-gray-500 mb-6 text-center">
-        เปิดแอป LINE เพื่อสแกน QR Code นี้{tenantName ? ` (${tenantName})` : ''}
-      </p>
+    <div className={styles.card}>
+      <header className={styles.cardHead}>
+        <h2 className={styles.cardTitle}>สแกนเพื่อเข้าสู่ระบบ</h2>
+        <p className={styles.cardSub}>
+          เปิดแอป LINE เพื่อสแกน QR Code นี้{tenantName ? ` (${tenantName})` : ''}
+        </p>
+      </header>
 
-      <div className="relative flex items-center justify-center w-64 h-64 bg-gray-50 rounded-xl border border-gray-200">
-        {status === 'INIT' && (
-          <div className="w-10 h-10 rounded-full border-4 border-emerald-200 border-t-emerald-500 animate-spin" aria-label="loading" />
-        )}
+      <div className={styles.qrStage}>
+        {status === 'INIT' && <span className={styles.spinner} aria-label="กำลังสร้าง QR" />}
 
-        {showQr && (
-          <>
-            <QRCode value={value as string} size={220} aria-label="QR code for LINE login" />
-            {status === 'SCANNED' && (
-              <div className="absolute inset-0 bg-white/90 backdrop-blur-sm flex flex-col items-center justify-center p-4">
-                <p className="text-sm font-semibold text-gray-800">สแกนสำเร็จแล้ว!</p>
-                <p className="text-xs text-gray-500">กรุณากดยืนยันตัวตนบนสมาร์ทโฟน</p>
-              </div>
-            )}
-          </>
+        {showQr && <QRCode value={value as string} aria-label="QR code for LINE login" />}
+
+        {status === 'SCANNED' && (
+          <div className={styles.qrOverlay}>
+            <span className={styles.overlayCheck} aria-hidden="true">
+              ✓
+            </span>
+            <p className={styles.overlayTitle}>สแกนสำเร็จแล้ว!</p>
+            <p className={styles.overlayText}>กรุณากดยืนยันตัวตนบนสมาร์ทโฟน</p>
+          </div>
         )}
 
         {(status === 'EXPIRED' || status === 'ERROR') && (
-          <div className="absolute inset-0 bg-white/95 flex flex-col items-center justify-center p-4">
-            <p className="text-sm font-medium text-gray-700 mb-4">
+          <div className={styles.qrOverlay}>
+            <p className={styles.overlayTitle}>
               {status === 'EXPIRED' ? 'QR Code หมดอายุ' : 'เกิดข้อผิดพลาดในการเชื่อมต่อ'}
             </p>
-            <button
-              onClick={onRefresh}
-              className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700 transition"
-            >
+            <p className={styles.overlayText}>สร้าง QR ใหม่เพื่อดำเนินการต่อ</p>
+            <button type="button" className={`${styles.primary} ${styles.overlayAction}`} onClick={onRefresh}>
               รีเฟรช QR Code
             </button>
           </div>
         )}
 
         {status === 'SUCCESS' && (
-          <div className="absolute inset-0 bg-white flex flex-col items-center justify-center p-4">
-            <p className="text-sm font-semibold text-emerald-600">เข้าสู่ระบบสำเร็จ</p>
-            <p className="text-xs text-gray-500">กำลังพาไปยัง Dashboard...</p>
+          <div className={styles.qrOverlay}>
+            <span className={styles.overlayCheck} aria-hidden="true">
+              ✓
+            </span>
+            <p className={styles.overlayTitle}>เข้าสู่ระบบสำเร็จ</p>
+            <p className={styles.overlayText}>กำลังพาไปยัง Dashboard…</p>
           </div>
         )}
       </div>
 
-      {(status === 'PENDING' || status === 'SCANNED') && (
-        <p className="mt-4 text-xs text-gray-400">
-          QR Code จะหมดอายุภายใน <span className="font-semibold text-emerald-600">{countdownSec}</span> วินาที
-        </p>
-      )}
+      <div className={styles.countdownRow}>
+        <span className={styles.countdownPill}>
+          <svg className={styles.countdownRing} viewBox="0 0 24 24" aria-hidden="true">
+            <circle className={styles.countdownTrack} cx="12" cy="12" r={RING_RADIUS} />
+            <circle
+              className={styles.countdownProgress}
+              cx="12"
+              cy="12"
+              r={RING_RADIUS}
+              strokeDasharray={RING_CIRCUMFERENCE}
+              strokeDashoffset={RING_CIRCUMFERENCE * (1 - ratio)}
+            />
+          </svg>
+          {mmss(countdownSec)}
+        </span>
+        <span className={styles.statusPill} role="status" aria-live="polite">
+          <span className={styles.statusDot} data-status={status} aria-hidden="true" />
+          {STATUS_TEXT[status]}
+        </span>
+      </div>
 
       {pinDisplay && (status === 'PENDING' || status === 'SCANNED') && (
-        <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-center">
-          <p className="text-xs text-amber-800">กรอก PIN นี้บนสมาร์ทโฟนเพื่อยืนยัน</p>
-          <p className="text-2xl font-bold tracking-widest text-amber-900" aria-label="one-time PIN">
+        <div className={styles.pinBox}>
+          <p className={styles.pinLabel}>กรอก PIN นี้บนสมาร์ทโฟนเพื่อยืนยัน</p>
+          <p className={styles.pinCode} aria-label="one-time PIN">
             {pinDisplay}
           </p>
         </div>
       )}
+
+      <button type="button" className={styles.refreshBtn} onClick={onRefresh}>
+        รีเฟรช QR Code (Refresh QR)
+      </button>
     </div>
   );
 }

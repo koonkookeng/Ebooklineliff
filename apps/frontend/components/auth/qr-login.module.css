@@ -1,0 +1,452 @@
+/* SSOT screenshot/4_qrlogin + allpage.md หน้า 4/92 + design.md §3 tokens.
+   Canonical: apps/frontend/components/auth/qr-login.module.css
+   - Sovereign palette shared with the Hub/Login/Auth pages.
+   - Desktop split (QR | steps), tablet centred card, mobile approval shell. */
+
+.page {
+  --auth-bg: #070d1a;
+  --auth-surface: rgba(17, 30, 48, 0.82);
+  --auth-border: rgba(148, 163, 184, 0.16);
+  --auth-border-strong: rgba(148, 163, 184, 0.3);
+  --auth-text: #e8eef7;
+  --auth-muted: #93a7bf;
+  --auth-dim: #6b7f97;
+  --auth-emerald: var(--primary-color, #10b981);
+  --auth-gold: var(--accent-color, #f5c451);
+  --auth-danger: #f87171;
+  min-height: 100dvh;
+  padding: 20px;
+  color: var(--auth-text);
+  font-family: var(--font-tenant, var(--font-family, 'Prompt', sans-serif));
+  background:
+    radial-gradient(900px 520px at 82% -10%, rgba(16, 185, 129, 0.16), transparent 60%),
+    radial-gradient(700px 420px at 0% 0%, rgba(245, 196, 81, 0.07), transparent 55%),
+    linear-gradient(180deg, #070d1a 0%, #060b16 100%);
+  color-scheme: dark;
+}
+.page,
+.page *,
+.page *::before,
+.page *::after {
+  box-sizing: border-box;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1080px;
+  margin: 0 auto 18px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--auth-text);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+.brandMark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: #04120c;
+  background: linear-gradient(135deg, var(--auth-emerald), #0f766e);
+}
+.region {
+  font-size: 9px;
+  color: var(--auth-muted);
+  border: 1px solid var(--auth-border);
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+.shellBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.08);
+  color: var(--auth-emerald);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.1fr);
+  gap: 18px;
+  align-items: stretch;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.qrPane {
+  display: flex;
+  align-items: stretch;
+}
+.stepsPane {
+  padding: 24px;
+  border: 1px solid var(--auth-border);
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(18, 32, 52, 0.72), rgba(10, 18, 31, 0.86));
+}
+.title {
+  margin: 0 0 4px;
+  font-size: 20px;
+  line-height: 1.35;
+}
+.subtitle {
+  margin: 0 0 18px;
+  color: var(--auth-muted);
+  font-size: 12px;
+}
+.steps {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.steps li {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  padding: 11px;
+  border: 1px solid var(--auth-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.stepNo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: var(--auth-emerald);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-weight: 700;
+}
+.stepText strong {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.stepText small {
+  display: block;
+  margin-top: 2px;
+  color: var(--auth-dim);
+  font-size: 10.5px;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.primary {
+  border: 1px solid transparent;
+  background: var(--auth-emerald);
+  color: #04120c;
+}
+.secondary {
+  border: 1px solid var(--auth-border);
+  background: transparent;
+  color: var(--auth-text);
+}
+.secondary:hover {
+  border-color: var(--auth-border-strong);
+}
+.secure {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 0;
+  color: var(--auth-emerald);
+  font-size: 10.5px;
+}
+.mobileCta {
+  display: none;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--auth-border);
+}
+.mobileHint {
+  margin: 0 0 4px;
+  color: var(--auth-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ---------------- QR card ---------------- */
+.card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 20px;
+  border: 1px solid var(--auth-border);
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(18, 32, 52, 0.9), rgba(10, 18, 31, 0.94));
+  box-shadow: 0 24px 60px rgba(2, 8, 20, 0.45);
+}
+.cardHead {
+  text-align: center;
+}
+.cardTitle {
+  margin: 0;
+  font-size: 16px;
+}
+.cardSub {
+  margin: 3px 0 0;
+  color: var(--auth-muted);
+  font-size: 11.5px;
+}
+
+.qrStage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 16px auto 0;
+  width: 236px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  border: 1px solid var(--auth-border-strong);
+  background: #ffffff;
+  overflow: hidden;
+}
+.qrStage :global(svg) {
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+}
+.qrOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  text-align: center;
+  background: rgba(7, 13, 26, 0.92);
+  color: var(--auth-text);
+  backdrop-filter: blur(3px);
+}
+.overlayTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.overlayText {
+  margin: 0;
+  color: var(--auth-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.overlayAction {
+  width: auto;
+  min-width: 160px;
+  min-height: 38px;
+  font-size: 11.5px;
+}
+.overlayCheck {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--auth-emerald);
+  color: #04120c;
+  font-size: 20px;
+  font-weight: 700;
+}
+.spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid rgba(16, 185, 129, 0.25);
+  border-top-color: var(--auth-emerald);
+  animation: spin 900ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.countdownRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.countdownPill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.08);
+  color: var(--auth-emerald);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-weight: 700;
+}
+.countdownRing {
+  width: 22px;
+  height: 22px;
+  transform: rotate(-90deg);
+}
+.countdownTrack {
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.25);
+  stroke-width: 3;
+}
+.countdownProgress {
+  fill: none;
+  stroke: var(--auth-emerald);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--auth-muted);
+  font-size: 11px;
+}
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--auth-emerald);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+}
+.statusDot[data-status='EXPIRED'],
+.statusDot[data-status='ERROR'] {
+  background: var(--auth-danger);
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.15);
+}
+
+.pinBox {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 196, 81, 0.35);
+  background: rgba(245, 196, 81, 0.07);
+  text-align: center;
+}
+.pinLabel {
+  margin: 0;
+  color: var(--auth-gold);
+  font-size: 10.5px;
+}
+.pinCode {
+  margin: 2px 0 0;
+  color: var(--auth-gold);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+}
+
+.refreshBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 14px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--auth-border);
+  background: transparent;
+  color: var(--auth-muted);
+  font-size: 11.5px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.refreshBtn:hover {
+  border-color: var(--auth-border-strong);
+  color: var(--auth-text);
+}
+
+/* ---------------- responsive ---------------- */
+@media (max-width: 1024px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 520px;
+  }
+  .qrPane {
+    order: 1;
+  }
+  .stepsPane {
+    order: 2;
+    padding: 20px;
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
+  }
+  .header {
+    margin-bottom: 12px;
+  }
+  .shellBadge {
+    display: none;
+  }
+  /* A phone cannot scan its own screen: show the approval shell instead. */
+  .qrPane {
+    display: none;
+  }
+  .stepsPane {
+    padding: 16px;
+    border-radius: 16px;
+  }
+  .mobileCta {
+    display: grid;
+  }
+  .steps li {
+    padding: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+  .countdownProgress {
+    transition: none;
+  }
+}

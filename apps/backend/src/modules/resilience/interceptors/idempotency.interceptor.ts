@@ -34,7 +34,12 @@ export class IdempotencyInterceptor implements NestInterceptor {
   constructor(private readonly store: RedisIdempotencyStore) {}
 
   async intercept(context: ExecutionContext, next: CallHandler): Promise<Observable<unknown>> {
-    const req = context.switchToHttp().getRequest<LooseReq>();
+    // GraphQL contexts carry the request in the context argument, not in the
+    // HTTP host: without the fallback every resolver crashed on `req.headers`.
+    const req =
+      context.switchToHttp().getRequest<LooseReq | undefined>() ??
+      (context.getArgByIndex(2) as LooseReq | undefined) ??
+      {};
     const headers = (req['headers'] ?? {}) as Record<string, string | undefined>;
     const rawKey = headers[IDEMPOTENCY_HEADER] ?? headers[IDEMPOTENCY_HEADER.toUpperCase()];
     if (!rawKey || typeof rawKey !== 'string' || rawKey.trim().length < 16 || rawKey.trim().length > 128) {
@@ -80,7 +85,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
       if (cached.requestHash !== bodyHash) {
         throw new BadRequestException('Idempotency Key reuse with altered payload hash detected.');
       }
-      const res = context.switchToHttp().getResponse<LooseRes>();
+      const res = context.switchToHttp().getResponse<LooseRes>() ?? {};
       try {
         res.status?.(cached.statusCode);
       } catch {
@@ -102,7 +107,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     const now = new Date();
     return next.handle().pipe(
       tap((responseBody) => {
-        const res = context.switchToHttp().getResponse<LooseRes>();
+        const res = context.switchToHttp().getResponse<LooseRes>() ?? {};
         const statusCode = typeof res.statusCode === 'number' ? res.statusCode : 200;
         void this.store
           .putRecord({

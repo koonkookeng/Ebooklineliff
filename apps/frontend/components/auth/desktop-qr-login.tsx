@@ -36,6 +36,7 @@ export function DesktopQrLogin({ tenantId }: { tenantId: string }) {
   const [qrValue, setQrValue] = useState<string | null>(null);
   const [, setQrToken] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(60);
+  const [totalSec, setTotalSec] = useState(60);
   const [pinDisplay, setPinDisplay] = useState<string | null>(null);
   const esRef = useRef<EventSource | null>(null);
   const doneRef = useRef(false);
@@ -87,6 +88,7 @@ export function DesktopQrLogin({ tenantId }: { tenantId: string }) {
         `${LIFF_BASE}/scan-login?qrToken=${encodeURIComponent(session.qrToken)}&e=${encodeURIComponent(session.encryptedNonce)}&tenant=${encodeURIComponent(tenantId)}`,
       );
       setCountdown(session.expiresInSec);
+      setTotalSec(session.expiresInSec);
       setFlow('QR_PENDING');
 
       const es = new EventSource(`/auth/qr/${session.qrToken}/stream`);
@@ -151,6 +153,7 @@ export function DesktopQrLogin({ tenantId }: { tenantId: string }) {
       value={qrValue}
       status={TO_DISPLAY[flow]}
       countdownSec={countdown}
+      totalSec={totalSec}
       pinDisplay={pinDisplay}
       onRefresh={() => void boot()}
     />
