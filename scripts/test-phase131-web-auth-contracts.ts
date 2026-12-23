@@ -982,6 +982,28 @@ async function main(): Promise<void> {
     ok('cookie → Bearer bridge (F-016)');
   }
 
+  // Admin bootstrap script: safe arg/env parsing (never runs main on import).
+  {
+    const { normalizeAdminEmail, isAdminRole, parseGrantArgs } = await import('../scripts/ops/grant-admin');
+    assert.equal(normalizeAdminEmail(' Koonkookeng@Gmail.com '), 'koonkookeng@gmail.com');
+    assert.equal(normalizeAdminEmail('not-an-email'), null);
+    assert.equal(normalizeAdminEmail(undefined), null);
+    assert.equal(isAdminRole('SUPER_ADMIN'), true);
+    assert.equal(isAdminRole('MEMBER'), false);
+    const fromEnv = parseGrantArgs([], {
+      ADMIN_LOGIN_EMAIL: 'koonkookeng@gmail.com',
+      ADMIN_LOGIN_ROLE: 'SUPER_ADMIN',
+    });
+    assert.deepEqual(fromEnv, { email: 'koonkookeng@gmail.com', role: 'SUPER_ADMIN', dryRun: false });
+    assert.deepEqual(parseGrantArgs(['--email', 'a@b.com', '--role', 'SUPPORT_STAFF', '--dry-run']), {
+      email: 'a@b.com',
+      role: 'SUPPORT_STAFF',
+      dryRun: true,
+    });
+    assert.throws(() => parseGrantArgs(['--role', 'MEMBER']), /Invalid role/);
+    ok('admin bootstrap parses email/role safely and rejects non-admin roles');
+  }
+
   console.log(`\nphase131 web-auth contract tests: ${passed} groups passed`);
 }
 
