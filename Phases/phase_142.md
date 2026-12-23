@@ -107,3 +107,14 @@ Feature: A backup is only a backup if it restores
 * Backup กู้คืนได้จริงในเวลาที่กำหนด
 * ข้อมูลตรงทุกตาราง ไม่ใช่แค่ table count
 * ข้อจำกัดถูกบันทึกอย่างตรงไปตรงมา
+
+---
+
+## Review Pass 4 Status (2026-12-22)
+
+* **STATUS:** DONE (verification-only, no rewrite needed)
+* **IN_SCOPE_FILES:** database engine baseline (PostgreSQL 16 + pgvector datasource), Prisma datasource config, memory record, ADR-142 — present as real implementation.
+* **FIXES:** none required. Reviewed: the PostgreSQL 16 + pgvector target matches the Prisma datasource.
+* **DOCS:** this status block.
+* **CONTRACTS:** `scripts/test-phase142-contracts.ts` 5 checks (datasource parity, memory) — all pass.
+* **VERIFY:** `pnpm verify:all` ×3 (158/158); backend + frontend `tsc --noEmit`; bundle guard.
