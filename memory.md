@@ -883,3 +883,5 @@
 - Phase 145 REVIEW (pass 4, verification-only): audit drill real (drill + report, runbook §5.8/§10 references, memory). test-phase145 6 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 146 review.
 
 - Phase 146 REVIEW (pass 4, verification-only): secret-file hydration real (*_FILE → env after .env before config parse, k8s secretRef kept, documented; *_FILE sufficient without Vault per pass-4 decision). test-phase146 6 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 147 review.
+
+- Phase 147 REVIEW (pass 4, verification-only): seed externalization real (seed.ts reads seed-data/content.json only, no inline data). test-phase147 5 checks pass. No rewrite. Verified: verify-all 158/158 x3, BE+FE tsc, bundle guard. Next: Phase 148 review.
