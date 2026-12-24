@@ -60,7 +60,7 @@ function main(): void {
     assert.ok(comp.includes("data.affiliateCode"), 'reads affiliateCode from resolve response');
     assert.ok(comp.includes("data.customPath || data.targetUrl"), 'uses real redirect target');
     assert.ok(comp.includes("router.replace(targetPath)"), 'redirects via router.replace');
-    assert.ok(comp.includes("router.replace('/store')"), 'error fallback redirects to /store');
+    assert.ok(comp.includes("router.replace('/storefront')"), 'error fallback redirects to /storefront');
     ok('real data wiring preserved (resolver API, attribution, liff.state, redirect)');
   }
 

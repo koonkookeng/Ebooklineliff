@@ -4,6 +4,7 @@ export * from './schemas/infra-env.schema';
 export * from './schemas/identity.zod';
 export * from './schemas/zod-graphql-contracts';
 export * from './schemas/auth-contract';
+export * from './schemas/persona-auth.schema';
 // Phase 131 — hybrid web identity (LINE Web OAuth / Google OIDC / Email Magic Link)
 export {
   WebAuthProviderEnum,

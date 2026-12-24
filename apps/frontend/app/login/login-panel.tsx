@@ -7,12 +7,24 @@
 //   the design's password field is intentionally not rendered as a fake).
 // - 5 states for the email form: IDLE -> LOADING -> SUCCESS | ERROR (+ retry).
 import { useState } from 'react';
+import Link from 'next/link';
 import styles from './login.module.css';
+import { PasswordLoginForm } from './password-login-form';
+import type { PersonaId } from '../../lib/persona-routes';
+import {
+  PERSONA_DEFINITIONS,
+  PERSONA_LIST,
+  normalizePersona,
+  personaHomePath,
+  personaLoginPath,
+  personaSignupPath,
+} from '../../lib/personas';
 
 interface LoginPanelProps {
   tenant: string;
   next: string;
   error?: string;
+  persona?: PersonaId | string;
 }
 
 type EmailState = 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
@@ -25,6 +37,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   magic_link_invalid: 'ลิงก์เข้าสู่ระบบไม่ถูกต้องหรือหมดอายุ',
   session_expired: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่',
   rate_limited: 'พยายามหลายครั้งเกินไป กรุณารอสักครู่',
+  forbidden: 'บัญชีนี้ไม่มีสิทธิ์เข้าถึงส่วนนี้ กรุณาเข้าสู่ระบบในบทบาทที่ถูกต้อง',
 };
 
 function withQuery(path: string, params: Record<string, string>): string {
@@ -43,7 +56,9 @@ function Crest() {
   );
 }
 
-export function LoginPanel({ tenant, next, error }: LoginPanelProps) {
+export function LoginPanel({ tenant, next, error, persona: personaProp = 'CLIENT' }: LoginPanelProps) {
+  const persona = normalizePersona(personaProp);
+  const personaDef = PERSONA_DEFINITIONS[persona];
   const [email, setEmail] = useState('');
   const [state, setState] = useState<EmailState>('IDLE');
   const [message, setMessage] = useState('');
@@ -121,10 +136,23 @@ export function LoginPanel({ tenant, next, error }: LoginPanelProps) {
           <div className={styles.card}>
             <header className={styles.cardHead}>
               <h1 className={styles.title}>
-                เข้าสู่ระบบ <span className={styles.titleAccent}>/ Sign In</span>
+                เข้าสู่ระบบ <span className={styles.titleAccent}>/ {personaDef.name}</span>
               </h1>
-              <p className={styles.subtitle}>ยินดีต้อนรับกลับสู่ Sovereign Apex Ecosystem</p>
+              <p className={styles.subtitle}>{personaDef.tagline}</p>
             </header>
+
+            <nav className={styles.personaTabs} aria-label="เลือกประเภทผู้ใช้">
+              {PERSONA_LIST.map((item) => (
+                <Link
+                  key={item.id}
+                  href={withQuery(personaLoginPath(item.id), { tenant, ...(next && next !== personaHomePath(item.id) ? { next } : {}) })}
+                  className={`${styles.personaTab} ${item.id === persona ? styles.personaTabActive : ''}`}
+                  aria-current={item.id === persona ? 'page' : undefined}
+                >
+                  {item.name}
+                </Link>
+              ))}
+            </nav>
 
             {errorMessage ? (
               <p role="alert" className={styles.alert}>
@@ -147,7 +175,17 @@ export function LoginPanel({ tenant, next, error }: LoginPanelProps) {
               </a>
             </div>
 
-            <div className={styles.divider}>หรือใช้อีเมล / ลิงก์ OTP</div>
+            <div className={styles.divider}>หรือเข้าสู่ระบบด้วยอีเมลและรหัสผ่าน</div>
+
+            <PasswordLoginForm
+              persona={persona}
+              tenant={tenant}
+              next={next}
+              email={email}
+              onEmailChange={setEmail}
+            />
+
+            <div className={styles.divider}>หรือใช้ลิงก์ OTP ทางอีเมล (ไม่ต้องใช้รหัสผ่าน)</div>
 
             <form className={styles.form} onSubmit={requestMagicLink} noValidate>
               <label className={styles.label} htmlFor="login-email">
@@ -196,6 +234,13 @@ export function LoginPanel({ tenant, next, error }: LoginPanelProps) {
                 ต้องการความช่วยเหลือ?
               </a>
             </div>
+
+            <p className={styles.signupCta}>
+              ยังไม่มีบัญชี {personaDef.name}?{' '}
+              <Link href={withQuery(personaSignupPath(persona), { tenant })}>
+                สมัครสมาชิก {personaDef.name}
+              </Link>
+            </p>
 
             <footer className={styles.footer}>
               <p className={styles.note}>

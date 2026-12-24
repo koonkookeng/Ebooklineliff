@@ -145,8 +145,8 @@ function linkRow(over: Record<string, unknown> = {}) {
   assert.equal(detectEnvironment('Mozilla/5.0 (Windows NT 10.0)'), 'DESKTOP_WEB');
   assert.equal(parseLiffStateToPath('%2Febook%2F123%3Faff%3DAFF999'), '/ebook/123?aff=AFF999');
   assert.equal(parseLiffStateToPath('/course/c1'), '/course/c1');
-  assert.equal(parseLiffStateToPath(null), '/store');
-  assert.equal(parseLiffStateToPath('/../evil'), '/store');
+  assert.equal(parseLiffStateToPath(null), '/storefront');
+  assert.equal(parseLiffStateToPath('/../evil'), '/storefront');
   assert.equal(defaultTargetPath('EBOOK', 'e1'), '/ebook/e1');
   assert.equal(defaultTargetPath('ELEARNING_COURSE', 'c1'), '/course/c1');
   assert.equal(defaultTargetPath('PHYSICAL_PRODUCT', 'p1'), '/product/p1');
@@ -277,7 +277,7 @@ async function main(): Promise<void> {
   assert.ok(!/process\.env\[/.test(page), 'no dynamic env access in resolve page');
   assert.ok(page.includes('tenant-theme='), 'resolve page reads the tenant branding cookie');
   const tenantRoute = readFileSync('apps/frontend/app/(liff)/[tenant]/r/[shortCode]/route.ts', 'utf8');
-  assert.ok(tenantRoute.includes('/store'));
+  assert.ok(tenantRoute.includes('/storefront'));
   ok('SDL mirrors enum + mutations; module/middleware/page/route wired, 5 states + fallback dialog');
 }
 

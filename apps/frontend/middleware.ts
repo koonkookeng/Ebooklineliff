@@ -11,6 +11,13 @@ import { buildEdgeCspHeader, mintEdgeNonce } from './lib/security/csp-header';
 // Phase 071 §6.1: canonical tenant resolution (query > subdomain > custom >
 // default) — edge-safe zero-dep parity with @repo/shared tenant-contract.
 import { resolveTenantIdentifier } from './lib/tenant/tenant-resolver';
+import {
+  personaForRole,
+  personaHeaderValue,
+  personaLoginPath,
+  personaRouteOwner,
+  roleAllowedForPersona,
+} from './lib/persona-routes';
 
 const TENANTS: Record<string, { primary: string; logo: string; font: string; brand: string; liffId: string }> = {
   default: { primary: '#16a34a', logo: '/logo.svg', font: 'Prompt, sans-serif', brand: 'Ebook LIFF', liffId: process.env.NEXT_PUBLIC_DEFAULT_LIFF_ID ?? 'default-liff-id' },
@@ -127,6 +134,15 @@ export async function middleware(req: NextRequest) {
     baseDomain: process.env.NEXT_PUBLIC_BASE_DOMAIN || 'omnichannel.com',
   });
   const { pathname } = req.nextUrl;
+  // Persona frontends: legacy/alias entry points resolve to their canonical pages.
+  const LEGACY_ALIASES: Record<string, string> = {
+    '/store': '/storefront',
+    '/my-library': '/library',
+    '/dashboard': '/admin',
+  };
+  if (LEGACY_ALIASES[pathname]) {
+    return NextResponse.redirect(new URL(LEGACY_ALIASES[pathname], req.url), 308);
+  }
   // Phase 163 §9: only a LINE-framed request may be framed by LINE. A normal
   // browser (or a web-only workspace) gets `frame-ancestors 'self'`.
   const liffFramed = /Line\/|LIFF\//i.test(req.headers.get('user-agent') ?? '');
@@ -195,6 +211,9 @@ export async function middleware(req: NextRequest) {
     // maintenance page and its readiness feed must stay reachable.
     pathname === '/maintenance' ||
     pathname.startsWith('/maintenance/') ||
+    pathname === '/storefront' ||
+    pathname === '/signup' ||
+    pathname.startsWith('/signup/') ||
     isPublicAsset ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api/public') ||
@@ -305,12 +324,38 @@ export async function middleware(req: NextRequest) {
     return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed);
   }
 
+  // Persona RBAC/ABAC gate: the role in the verified JWT must own this
+  // frontend. Admins govern every route; creators may also browse the client
+  // frontend. A mismatch is redirected to that persona's own login.
+  const routeOwner = personaRouteOwner(pathname);
+  const sessionPersona = personaForRole(claims.role);
+  if (routeOwner && !roleAllowedForPersona(claims.role, routeOwner)) {
+    const loginUrl = new URL(personaLoginPath(routeOwner), req.url);
+    loginUrl.searchParams.set('error', sessionPersona ? 'forbidden' : 'session_expired');
+    if (req.method === 'GET') loginUrl.searchParams.set('next', `${pathname}${req.nextUrl.search}`);
+    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed);
+  }
+
+  const effectivePersona = routeOwner ?? sessionPersona ?? 'CLIENT';
   const headers = new Headers(req.headers);
   headers.set('x-user-id', claims.sub);
   if (claims.role) headers.set('x-user-role', claims.role);
   headers.set('x-tenant-id', claims.tenantId ?? tenantHint);
   headers.set('x-tenant-identifier', tenantHint);
   headers.set('x-csp-nonce', nonce);
+  // 6 mandatory context headers for server components / BFF forwarding.
+  headers.set('x-persona-type', personaHeaderValue(effectivePersona));
+  if (!headers.get('x-2fa-verified')) headers.set('x-2fa-verified', 'false');
+  if (!headers.get('x-locale')) headers.set('x-locale', 'th-TH');
+  if (!headers.get('x-currency')) headers.set('x-currency', 'THB');
+  if (!headers.get('x-country')) headers.set('x-country', 'TH');
+  if (!headers.get('x-idempotency-key')) {
+    try {
+      headers.set('x-idempotency-key', `idem-${crypto.randomUUID()}`);
+    } catch {
+      headers.set('x-idempotency-key', `idem-${Date.now().toString(36)}`);
+    }
+  }
   // See pageRequestHeaders(): Next needs the nonce on the request CSP too.
   headers.set('Content-Security-Policy', buildEdgeCspHeader({ nonce, isDev, allowInsecure, liffFramed }));
 

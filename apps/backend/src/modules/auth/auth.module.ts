@@ -12,6 +12,7 @@ import { AuthRateLimitService } from './services/auth-rate-limit.service';
 import { WebAuthService } from './services/web-auth.service';
 import { EmailSenderService } from './services/email-sender.service';
 import { EmailAuthService } from './services/email-auth.service';
+import { PasswordAuthService } from './services/password-auth.service';
 import { LiffAuthService } from './liff-auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from '../../guards/jwt-auth.guard';
@@ -46,6 +47,7 @@ import { QrAuthWebhookController } from './qr-sync/presentation/controllers/qr-a
     WebAuthService,
     EmailSenderService,
     EmailAuthService,
+    PasswordAuthService,
     LiffAuthService,
     JwtStrategy,
     JwtAuthGuard,
@@ -57,6 +59,6 @@ import { QrAuthWebhookController } from './qr-sync/presentation/controllers/qr-a
     ProcessQrScanUseCase,
     AuthorizeQrSessionUseCase,
   ],
-  exports: [AuthService, TokenService, JwtTokenService, LineVerifierService, LiffAuthService, JwtStrategy, JwtAuthGuard, RolesGuard, LineLiffGuard, RedisQrCacheRepository, QrAuthGateway, InitQrSessionUseCase, ProcessQrScanUseCase, AuthorizeQrSessionUseCase],
+  exports: [AuthService, PasswordAuthService, TokenService, JwtTokenService, LineVerifierService, LiffAuthService, JwtStrategy, JwtAuthGuard, RolesGuard, LineLiffGuard, RedisQrCacheRepository, QrAuthGateway, InitQrSessionUseCase, ProcessQrScanUseCase, AuthorizeQrSessionUseCase],
 })
 export class AuthModule {}

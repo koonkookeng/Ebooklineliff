@@ -63,7 +63,7 @@ export function ResolveExperience() {
         setStatus('IDLE');
         setMessage(MESSAGES.IDLE);
 
-        let targetPath = '/store';
+        let targetPath = '/storefront';
         if (code) {
           setStatus('LOADING');
           setMessage(MESSAGES.LOADING);
@@ -85,7 +85,7 @@ export function ResolveExperience() {
         setStatus('ERROR');
         setMessage('ไม่สามารถเปิดลิงก์ได้ กำลังนำท่านไปยังหน้าหลัก...');
         window.setTimeout(() => {
-          if (!cancelled) router.replace('/store');
+          if (!cancelled) router.replace('/storefront');
         }, 1500);
       }
     };
@@ -163,7 +163,7 @@ export function ResolveExperience() {
               >
                 เปิดในเบราว์เซอร์
               </button>
-              <button type="button" className={styles.primary} onClick={() => router.replace('/store')}>
+              <button type="button" className={styles.primary} onClick={() => router.replace('/storefront')}>
                 กลับหน้าหลัก
               </button>
             </div>

@@ -112,20 +112,20 @@ export function defaultTargetPath(targetType: DeepLinkTargetType, targetId: stri
     case 'AFFILIATE_DISCOVERY':
       return `/discover/${targetId}`;
     default:
-      return '/store';
+      return '/storefront';
   }
 }
 
 /** Parse a raw `liff.state` value into a safe path (never throws). */
 export function parseLiffStateToPath(liffState: string | null | undefined): string {
-  if (!liffState) return '/store';
+  if (!liffState) return '/storefront';
   try {
     const decoded = decodeURIComponent(liffState);
     if (!decoded.startsWith('/')) return `/${decoded.replace(/^\/+/, '')}`;
-    if (decoded.includes('..')) return '/store';
+    if (decoded.includes('..')) return '/storefront';
     return decoded;
   } catch {
-    return '/store';
+    return '/storefront';
   }
 }
 

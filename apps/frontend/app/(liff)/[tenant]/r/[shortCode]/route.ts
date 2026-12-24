@@ -13,7 +13,7 @@ interface RouteParams {
 }
 
 function storeUrl(req: Request): string {
-  return new URL('/store', req.url).toString();
+  return new URL('/storefront', req.url).toString();
 }
 
 export async function GET(req: Request, { params }: RouteParams): Promise<NextResponse> {
@@ -37,7 +37,7 @@ export async function GET(req: Request, { params }: RouteParams): Promise<NextRe
     );
     if (!res.ok) return NextResponse.redirect(storeUrl(req), { headers: { 'Cache-Control': 'no-store' } });
     const data = (await res.json()) as { targetUrl?: string; customPath?: string };
-    const target = data.customPath || data.targetUrl || '/store';
+    const target = data.customPath || data.targetUrl || '/storefront';
     const dest = target.startsWith('/') ? new URL(target, req.url).toString() : storeUrl(req);
     return NextResponse.redirect(dest, { headers: { 'Cache-Control': 'no-store' } });
   } catch {

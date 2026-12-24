@@ -33,7 +33,7 @@ export function CorporateClaimCard(props: { code: string }) {
     return (
       <div>
         <p role="status">อนุมัติสิทธิ์เรียบร้อยแล้ว!</p>
-        <Link href="/my-library">ไปยังคลังของฉัน</Link>
+        <Link href="/library">ไปยังคลังของฉัน</Link>
       </div>
     );
   }

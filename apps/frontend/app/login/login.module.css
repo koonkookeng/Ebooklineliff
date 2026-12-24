@@ -670,3 +670,132 @@
     transition: none;
   }
 }
+
+/* ---------------- persona switcher & password/signup surfaces ---------------- */
+.personaTabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.personaTab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: inherit;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+
+.personaTab:hover {
+  border-color: var(--accent-color, #10b981);
+}
+
+.personaTabActive {
+  border-color: var(--accent-color, #10b981);
+  background: color-mix(in srgb, var(--accent-color, #10b981) 18%, transparent);
+}
+
+.signupCta {
+  margin: 16px 0 0;
+  font-size: 13px;
+  text-align: center;
+}
+
+.signupCta a {
+  color: var(--accent-color, #10b981);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.retryRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.trace {
+  font-size: 11px;
+  opacity: 0.75;
+  word-break: break-all;
+}
+
+.personaFootnote {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.65;
+  padding: 0 12px calc(8px + env(safe-area-inset-bottom));
+}
+
+.personaCards {
+  display: grid;
+  gap: 12px;
+}
+
+.personaCard {
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 16px;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.personaCardTitle {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.personaCardTitle span {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.personaCardDesc {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  opacity: 0.85;
+}
+
+.personaCardActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 480px) {
+  .personaTabs {
+    gap: 6px;
+  }
+  .personaTab {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .personaCardActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .personaTab {
+    transition: none;
+  }
+}

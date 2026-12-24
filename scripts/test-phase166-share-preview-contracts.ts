@@ -47,7 +47,7 @@ function main(): void {
     assert.ok(comp.includes("from '../../lib/resolver'"), 'uses real resolver');
     assert.ok(comp.includes('/api/v1/social-share/preview?st='), 'calls real preview API');
     assert.ok(comp.includes('encodeURIComponent(st)'), 'encodes share token');
-    assert.ok(comp.includes("router.replace('/store')"), 'invalid/missing token redirects to /store');
+    assert.ok(comp.includes("router.replace('/storefront')"), 'invalid/missing token redirects to /storefront');
     assert.ok(comp.includes("SHARE_PREVIEW_MAX_PAGE"), 'uses shared preview max page constant');
     assert.ok(comp.includes("from '@repo/shared'"), 'imports from shared package');
     assert.ok(comp.includes('/pdp/${preview.productId}?preview=1'), 'CTA links to real PDP preview route');

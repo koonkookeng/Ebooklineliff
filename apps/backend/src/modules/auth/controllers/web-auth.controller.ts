@@ -25,6 +25,7 @@ import {
 import { AuthService, type AuthRequestContext } from '../services/auth.service';
 import { WebAuthService } from '../services/web-auth.service';
 import { EmailAuthService } from '../services/email-auth.service';
+import { PasswordAuthService } from '../services/password-auth.service';
 import { TokenService } from '../services/token.service';
 import { RefreshRotationInputSchema } from '@repo/shared';
 
@@ -52,6 +53,7 @@ export class WebAuthController {
   constructor(
     private readonly webAuth: WebAuthService,
     private readonly emailAuth: EmailAuthService,
+    private readonly passwordAuth: PasswordAuthService,
     private readonly auth: AuthService,
     private readonly tokens: TokenService,
   ) {}
@@ -99,6 +101,18 @@ export class WebAuthController {
   @HttpCode(200)
   async emailVerify(@Body() body: unknown, @Req() req: WebReq) {
     return this.emailAuth.verify(body, clientMeta(req));
+  }
+
+  @Post('password/register')
+  @HttpCode(201)
+  async passwordRegister(@Body() body: unknown, @Req() req: WebReq) {
+    return this.passwordAuth.register(body, clientMeta(req));
+  }
+
+  @Post('password/login')
+  @HttpCode(200)
+  async passwordLogin(@Body() body: unknown, @Req() req: WebReq) {
+    return this.passwordAuth.login(body, clientMeta(req));
   }
 
   @Post('web/refresh')

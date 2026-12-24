@@ -57,7 +57,7 @@ export function DesktopQrLogin({ tenantId }: { tenantId: string }) {
       doneRef.current = true;
       setFlow('SUCCESS');
       setTimeout(() => {
-        window.location.href = '/dashboard';
+        window.location.href = '/admin';
       }, 600);
     },
     [],

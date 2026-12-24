@@ -140,7 +140,7 @@ export function SharePreviewLanding() {
 
       if (!st) {
         setStatus('IDLE');
-        router.replace('/store');
+        router.replace('/storefront');
         return;
       }
 
@@ -157,7 +157,7 @@ export function SharePreviewLanding() {
         if (cancelled) return;
 
         if (!data?.productId) {
-          router.replace('/store');
+          router.replace('/storefront');
           return;
         }
 

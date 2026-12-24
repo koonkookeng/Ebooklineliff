@@ -158,10 +158,11 @@ export async function postToBackend(
   req: NextRequest,
   path: string,
   body: unknown,
+  extraHeaders?: Record<string, string>,
 ): Promise<Response> {
   return fetch(`${backendBaseUrl()}/api/v1${path}`, {
     method: 'POST',
-    headers: forwardedHeaders(req),
+    headers: { ...forwardedHeaders(req), ...(extraHeaders ?? {}) },
     body: JSON.stringify(body),
     cache: 'no-store',
     signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
