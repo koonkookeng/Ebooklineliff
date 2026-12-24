@@ -17,6 +17,8 @@ import { BookmarkManager } from '../../../../components/reader/BookmarkManager';
 import { hydrateReaderPreferences, useReaderStore, type ReaderUiState } from '../../../../stores/useReaderStore';
 import { useReadWatchTracker } from '../../../../hooks/useReadWatchTracker';
 import { Skeleton } from '../../../../components/ui';
+import Link from 'next/link';
+import styles from '../../../../components/learning/learning.module.css';
 
 function LiffReaderInner({ productId }: { productId: string }) {
   const params = useSearchParams();
@@ -65,10 +67,36 @@ function LiffReaderInner({ productId }: { productId: string }) {
 
   return (
     <main
-      className="min-h-screen"
-      style={{ '--reader-bg': 'var(--background)', '--primary-color': color } as React.CSSProperties}
+      className={styles.page}
+      style={{ '--reader-bg': 'var(--background)', '--primary-color': color, minHeight: '100dvh' } as React.CSSProperties}
       data-ui-state={ui}
     >
+      <div className={styles.shellWide} style={{ paddingBottom: 8 }}>
+        <div className={styles.topBar} style={{ marginBottom: 10 }}>
+          <div>
+            <div className={styles.breadcrumb}>
+              <Link href="/library">คลังของฉัน</Link>
+              <span className={styles.breadcrumbSep}>/</span>
+              <span>Reader</span>
+            </div>
+            <div className={styles.titleRow}>
+              <div className={styles.crest} aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              </div>
+              <div>
+                <h1 className={styles.title} style={{ fontSize: 20 }}>เครื่องอ่านหนังสือ</h1>
+                <p className={styles.subtitle}>โหมดอ่านแบบปกป้องสิทธิ์ พร้อมซิงก์ตำแหน่งล่าสุด</p>
+              </div>
+            </div>
+          </div>
+          <div className={styles.topActions}>
+            <span className={`${styles.badge} ${styles.badgeEmerald}`}>PROTECTED</span>
+            <Link className={`${styles.btn} ${styles.btnGhost} ${styles.btnSm}`} href={`/reader/${productId}/social?page=${currentPage}`}>Social Notes</Link>
+            <Link className={`${styles.btn} ${styles.btnGhost} ${styles.btnSm}`} href={`/ai-chat/${productId}?page=${currentPage}`}>AI ผู้ช่วย</Link>
+          </div>
+        </div>
+      </div>
+      <div style={{ maxWidth: 1440, margin: '0 auto', padding: '0 16px 24px' }}>
       {!isVideo && !offline && isWebEnvironment && (
         <ReaderKeyboardHandler productId={productId} totalPages={totalPages || 1} />
       )}
@@ -124,6 +152,7 @@ function LiffReaderInner({ productId }: { productId: string }) {
         onRemoveBookmark={(p) => useReaderStore.removeBookmarkLocal(p)}
       />
       <span className="sr-only">{totalPages}</span>
+      </div>
     </main>
   );
 }

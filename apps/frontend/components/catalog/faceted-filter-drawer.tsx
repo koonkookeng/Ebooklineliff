@@ -3,6 +3,7 @@
 'use client';
 
 import React, { useCallback } from 'react';
+import styles from './faceted-filter-drawer.module.css';
 
 export interface CatalogFilter {
   productTypes: string[];
@@ -58,19 +59,19 @@ export function FacetedFilterDrawer({ open, filter, facets, onChange, onClose, o
 
   if (!open) return null;
   return (
-    <div role="dialog" aria-label="ตัวกรองสินค้า" className="fixed inset-0 z-50">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <aside className="absolute right-0 top-0 h-full w-[320px] max-w-[85vw] bg-white shadow-xl p-4 overflow-y-auto">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-bold">ตัวกรอง</h2>
-          <button type="button" onClick={onClear} className="text-xs text-gray-500 hover:text-gray-800">
+    <div role="dialog" aria-label="ตัวกรองสินค้า" className={styles.overlay}>
+      <button type="button" className={styles.scrim} onClick={onClose} aria-label="ปิดตัวกรอง" />
+      <aside className={styles.panel}>
+        <div className={styles.head}>
+          <h2 className={styles.title}>ตัวกรอง</h2>
+          <button type="button" onClick={onClear} className={styles.clearLink}>
             ล้างตัวกรอง
           </button>
         </div>
 
-        <section className="mb-4">
-          <p className="text-xs text-gray-500 mb-2">ประเภทสินค้า</p>
-          <div className="flex flex-wrap gap-2">
+        <section className={styles.section}>
+          <p className={styles.label}>ประเภทสินค้า</p>
+          <div className={styles.chips}>
             {PRODUCT_TYPE_OPTIONS.map((t) => {
               const active = filter.productTypes.includes(t);
               const count = facetCount(facets, 'productType', t);
@@ -80,57 +81,57 @@ export function FacetedFilterDrawer({ open, filter, facets, onChange, onClose, o
                   type="button"
                   aria-pressed={active}
                   onClick={() => toggleType(t)}
-                  className={`text-xs px-3 py-1.5 rounded-full border ${
-                    active ? 'bg-black text-white border-black' : 'bg-white text-gray-700 border-gray-200'
-                  }`}
+                  className={styles.chip}
+                  data-active={active}
                 >
                   {t}
-                  {count !== null && <span className="ml-1 opacity-60">({count})</span>}
+                  {count !== null && <span> ({count})</span>}
                 </button>
               );
             })}
           </div>
         </section>
 
-        <section className="mb-4 grid grid-cols-2 gap-2">
-          <label className="text-xs text-gray-500">
-            ราคาต่ำสุด
-            <input
-              type="number"
-              min={0}
-              value={filter.minPrice ?? ''}
-              onChange={(e) =>
-                onChange({ ...filter, minPrice: e.target.value === '' ? undefined : Number(e.target.value) })
-              }
-              className="mt-1 w-full border rounded px-2 py-1.5 text-sm"
-            />
-          </label>
-          <label className="text-xs text-gray-500">
-            ราคาสูงสุด
-            <input
-              type="number"
-              min={0}
-              value={filter.maxPrice ?? ''}
-              onChange={(e) =>
-                onChange({ ...filter, maxPrice: e.target.value === '' ? undefined : Number(e.target.value) })
-              }
-              className="mt-1 w-full border rounded px-2 py-1.5 text-sm"
-            />
-          </label>
+        <section className={styles.section}>
+          <div className={styles.row2}>
+            <label className={styles.field}>
+              ราคาต่ำสุด
+              <input
+                type="number"
+                min={0}
+                value={filter.minPrice ?? ''}
+                onChange={(e) =>
+                  onChange({ ...filter, minPrice: e.target.value === '' ? undefined : Number(e.target.value) })
+                }
+                className={styles.input}
+              />
+            </label>
+            <label className={styles.field}>
+              ราคาสูงสุด
+              <input
+                type="number"
+                min={0}
+                value={filter.maxPrice ?? ''}
+                onChange={(e) =>
+                  onChange({ ...filter, maxPrice: e.target.value === '' ? undefined : Number(e.target.value) })
+                }
+                className={styles.input}
+              />
+            </label>
+          </div>
         </section>
 
-        <section className="mb-4">
-          <p className="text-xs text-gray-500 mb-2">คะแนนขั้นต่ำ</p>
-          <div className="flex gap-2">
+        <section className={styles.section}>
+          <p className={styles.label}>คะแนนขั้นต่ำ</p>
+          <div className={styles.ratingRow}>
             {[0, 3, 4, 4.5].map((r) => (
               <button
                 key={r}
                 type="button"
                 aria-pressed={filter.ratingMin === r}
                 onClick={() => onChange({ ...filter, ratingMin: r === 0 ? undefined : r })}
-                className={`text-xs px-3 py-1.5 rounded-full border ${
-                  (filter.ratingMin ?? 0) === r ? 'bg-black text-white border-black' : 'border-gray-200'
-                }`}
+                className={styles.chip}
+                data-active={(filter.ratingMin ?? 0) === r}
               >
                 {r === 0 ? 'ทั้งหมด' : `≥ ${r}★`}
               </button>
@@ -138,13 +139,13 @@ export function FacetedFilterDrawer({ open, filter, facets, onChange, onClose, o
           </div>
         </section>
 
-        <section className="mb-4">
-          <label className="text-xs text-gray-500">
+        <section className={styles.section}>
+          <label className={styles.field}>
             เรียงตาม
             <select
               value={filter.sortBy}
               onChange={(e) => onChange({ ...filter, sortBy: e.target.value })}
-              className="mt-1 w-full border rounded px-2 py-1.5 text-sm"
+              className={styles.select}
             >
               {SORT_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -153,7 +154,7 @@ export function FacetedFilterDrawer({ open, filter, facets, onChange, onClose, o
               ))}
             </select>
           </label>
-          <label className="mt-3 flex items-center gap-2 text-sm">
+          <label className={styles.checkboxRow}>
             <input
               type="checkbox"
               checked={filter.inStockOnly}
@@ -163,11 +164,7 @@ export function FacetedFilterDrawer({ open, filter, facets, onChange, onClose, o
           </label>
         </section>
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-full py-2.5 rounded-full text-sm font-bold text-white bg-[var(--tenant-primary,#00C300)]"
-        >
+        <button type="button" onClick={onClose} className={styles.applyBtn}>
           แสดงผลลัพธ์
         </button>
       </aside>

@@ -1,10 +1,10 @@
 // SSOT Phase 018 §6 — MyLibraryView (5-state, tabs + debounced search, tenant theme)
 // Canonical: apps/frontend/components/library/MyLibraryView.tsx
-// States: LIFF_INIT (splash skeleton) / LOADING (skeleton or inline spinner) /
-// SUCCESS (grid, +offline badge when stale) / ERROR (retry). IDLE == SUCCESS settled.
+// Redesigned: Sovereign Apex dark theme (Group 4 spec) while preserving logic.
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   fetchLibraryAssets,
   loadLibrarySnapshot,
@@ -13,6 +13,7 @@ import {
   type MyLibraryPayload,
 } from '../../lib/library';
 import { LibraryAssetCard } from './LibraryAssetCard';
+import styles from '../learning/learning.module.css';
 
 export type LibraryUiState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
 
@@ -29,21 +30,21 @@ interface Props {
   gridClass?: string;
 }
 
-function SkeletonGrid() {
+function SkeletonGrid({ gridClass }: { gridClass?: string }) {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mt-4" aria-busy="true">
+    <div className={gridClass ?? styles.libraryGrid} aria-busy="true">
       {[...Array(6)].map((_, i) => (
-        <div key={i} className="bg-white rounded-2xl p-3 animate-pulse border border-slate-100">
-          <div className="w-full aspect-[3/4] bg-slate-200 rounded-xl mb-3" />
-          <div className="h-4 bg-slate-200 rounded w-3/4 mb-2" />
-          <div className="h-2 bg-slate-200 rounded w-full" />
+        <div key={i} className={styles.panel} style={{ padding: 14 }}>
+          <div className={styles.skeleton} style={{ width: '100%', aspectRatio: '3 / 4', borderRadius: 12, marginBottom: 12 }} />
+          <div className={styles.skeleton} style={{ height: 14, width: '75%', marginBottom: 8 }} />
+          <div className={styles.skeleton} style={{ height: 8, width: '100%' }} />
         </div>
       ))}
     </div>
   );
 }
 
-export function MyLibraryView({ accent = '#059669', tenantLogo, gridClass }: Props) {
+export function MyLibraryView({ accent = '#10b981', tenantLogo, gridClass }: Props) {
   const [uiState, setUiState] = useState<LibraryUiState>('LIFF_INIT');
   const [tab, setTab] = useState<'ALL' | AssetType>('ALL');
   const [query, setQuery] = useState('');
@@ -107,87 +108,158 @@ export function MyLibraryView({ accent = '#059669', tenantLogo, gridClass }: Pro
     void load(tab, debounced);
   }, [tab, debounced, payload, load]);
 
+  const counts = {
+    all: payload?.assets.length ?? 0,
+    done: payload?.assets.filter((a) => a.progressPercentage >= 100).length ?? 0,
+    inProgress: payload?.assets.filter((a) => a.progressPercentage > 0 && a.progressPercentage < 100).length ?? 0,
+  };
+
   return (
     <div
-      className="min-h-screen bg-slate-50 p-4 pb-24"
-      style={{ ['--primary-color' as string]: accent, ['--accent-color' as string]: accent }}
+      className={styles.page}
+      style={{ ['--primary-color' as string]: accent, ['--accent-color' as string]: '#f5c451' }}
+      data-ui-state={uiState}
     >
-      <div className="sticky top-0 z-10 bg-slate-50/80 backdrop-blur-md pb-3 pt-2">
-        <div className="flex items-center gap-2 mb-3">
-          {tenantLogo && <img src={tenantLogo} alt="" className="h-6" />}
-          <h1 className="text-xl font-bold text-slate-900">คลังของฉัน (My Library)</h1>
+      <div className={styles.shell}>
+        <div className={styles.topBar}>
+          <div>
+            <div className={styles.breadcrumb}>
+              <Link href="/">Hub</Link>
+              <span className={styles.breadcrumbSep}>/</span>
+              <span>คลังของฉัน</span>
+            </div>
+            <div className={styles.titleRow}>
+              <div className={styles.crest} aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>
+              </div>
+              <div>
+                <h1 className={styles.title}>คลังความรู้ของฉัน</h1>
+                <p className={styles.subtitle}>รวม E-Book คอร์สเรียน และแพ็กเกจที่ปลดล็อกแล้ว พร้อมอ่านต่อจากจุดล่าสุด</p>
+              </div>
+            </div>
+          </div>
+          <div className={styles.topActions}>
+            {tenantLogo && <img src={tenantLogo} alt="" style={{ height: 28, objectFit: 'contain' }} />}
+            <span className={`${styles.badge} ${styles.badgeEmerald}`}>ENTITLEMENT SYNCED</span>
+            <Link className={`${styles.btn} ${styles.btnGhost} ${styles.btnSm}`} href="/storefront">ไปหน้าร้าน</Link>
+          </div>
         </div>
-        <div className="relative mb-3">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </span>
-          <input
-            type="text"
-            placeholder="ค้นหาหนังสือ หรือ คอร์สเรียน..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2"
-          />
+
+        <div className={styles.stats}>
+          <div className={styles.stat}>
+            <div className={styles.statLabel}>รายการทั้งหมด</div>
+            <div className={styles.statValue}>{counts.all}</div>
+          </div>
+          <div className={styles.stat}>
+            <div className={styles.statLabel}>กำลังเรียน/อ่าน</div>
+            <div className={`${styles.statValue} ${styles.statValueEmerald}`}>{counts.inProgress}</div>
+          </div>
+          <div className={styles.stat}>
+            <div className={styles.statLabel}>สำเร็จแล้ว</div>
+            <div className={`${styles.statValue} ${styles.statValueGold}`}>{counts.done}</div>
+          </div>
+          <div className={styles.stat}>
+            <div className={styles.statLabel}>สถานะระบบ</div>
+            <div style={{ marginTop: 10 }}>
+              <span className={`${styles.badge} ${uiState === 'ERROR' ? styles.badgeDanger : styles.badgeEmerald}`}>
+                {uiState}
+              </span>
+            </div>
+          </div>
         </div>
-        <div className="flex gap-2 overflow-x-auto">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setTab(t.key)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
-                tab === t.key ? 'text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200'
-              }`}
-              style={tab === t.key ? { background: accent } : undefined}
-            >
-              {t.label}
-            </button>
-          ))}
-          {uiState === 'LOADING' && payload && (
-            <span className="px-3 py-1.5 text-xs text-slate-400 whitespace-nowrap" aria-live="polite">
-              กำลังโหลด...
-            </span>
-          )}
+
+        <div className={styles.panel} style={{ marginBottom: 18 }}>
+          <div className={styles.panelPad}>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ flex: '1 1 260px', maxWidth: 420 }}>
+                <input
+                  type="text"
+                  placeholder="ค้นหาหนังสือ หรือคอร์สเรียนในคลัง..."
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  className={styles.input}
+                  aria-label="ค้นหาในคลัง"
+                />
+              </div>
+              <div className={styles.pills} aria-label="ตัวกรองประเภท">
+                {TABS.map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => setTab(t.key)}
+                    className={`${styles.pill} ${tab === t.key ? styles.pillActive : ''}`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+                {uiState === 'LOADING' && payload && (
+                  <span className={styles.muted} style={{ fontSize: 12, alignSelf: 'center' }} aria-live="polite">กำลังโหลด...</span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {stale && (
+          <div className={`${styles.note} ${styles.noteGold}`} style={{ marginBottom: 16 }} role="status">
+            ออฟไลน์ — แสดงข้อมูลล่าสุดที่บันทึกไว้ในเครื่อง (Offline Snapshot). เมื่อกลับมาออนไลน์ระบบจะซิงก์สิทธิ์และความคืบหน้าอัตโนมัติ
+          </div>
+        )}
+
+        {(uiState === 'LIFF_INIT' || (uiState === 'LOADING' && !payload)) && <SkeletonGrid gridClass={gridClass} />}
+
+        {uiState === 'ERROR' && (
+          <div className={styles.panel}>
+            <div className={styles.stateBox}>
+              <div className={styles.stateIcon} style={{ color: '#fca5a5', borderColor: 'rgba(248,113,113,.25)', background: 'rgba(248,113,113,.08)' }}>!</div>
+              <h2 className={styles.stateTitle}>โหลดคลังไม่สำเร็จ</h2>
+              <p className={styles.stateText}>{error ?? 'เกิดข้อผิดพลาดชั่วคราว กรุณาลองใหม่อีกครั้ง'}</p>
+              <button type="button" onClick={retry} className={`${styles.btn} ${styles.btnPrimary}`} style={{ marginTop: 16 }}>
+                ลองอีกครั้ง
+              </button>
+            </div>
+          </div>
+        )}
+
+        {(uiState === 'SUCCESS' || uiState === 'IDLE' || (uiState === 'LOADING' && payload)) && payload && (
+          payload.assets.length === 0 ? (
+            <div className={styles.panel}>
+              <div className={styles.stateBox}>
+                <div className={styles.stateIcon}>📚</div>
+                <h2 className={styles.stateTitle}>ยังไม่มีรายการในคลัง</h2>
+                <p className={styles.stateText}>เมื่อคำสั่งซื้อได้รับการยืนยันตามเงื่อนไขแล้ว เนื้อหาจะปลดล็อกที่นี่อัตโนมัติ</p>
+                <div className={styles.linkRow} style={{ justifyContent: 'center' }}>
+                  <Link className={`${styles.btn} ${styles.btnPrimary}`} href="/storefront">เลือกซื้อเนื้อหา</Link>
+                  <Link className={`${styles.btn} ${styles.btnGhost}`} href="/recommendations">ดูคำแนะนำ</Link>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className={gridClass ?? styles.libraryGrid}>
+              {payload.assets.map((a) => (
+                <LibraryAssetCard key={a.id} asset={a} accent={accent} />
+              ))}
+            </div>
+          )
+        )}
+
+        <div className={styles.panel} style={{ marginTop: 20 }}>
+          <div className={styles.panelPad}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>ทางลัดที่เกี่ยวข้อง</div>
+                <div className={styles.muted} style={{ fontSize: 12 }}>ไปต่อที่ตัวอ่าน บทเรียน การสั่งซื้อ หรือใบรับรอง</div>
+              </div>
+              <div className={styles.linkRow} style={{ marginTop: 0 }}>
+                <Link className={styles.navLink} href="/orders">คำสั่งซื้อ</Link>
+                <Link className={styles.navLink} href="/recommendations">แนะนำสำหรับคุณ</Link>
+                <Link className={styles.navLink} href="/flash-sale">Flash Sale</Link>
+                <Link className={styles.navLink} href="/support">ช่วยเหลือ</Link>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-
-      {stale && (
-        <div className="mt-3 p-3 bg-amber-50 text-amber-700 text-xs rounded-lg" role="status">
-          ออฟไลน์ — แสดงข้อมูลล่าสุดที่บันทึกไว้ในเครื่อง
-        </div>
-      )}
-
-      {(uiState === 'LIFF_INIT' || (uiState === 'LOADING' && !payload)) && <SkeletonGrid />}
-
-      {uiState === 'ERROR' && (
-        <div className="text-center py-16">
-          <p className="text-sm text-slate-500">{error ?? 'เกิดข้อผิดพลาด'}</p>
-          <button
-            type="button"
-            onClick={retry}
-            className="mt-4 px-6 py-2.5 text-white text-sm font-bold rounded-xl"
-            style={{ background: accent }}
-          >
-            ลองอีกครั้ง
-          </button>
-        </div>
-      )}
-
-      {(uiState === 'SUCCESS' || uiState === 'IDLE' || (uiState === 'LOADING' && payload)) && payload && (
-        payload.assets.length === 0 ? (
-          <div className="text-center py-16">
-            <p className="text-sm text-slate-500">ไม่พบรายการดิจิทัลในคลังของคุณ</p>
-          </div>
-        ) : (
-          <div className={gridClass ?? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mt-4'}>
-            {payload.assets.map((a) => (
-              <LibraryAssetCard key={a.id} asset={a} accent={accent} />
-            ))}
-          </div>
-        )
-      )}
     </div>
   );
 }

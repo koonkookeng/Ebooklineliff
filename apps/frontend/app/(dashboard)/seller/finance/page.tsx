@@ -7,36 +7,67 @@ import { useSearchParams } from 'next/navigation';
 import { useFinanceWallet } from '../../../../hooks/useFinanceWallet';
 import { RealTimeWalletCard } from '../../../../components/finance/RealTimeWalletCard';
 import { LedgerHistory } from '../../../../components/finance/LedgerHistory';
+import { SovereignFrame } from '../../../../components/dashboard/SovereignFrame';
+import s from '../../../../components/dashboard/dashboard.module.css';
 
 function SellerFinanceInner() {
   const params = useSearchParams();
   const slug = params.get('tenant') ?? 'default';
   const { status, error, overview, retry } = useFinanceWallet(slug);
 
-  if (status === 'LIFF_INIT' || status === 'LOADING') return <p>กำลังโหลดบัญชีการเงิน…</p>;
-  if (status === 'ERROR' || !overview) {
-    return (
-      <div>
-        <p role="alert">โหลดไม่สำเร็จ{error ? `: ${error}` : ''}</p>
-        <button type="button" onClick={retry}>
-          ลองใหม่
-        </button>
-      </div>
-    );
-  }
-
   return (
-    <div>
-      <h1>การเงินผู้ขาย</h1>
-      <RealTimeWalletCard slug={slug} overview={overview} />
-      <LedgerHistory slug={slug} />
-    </div>
+    <SovereignFrame
+      kicker="Seller Finance"
+      title="การเงินผู้ขาย"
+      subtitle="ภาพรวมกระเป๋าเงิน รายการเดินบัญชี และสถานะยอดที่ถอนได้แบบเรียลไทม์"
+      nav={[
+        { href: `/seller/finance?tenant=${encodeURIComponent(slug)}`, label: 'ภาพรวมการเงิน' },
+        { href: `/seller/payout?tenant=${encodeURIComponent(slug)}`, label: 'ถอนเงิน' },
+      ]}
+    >
+      {(status === 'LIFF_INIT' || status === 'LOADING') && (
+        <div className={s.panel}><div className={s.panelBody}><p className={s.hint}>กำลังโหลดบัญชีการเงิน…</p></div></div>
+      )}
+      {(status === 'ERROR' || (!overview && status !== 'LIFF_INIT' && status !== 'LOADING')) && (
+        <div className={s.messageError} role="alert">
+          โหลดไม่สำเร็จ{error ? `: ${error}` : ''}{' '}
+          <button type="button" className={s.bannerRetry} onClick={retry} style={{ marginLeft: 8 }}>ลองใหม่</button>
+        </div>
+      )}
+      {overview && status !== 'ERROR' && (
+        <>
+          <section className={s.panel}>
+            <div className={s.panelHeader}>
+              <div>
+                <h2 className={s.panelTitle}>กระเป๋าเงินแบบเรียลไทม์</h2>
+                <p className={s.panelSub}>ยอดคงเหลือและยอดพร้อมถอน</p>
+              </div>
+              <span className={`${s.badge} ${s.badgeOk}`}>LIVE</span>
+            </div>
+            <div className={s.panelBody}>
+              <RealTimeWalletCard slug={slug} overview={overview} />
+            </div>
+          </section>
+          <section className={s.panel}>
+            <div className={s.panelHeader}>
+              <div>
+                <h2 className={s.panelTitle}>ประวัติรายการเดินบัญชี</h2>
+                <p className={s.panelSub}>ตรวจสอบธุรกรรมย้อนหลังได้</p>
+              </div>
+            </div>
+            <div className={s.panelBody}>
+              <LedgerHistory slug={slug} />
+            </div>
+          </section>
+        </>
+      )}
+    </SovereignFrame>
   );
 }
 
 export default function SellerFinancePage() {
   return (
-    <Suspense fallback={<p>กำลังโหลดบัญชีการเงิน…</p>}>
+    <Suspense fallback={null}>
       <SellerFinanceInner />
     </Suspense>
   );

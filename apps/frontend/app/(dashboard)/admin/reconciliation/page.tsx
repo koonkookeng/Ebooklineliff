@@ -12,6 +12,8 @@ import { useSearchParams } from 'next/navigation';
 import { KpiRibbon, StatementQueueTable } from '@/components/reconciliation/ReconciliationDashboard';
 import { OverrideModal } from '@/components/reconciliation/OverrideModal';
 import { reconApi, type BankStatementView, type ReconKpiView, type ReconUiState } from '@/lib/reconciliation/reconciliation-client';
+import { SovereignFrame } from '@/components/dashboard/SovereignFrame';
+import st from '@/components/dashboard/dashboard.module.css';
 
 const EMPTY_KPI: ReconKpiView = {
   totalStatementsCount: 0,
@@ -97,46 +99,57 @@ function ReconciliationInner() {
     }
   }
 
-  if (state === 'STATEMENT_MATCHING' && rows.length === 0) return <p>กำลังซิงก์สเตทเมนท์…</p>;
+  if (state === 'STATEMENT_MATCHING' && rows.length === 0) return <SovereignFrame kicker="Admin Finance" title="Bank Statement Reconciliation" subtitle="กำลังซิงก์รายการจากธนาคาร…"><div className={st.panel}><div className={st.panelBody}><p className={st.hint}>กำลังซิงก์สเตทเมนท์…</p></div></div></SovereignFrame>;
 
   return (
-    <div>
-      <h1>Bank Statement Reconciliation</h1>
-      <KpiRibbon kpi={kpi} />
-      <label>
-        กรองสถานะ
-        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="">ทั้งหมด</option>
-          <option value="UNMATCHED">UNMATCHED</option>
-          <option value="AUTO_MATCHED">AUTO_MATCHED</option>
-          <option value="DISCREPANCY_FLAGGED">DISCREPANCY_FLAGGED</option>
-          <option value="MANUAL_OVERRIDDEN">MANUAL_OVERRIDDEN</option>
-          <option value="REJECTED_DUPLICATE">REJECTED_DUPLICATE</option>
-        </select>
-      </label>
-      <button type="button" onClick={() => void load()} disabled={busy}>
-        Refresh Queue
-      </button>
-      {state === 'ERROR' && (
-        <p role="alert">
-          {error ?? 'เกิดข้อผิดพลาด'}{' '}
-          <button type="button" onClick={() => void load()}>
-            ลองใหม่
-          </button>
-        </p>
-      )}
-      {state === 'OVERRIDE_PENDING_CHECKER' && (
-        <p role="status" data-testid="pending-checker">
-          รอ Checker อนุมัติ (override {pendingChecker}) — ยอดเกิน ฿1,000 ต้องอนุมัติสองชั้น
-        </p>
-      )}
-      {state === 'OVERRIDE_SUCCESS' && <p role="status" data-testid="override-toast">ปรับรายการสำเร็จ + ปลดล็อกสิทธิ์แล้ว</p>}
-      {state !== 'OVERRIDE_SUCCESS' && toast && <p role="status">{toast}</p>}
-      <StatementQueueTable rows={rows} onOverride={setSelected} />
+    <SovereignFrame
+      kicker="Admin Finance"
+      title="Bank Statement Reconciliation"
+      subtitle="กระทบยอดรายการธนาคารกับคำสั่งซื้อ ตรวจความคลาดเคลื่อน และอนุมัติ override แบบมีร่องรอยตรวจสอบ"
+      nav={[{href:`/admin/finance/clearing?tenant=${encodeURIComponent(tenant)}`,label:'คิวเคลียร์'},{href:`/admin/reconciliation?tenant=${encodeURIComponent(tenant)}`,label:'กระทบยอดธนาคาร'},{href:`/finance/slip-review?tenant=${encodeURIComponent(tenant)}`,label:'ตรวจสลิป'}]}
+      actions={<button type="button" className={st.btnSecondary} onClick={() => void load()} disabled={busy}>รีเฟรชคิว</button>}
+    >
+      <section className={st.panel}>
+        <div className={st.panelHeader}><div><h2 className={st.panelTitle}>KPI ภาพรวม</h2><p className={st.panelSub}>อัตราจับคู่และรายการที่ต้องตรวจ</p></div></div>
+        <div className={st.panelBody}><KpiRibbon kpi={kpi} /></div>
+      </section>
+
+      <section className={st.panel}>
+        <div className={st.panelHeader}>
+          <div><h2 className={st.panelTitle}>คิวรายการธนาคาร</h2><p className={st.panelSub}>กรองตามสถานะและเปิดดูรายการที่คลาดเคลื่อน</p></div>
+          <label className={st.field} style={{ minWidth: 220 }}>
+            <span className={st.label}>กรองสถานะ</span>
+            <select className={st.select} value={filter} onChange={(e) => setFilter(e.target.value)}>
+              <option value="">ทั้งหมด</option>
+              <option value="UNMATCHED">UNMATCHED</option>
+              <option value="AUTO_MATCHED">AUTO_MATCHED</option>
+              <option value="DISCREPANCY_FLAGGED">DISCREPANCY_FLAGGED</option>
+              <option value="MANUAL_OVERRIDDEN">MANUAL_OVERRIDDEN</option>
+              <option value="REJECTED_DUPLICATE">REJECTED_DUPLICATE</option>
+            </select>
+          </label>
+        </div>
+        <div className={st.panelBody}>
+          {state === 'ERROR' && (
+            <div className={st.messageError} role="alert" style={{ marginBottom: 12 }}>
+              {error ?? 'เกิดข้อผิดพลาด'}{' '}
+              <button type="button" className={st.bannerRetry} onClick={() => void load()} style={{ marginLeft: 8 }}>ลองใหม่</button>
+            </div>
+          )}
+          {state === 'OVERRIDE_PENDING_CHECKER' && (
+            <div className={st.messageInfo} role="status" data-testid="pending-checker" style={{ marginBottom: 12 }}>
+              รอ Checker อนุมัติ (override {pendingChecker}) — ยอดเกิน ฿1,000 ต้องอนุมัติสองชั้น
+            </div>
+          )}
+          {state === 'OVERRIDE_SUCCESS' && <div className={st.messageOk} role="status" data-testid="override-toast" style={{ marginBottom: 12 }}>ปรับรายการสำเร็จ + ปลดล็อกสิทธิ์แล้ว</div>}
+          {state !== 'OVERRIDE_SUCCESS' && toast && <div className={st.messageOk} role="status" style={{ marginBottom: 12 }}>{toast}</div>}
+          <StatementQueueTable rows={rows} onOverride={setSelected} />
+        </div>
+      </section>
       {selected && (
         <OverrideModal statement={selected} busy={busy} error={state === 'ERROR' ? error : null} onClose={() => setSelected(null)} onSubmit={submitOverride} />
       )}
-    </div>
+    </SovereignFrame>
   );
 }
 

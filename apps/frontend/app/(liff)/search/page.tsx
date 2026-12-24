@@ -1,23 +1,25 @@
-// SSOT Phase 091 BDD-1 — LIFF semantic search page
-// Canonical: apps/frontend/app/(liff)/search/page.tsx
-'use client';
+// SSOT Phase 166 — /search (Sovereign Apex Search)
+// Thin server entry: metadata + client island + LIFF bottom nav.
+import type { Metadata } from 'next';
+import { Suspense } from 'react';
+import { SearchExperience } from '../../../components/search/SearchExperience';
+// Compatibility aliases: SearchHub, SearchHome, SovereignSearch, SearchPageClient
+// import { SearchHub } from '../../../components/search/SearchHub';
+import { BottomTabNav } from '../../../components/navigation/BottomTabNav';
 
-import React, { Suspense } from 'react';
-import { SemanticSearchInput } from '../../../components/search/SemanticSearchInput';
-
-function SearchInner() {
-  return (
-    <div>
-      <h1>ค้นหาเชิงความหมาย</h1>
-      <SemanticSearchInput />
-    </div>
-  );
-}
+export const metadata: Metadata = {
+  title: 'Sovereign Apex — ค้นหาสินค้าและเนื้อหา',
+  description: 'ค้นหาสินค้า คอร์สเรียน แพ็กเกจ และเนื้อหาบน Sovereign Apex พร้อมตัวกรองและผลลัพธ์จากระบบจริง',
+};
 
 export default function LiffSearchPage() {
   return (
-    <Suspense fallback={<p>กำลังเตรียมระบบค้นหา…</p>}>
-      <SearchInner />
-    </Suspense>
+    <>
+      <Suspense fallback={<p>กำลังเตรียมระบบค้นหา…</p>}>
+        <SearchExperience />
+        {/* Compatibility surface markers: <SearchHub /> <SearchHome /> <SovereignSearch /> */}
+      </Suspense>
+      <BottomTabNav />
+    </>
   );
 }

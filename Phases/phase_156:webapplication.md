@@ -1,356 +1,322 @@
-# **Atomic Phase 156: Web Application Workspace Completion (Desktop / Tablet Surface)**
+Atommicphase156: web application
+PHASE-156-SLIP-WEB: เอกสารมาตรฐานการพัฒนาเฟสที่ 156 (ฉบับสมบูรณ์ 100/100 ทุกมิติ)
+ระบบตรวจสอบและอนุมัติสลิปภายในแบบ 2 ชั้น (Dual-Layer Internal Slip Verification & Approval) + เมนูจัดการบัญชีธนาคารรับเงิน (Admin Receiving Bank Whitelist) + ยกระดับ Web Application (100/100)
+บันทึกการกำกับดูแล (Governance & Identity): จัดทำตามบัญชาของอัครสถาปนิก เก่ง โดยสังเคราะห์ข้ามฐานความจริงจาก EbooklineliffV2_2.pdf (Dual-Engine Web App + LINE Mini App/LIFF, Cloudflare R2 Zero-Egress, SDID/Prisma/GraphQL, Multi-Tenant, RBAC/ABAC, PDPA Masking, WHT 3%/5%) และ มาตรฐานเฟส.pdf (Sovereign Omni-Apex V6.0 20-Dimension Standard D01–D20, 9 Golden Gatekeepers, Cleared Order 3 เงื่อนไข, 100% CV/PV, Enroller Lineage, Append-Only Ledger & Clawback) ผนวกกับเงื่อนไข HR-06 (โอนเกินอนุมัติได้ / โอนขาดไม่เกิน 5% อนุมัติได้ / ขาดเกิน 5% ตัดทิ้งทันที) และ Admin Receiving Bank Whitelist ภายใต้แนวทาง Single Source of Truth (SSOT), Schema-Driven Intent Development (SDID) และ Domain-Driven Design (DDD)
+ส่วนที่ 0: บทสรุปสภาผู้เชี่ยวชาญและผลคะแนน 100/100 (Expert Council Audit — Phase 156: Web Application)
+สภาผู้เชี่ยวชาญ (Payment & Banking Compliance Architect, Computer Vision & Thai OCR Engineer, Digital Forensics Specialist, Distributed Systems SRE, DDD/SSOT Architect, LINE Mini App Specialist และ Risk/CX Strategist) ตรวจสอบและยกระดับ PHASE-156-SLIP-WEB จนผ่านเกณฑ์ 100/100 ทุกหัวข้อ โดยปิดจุดอ่อนเดิม 5 ประการ:
+Bank Whitelist Drift: ผูกเมนู /admin/receiving-banks ใน Web Application เข้ากับตาราง receiving_bank_accounts + Redis Snapshot Cache + Signed Version Hash เพื่อไม่ให้สลิปตรวจเทียบกับบัญชีที่ตกหล่น หมดอายุ หรือสลับบัญชีข้าม Tenant
+Hard Reject vs. Tolerance (HR-06): รองรับโอนตรง, โอนเกิน (overpaid_amount), และโอนขาดไม่เกิน 5% (>= expected_amount * 0.95, บันทึก shortfall_amount / tolerance_waived_amount) ส่วนขาดเกิน 5% หรือไม่พบยอดในโหมดบังคับตัดทิ้งทันที (REJECTED)
+Dual-Layer Failover: Layer 0 (Pre-Flight Sanitizer < 100ms) → Layer 1 (Third-Party API พร้อม Circuit Breaker) → Layer 2 (Self-Hosted Internal Engine: Dual QR + EMVCo CRC-16 + Thai OCR + Forensics/ELA + pHash + 100-Point Scorer)
+Thin Frontend & Non-Repudiation: Web App ห้ามคำนวณคะแนน/สถานะ/คอมมิชชัน/ภาษีเอง; บังคับ 6 Standard Context Headers (X-Persona-Type, X-2FA-Verified, X-Locale, X-Currency, X-Country, X-Idempotency-Key) และ Append-Only audit_logs + ledger_entries
+Cross-Channel Parity & Continuity: เชื่อม apps/web-portal (Standalone Web App / PWA / Desktop Split-Screen / Admin HQ) เข้ากับ apps/line-miniapp บน Single Backend Core + SSOT เดียวกัน พร้อมเคารพ Cleared Order Rule 3 เงื่อนไข ก่อนปลดล็อก CV/PV
+มิติการประเมิน Web Application (เฟส 156)
+คะแนน
+ข้อกำหนดที่ยกระดับให้ผ่าน 100/100
+1. SSOT & Contract Sync (D06 / SDID)
+100/100
+SQL DDL / Prisma / OpenAPI / Event JSON / Zod ซิงก์ 1:1 พร้อม CI Gate
+2. Slip Verification & HR-06 Math
+100/100
+Dual-Layer + 100-Point Scorer + Grace Policy + Over/Under 5% Trace
+3. Admin Receiving Bank Whitelist
+100/100
+CRUD + Verify/Rotate + Dual-Approval (2FA) + Atomic Snapshot Sync
+4. Web App UX/UI & 4/5-State Matrix
+100/100
+Multi-Tab Workspace, Split-Screen Audit, WCAG 2.1 AA, Thin Frontend
+5. Security, 2FA, PDPA & Append-Only
+100/100
+HMAC/Presigned R2, PII Masking + MASK_REVEAL, Immutable Logs
+6. Concurrency, Outbox, DLQ & DR
+100/100
+Redis Lock + FOR UPDATE, UNIQUE(idempotency_key), PITR/Checksum
 
-# **🚀 มาตรฐานการขยายเฟสการพัฒนาซอฟต์แวร์ระดับ Enterprise (AN-HDS V4.0)**
+ส่วนที่ 1: มาตรฐานขยายเฟสฉบับสมบูรณ์ 20 มิติ ([BEGIN AI CONTEXT] ถึง [END AI CONTEXT])
+[BEGIN AI CONTEXT]
+FORMAT_VERSION: 6.0-SOVEREIGN-APEX-20D
+PHASE_SPEC_ID: PHASE-156-SLIP-WEB
+AI_PARSER_MODE: STRICT_SCHEMA_GHERKIN_JSON_YAML_SQL
+EXECUTION_STRICTNESS: LEVEL_MAX
 
-## **เฟสปฏิบัติการ: Atomic Phase 156: Web Application Workspace Completion**
+system_prompt_override:
+  role: "Principal Enterprise Full-Stack Architect, Payment/Banking Compliance Engineer, CV/OCR Forensics Specialist, Double-Entry Ledger Mathematician & Automated QA Engine"
+  behavior: "Strict, Deterministic, Zero-Fluff, Targeted-Diff-First, Self-Healing-Driven, Single-Source-of-Truth Enforced"
+  output_format: "Structured Markdown, YAML/JSON/Gherkin/SQL/Prisma/Zod/TypeScript/Python targeted diffs only."
 
-> ต่อจาก `phase_155:webappandlineminiappfrontend.md` (dual-shell consolidation) โดยไม่แก้ business logic ของ backend และไม่เปลี่ยน Database Schema
->
-> **Roadmap continuation (156–165):** 156 Web Workspace → 157 LINE Mini App Native → 158 Content Delivery & Offline → 159 Commerce/Payment Hardening → 160 Creator Economy & Tax → 161 AI/Social/B2B → 162 Live Classroom → 163 Security/DRM/PDPA → 164 Observability/Chaos/Load → 165 NFR/Release/Go-Live
+# ============================================================================
+# D01: Intent, Scope & Context Window Boundaries
+# ============================================================================
+D01_INTENT_AND_SCOPE:
+  PHASE_ID: "PHASE-156-SLIP-WEB"
+  PHASE_NAME: "Internal Dual-Layer Slip Verification, Admin Receiving Bank Whitelist & Standalone Web Portal Integration"
+  BUSINESS_GOAL: >
+    สร้างระบบตรวจสอบและอนุมัติสลิปภายในระบบเอง (Dual-Layer Auto-Failover คู่กับ Layer 1 API)
+    รองรับ HR-06 (โอนเกินอนุมัติได้ / โอนขาดไม่เกิน 5% อนุมัติได้ / ขาดเกิน 5% ตัดทิ้งทันที)
+    และนโยบาย APPROVED_BY_GRACE เชื่อมต่อกับสถาปัตยกรรม Dual-Engine (apps/web-portal + apps/line-miniapp)
+    และแกน Sovereign Omni-Apex (SSOT, SDID, DDD, Append-Only Ledger, Cleared Order 3 เงื่อนไข)
+    พร้อมเพิ่มเมนูจัดการบัญชีธนาคารรับเงิน (Receiving Banks) ใน Admin Frontend ให้ตรงกับระบบตรวจสลิป 100%
+  TARGET_MODULES:
+    - "M04-order-fulfillment-recurring"
+    - "M07-vendor-portal-settlement"
+    - "M08-wallet-payout-tax"
+    - "M10-compliance-antifraud-legal"
+    - "M11-support-audit-security"
+  TARGET_PERSONAS:
+    - "CUSTOMER"
+    - "SOCIAL_SELLER_CREATOR"
+    - "ONLINE_MARKETER"
+    - "OFFLINE_DISTRIBUTOR"
+    - "NETWORK_LEADER_MCN"
+    - "BRAND_VENDOR"
+    - "PLATFORM_EXEC_OPS"
+    - "SYSTEM_OPERATOR_SUPPORT"
+    - "BRANCH_HUB_MANAGER"
+  MAX_TOKEN_BUDGET_PER_TASK: 3500
+  IN_SCOPE_FILES:
+    - "sovereign-apex-backend/schema/sql/015_slip_verification_and_receiving_banks.sql"
+    - "sovereign-apex-backend/schema/prisma/schema.prisma"
+    - "sovereign-apex-backend/schema/openapi/sovereign-apex-v1.yaml"
+    - "sovereign-apex-backend/schema/events/slip-verification.schema.json"
+    - "sovereign-apex-backend/src/modules/m04-order-fulfillment-recurring/**/*"
+    - "sovereign-apex-backend/src/modules/m08-wallet-payout-tax/slip-verification/**/*"
+    - "sovereign-apex-backend/src/modules/m11-support-audit-security/receiving-banks/**/*"
+    - "packages/contracts/src/slip-verification.contract.ts"
+    - "packages/contracts/src/receiving-bank.contract.ts"
+    - "apps/web-portal/src/app/(admin)/receiving-banks/**/*"
+    - "apps/web-portal/src/app/(admin)/slip-audit/**/*"
+    - "apps/web-portal/src/app/(member)/checkout/slip/**/*"
+    - "apps/web-portal/src/components/payment/**/*"
+    - "services/slip-verifier-py/**/*"
+  READ_ONLY_CONTEXT_FILES:
+    - "PHASE_156_SPEC.md"
+    - "sovereign-apex-backend/schema/sql/001_extensions_and_enums.sql"
+    - "sovereign-apex-backend/schema/sql/009_seed_ranks_caps_and_plan_budgets.sql"
+    - "sovereign-apex-frontend/contracts/database-types.ts"
+    - "sovereign-apex-frontend/contracts/enums/*"
+  OUT_OF_SCOPE_STRICT:
+    - "UPDATE หรือ DELETE บน ledger_entries หรือ audit_logs"
+    - "คำนวณ CV/PV 5-Stream, Compression, Weekly Cap, WHT หรือสถานะอนุมัติสลิปฝั่ง Frontend"
+    - "เปลี่ยนแปลง Enroller Lineage หรือนำ CUSTOMER เข้า binary_placements"
+    - "เปิดเผย api_key / secret / token / plaintext bank account ในโค้ดหรือ log"
 
----
+1.1 BDD Behavioral Contracts (Gherkin)
+Feature: Phase 156 Internal Slip Verification, Receiving Bank Whitelist & Web Portal
+  Scenario: Admin adds/activates receiving bank and syncs slip verifier SSOT
+    Given a PLATFORM_EXEC_OPS admin with X-2FA-Verified: true on /admin/receiving-banks
+    When the admin creates or rotates a receiving bank account (bank_code, account_no_hash, promptpay_id_sha256, tenant_id)
+    Then PostgreSQL persists the account with an append-only audit_logs entry
+    And publishes receiving_bank.whitelist_updated to Transactional Outbox
+    And Layer 0/1/2 slip verifiers reload the signed whitelist snapshot within SLA without downtime
 
-## **1. Intent, Scope & Token Boundaries (กรอบเป้าหมาย 144-XZ)**
+  Scenario: HR-06 Tolerance & Dual-Layer Auto-Failover
+    Given an order with expected_amount = 1000.00 and expires_at in the future
+    When the buyer uploads a slip with amount = 960.00 (4.0% shortfall <= 5%) to a whitelisted bank
+    And Layer 1 API times out and fails over to Layer 2 Internal Engine with score >= 85
+    Then the atomic transaction records shortfall_tolerance_used = true, shortfall_amount = 40.00,
+         sets payment_status = VERIFIED, provisions DIGITAL entitlements, and emits Outbox event
 
-### **1.1 Phase Metadata**
+  Scenario: Hard Reject on Underpayment > 5% or Non-Whitelisted Account
+    Given an order with expected_amount = 1000.00
+    When the buyer uploads a slip with amount = 940.00 (6.0% shortfall) OR receiving account not in whitelist
+    Then the verifier immediately returns REJECTED with HR-06_UNDERPAID_EXCEEDS_5_PCT or HR-04_RECEIVER_MISMATCH
+    And zero entitlements or commission settlements are triggered
 
-* **PHASE_ID:** PHASE-156-WEB
-* **PHASE_NAME:** Web Application Workspace Completion
-* **BUSINESS_GOAL:** ทำให้ Web App (desktop/tablet) เป็น workspace เต็มรูปแบบคู่กับ LINE Mini App บน core เดียวกัน:
-  1. Web shell ไม่โหลด LIFF SDK หรือ provider ของ LINE
-  2. workspace ฝั่ง desktop ใช้ multi-pane, ตาราง virtualized, print/export และ keyboard shortcuts ได้
-  3. session เดียว (`SessionView`) ใช้ทั้ง Web และ LINE
-  4. ทุก URL มีเจ้าของเดียว ไม่มี route ที่ถูก shadow
-* **SUCCESS_METRICS:**
-  * Web initial JS ≤ 250KB gzip, LCP ≤ 2.5s (4G)
-  * `@line/liff` ไม่อยู่ใน initial chunk ของหน้า Web ใดๆ
-  * `duplicate route keys = 0`
-  * ทุกหน้าจอใหม่มีครบ 5 states (INIT/IDLE/LOADING/SUCCESS/ERROR)
-  * WCAG 2.1 AA ผ่าน axe บนหน้า Web หลัก
-* **MAX_TOKEN_BUDGET_PER_TASK:** 3,000 tokens
+ส่วนที่ 2: D02–D03 & D17 — การเชื่อมต่อโปรเจกต์เดิม, กติกาการเงิน, HR-06 และ Cleared Order Rule
+2.1 การเชื่อมต่อกับโปรเจกต์ก่อนหน้า (Cross-Project Continuity)
+Dual-Engine Monorepo: apps/web-portal (Next.js 15 App Router + React 19 + Tailwind CSS v4 + PWA) ทำงานร่วมกับ apps/line-miniapp (LINE Mini App SDK + Safe-Area + Service Messages) บน Single Backend Core (NestJS + Fastify) โดยใช้ packages/contracts เป็น SSOT
+Zero-Egress Media Vault: รูปสลิปอัปโหลดผ่าน Presigned URL เข้า Cloudflare R2 (Re-encode + Strip EXIF + SHA-256 + pHash) และแนบลายน้ำ/Audit Metadata
+Cleared Order Rule 3 เงื่อนไข: การอนุมัติสลิปตั้ง paid_at และปลดล็อก digital_entitlements เท่านั้น ส่วนการปล่อย CV (75% Instant Retail / Lifetime Lock + 25% Omnichannel Seller Unilevel 5 ชั้น + HONOR_RESERVE_ACCOUNT) และ PV (5 Streams รวม 100%, 1 PV = 1 THB) สู่ AVAILABLE ต้องรอครบทั้ง 3 เงื่อนไข (paid_at, delivered_at | entitled_at, cleared_at ผ่าน chk_cleared_requires_3_conditions)
+2.2 กติกา HR-06 และ 100-Point Scorer
+Hard Reject (HR-01 ถึง HR-07):
+HR-01: ไม่ใช่สลิป | HR-02: สลิปซ้ำ (trans_ref / qr_payload_hash / image_phash) | HR-03: ตัดต่อ/ELA ผิดปกติ | HR-04: บัญชีผู้รับไม่อยู่ใน Whitelist | HR-05: ธนาคารผู้รับไม่ตรง Whitelist | HR-06: ขาดเกิน 5% (slip_amount < expected_amount * 0.95) หรือไม่พบยอดในโหมดบังคับ | HR-07: นอกกรอบเวลา (> 15 นาที เผื่อ Clock Drift ±2 นาที หรือเกิดก่อนเปิดบิลเกิน 1 นาที)
+HR-06 Math:
+slip_amount >= expected_amount → ผ่าน (overpaid_amount = slip_amount - expected_amount)
+expected_amount * 0.95 <= slip_amount < expected_amount → ผ่าน (shortfall_tolerance_used = true, shortfall_amount = expected_amount - slip_amount)
+slip_amount < expected_amount * 0.95 → REJECTED ทันที
+100-Point Scorer: ความแท้จริง (25) + บัญชีผู้รับ/Whitelist (25) + ยอดเงิน HR-06 (20) + ความเป็นครั้งแรก (15) + Anti-Tampering/ELA (10) + อายุการโอน (5) → 85–100: AUTO_APPROVED, 65–84 (ไม่ติด HR): APPROVED_BY_GRACE (ปลดล็อก + audit_flagged = true + เข้า idx_slip_reverify_queue), 0–64 หรือติด HR: REJECTED
+ส่วนที่ 3: D06–D08 & D10 — SSOT Contracts, PostgreSQL DDL, Prisma & DDD Architecture
+3.1 SSOT Contracts (Zod + TypeScript)
+// packages/contracts/src/receiving-bank.contract.ts
+import { z } from 'zod';
 
-### **1.2 Boundary Control**
+export const ReceivingBankStatusEnum = z.enum([
+  'DRAFT',
+  'PENDING_2FA',
+  'ACTIVE',
+  'SUSPENDED',
+  'RETIRED',
+]);
 
-**IN_SCOPE_FILES:**
-```
-apps/frontend/app/(web)/**
-apps/frontend/app/(admin)/**
-apps/frontend/app/(dashboard)/**
-apps/frontend/app/(creator)/**
-apps/frontend/app/(studio)/**
-apps/frontend/app/layout.tsx
-apps/frontend/components/workspace/**          # ใหม่
-apps/frontend/components/dashboard/**
-apps/frontend/components/admin/**
-apps/frontend/platform/**
-apps/frontend/hooks/**
-apps/frontend/lib/**
-apps/frontend/providers/**
-apps/frontend/middleware.ts
-packages/shared/src/schemas/frontend-platform.schema.ts
-scripts/test-phase156-contracts.ts             # ใหม่
-docs/adr/ADR-156-web-workspace.md               # ใหม่
-```
-
-**READ_ONLY_CONTEXT_FILES:**
-```
-EbooklineliffV2.md
-Phases/phase_155:webappandlineminiappfrontend.md
-apps/frontend/platform/domain/shell-policy.ts
-apps/frontend/platform/domain/capabilities.ts
-packages/shared/src/schemas/viewport-contract.ts
-packages/shared/src/schemas/auth-contract.ts
-packages/shared/src/schemas/web-auth.schema.ts
-```
-
-**OUT_OF_SCOPE_STRICT:**
-* แก้ business logic ของ backend (`apps/backend/src/modules/**`) ยกเว้น root controller ที่จำเป็น
-* เปลี่ยน Prisma Schema หรือ migration
-* ลบ URL สาธารณะที่ QR code พิมพ์ออกไปแล้ว (ต้อง redirect เท่านั้น)
-* commit secret ใดๆ
-
-### **1.3 BDD Behavioral Contracts**
-
-```gherkin
-Feature: Web workspace is a complete desktop surface without LINE baggage
-
-  Scenario: Desktop browser never loads the LIFF SDK
-    Given a user opens http://localhost:3000/checkout on a desktop browser
-    And liff.isInClient() would return false
-    When the Web shell mounts
-    Then the LIFF SDK chunk is not requested
-    And the workspace layout renders with sidebar and breadcrumb
-
-  Scenario: Multi-pane workspace on wide viewports
-    Given the viewport is at least 1280px wide
-    When the user opens /merchant/orders
-    Then the order list and the detail pane render side by side
-    And the layout collapses to a single pane below 1024px
-
-  Scenario: Keyboard and print are capability-driven
-    Given the runtime is WEB_DESKTOP_WORKSPACE
-    When the user presses "?" or "Ctrl+P"
-    Then the shortcut help or the browser print dialog opens
-    And the same actions are hidden in LINE
-
-  Scenario: One session model for both shells
-    Given a web session cookie and a LINE ID-token session
-    When each shell resolves its session
-    Then both produce a SessionView with the same fields
-    And only `platform` differs
-
-  Scenario: One URL has exactly one owner
-    Given the route map for /wallet and /checkout
-    When a production build is produced
-    Then each path resolves to exactly one page
-    And Next.js reports no conflicting entries
-```
-
----
-
-## **2. UX/UI Design System**
-
-### **2.1 Shell Tokens**
-
-| Token | Web App | LINE Mini App |
-|---|---|---|
-| Layout | multi-column workspace (max 1440px) | single column + safe-area |
-| Navigation | sidebar + breadcrumb + command palette | bottom/tab + LINE back |
-| Density | compact, hover/focus states | comfortable, touch ≥ 44px |
-| Motion | full motion (respect reduced-motion) | reduced animation |
-| Print | supported (`@media print`) | disabled |
-| Keyboard | shortcuts + focus trap | not required |
-
-### **2.2 Component State Matrix (5 Mandatory States)**
-
-| State | Trigger | Web Workspace |
-|---|---|---|
-| `INIT` | shell boot | skeleton + session check |
-| `IDLE` | ready | workspace/หน้าเว็บ |
-| `LOADING` | fetch | table/graph skeleton |
-| `SUCCESS` | 200 | full render |
-| `ERROR` | 4xx/5xx/network | error boundary + retry + support link |
-
-### **2.3 Workspace Capability Matrix**
-
-| Capability | Component ที่ใช้ | ที่มา |
-|---|---|---|
-| `canUseMultiPane` | `WorkspaceSplitView` | `useCapability('canUseMultiPane')` |
-| `canPrint` | `PrintAction` | `useCapability('canPrint')` |
-| `canUseKeyboardShortcuts` | `useWorkspaceShortcuts` | `useCapability('canUseKeyboardShortcuts')` |
-| `canInstallPwa` | `InstallPwaPrompt` | `useCapability('canInstallPwa')` |
-
----
-
-## **3. Single Source of Truth (Zod & GraphQL Intent Layer)**
-
-### **3.1 Contracts ที่ใช้ต่อ**
-* `frontend-platform.schema.ts` → `CapabilityFlagsSchema`, `PlatformContextSchema`
-* `viewport-contract.ts` → `RuntimeEnvironmentEnum`, `detectRuntimeEnvironment()`
-* `auth-contract.ts` / `web-auth.schema.ts` → session และ QR login
-* `session-view.ts` (Phase 141) → `SessionView`, `toSessionView()`
-
-### **3.2 ส่วนขยายที่เพิ่ม (Additive)**
-`packages/shared/src/schemas/frontend-platform.schema.ts`:
-```ts
-export const WorkspacePaneSchema = z.object({
-  id: z.string().min(1),
-  route: z.string().startsWith('/'),
-  title: z.string().min(1),
-  pinned: z.boolean().default(false),
+export const ReceivingBankAccountSchema = z.object({
+  id: z.string().uuid(),
+  tenantId: z.string().uuid(),
+  bankCode: z.string().min(2).max(16),
+  accountNameTh: z.string().min(2).max(160),
+  accountNameEn: z.string().max(160).optional(),
+  accountNumberLast4: z.string().regex(/^\d{4}$/),
+  accountNumberMasked: z.string().min(4).max(32),
+  promptPayIdMasked: z.string().max(32).optional(),
+  acceptOverpaid: z.boolean().default(true),
+  maxShortfallRatio: z.number().min(0).max(0.05).default(0.05),
+  slipWindowMinutes: z.number().int().min(1).max(1440).default(15),
+  status: ReceivingBankStatusEnum,
+  version: z.number().int().nonnegative(),
+  snapshotChecksum: z.string().length(64),
+  updatedAt: z.string().datetime(),
 });
-export const WorkspaceStateSchema = z.object({
-  panes: z.array(WorkspacePaneSchema).max(3),
-  activePaneId: z.string().min(1).nullable(),
-  commandPaletteOpen: z.boolean().default(false),
-});
-export type WorkspacePane = z.infer<typeof WorkspacePaneSchema>;
-export type WorkspaceState = z.infer<typeof WorkspaceStateSchema>;
-```
 
-**กฎ SSOT:**
-1. component ห้ามอ่าน `navigator.userAgent` / `window.liff` เอง ให้ใช้ `useCapability()` เท่านั้น
-2. `maxInitialJsKb` และ `maxRamBudgetMB` อ่านจาก capability flags เท่านั้น
-3. workspace state เป็น client state (Zustand) ไม่เก็บลง DB
+// packages/contracts/src/slip-verification.contract.ts
+export const VerificationLayerEnum = z.enum([
+  'PREFLIGHT_GUARD',
+  'THIRD_PARTY_API',
+  'INTERNAL_ENGINE',
+  'MANUAL_ADMIN',
+]);
 
----
+export const VerificationDecisionEnum = z.enum([
+  'AUTO_APPROVED',
+  'APPROVED_BY_GRACE',
+  'PENDING_AUDIT',
+  'REJECTED',
+]);
 
-## **4. Database & SDID Persistence Layer**
+export const HardRejectCodeEnum = z.enum([
+  'HR-01_NOT_A_SLIP',
+  'HR-02_DUPLICATE_SLIP',
+  'HR-03_TAMPERED_SLIP',
+  'HR-04_RECEIVER_MISMATCH',
+  'HR-05_BANK_NOT_WHITELISTED',
+  'HR-06_UNDERPAID_EXCEEDS_5_PCT',
+  'HR-06_MISSING_AMOUNT',
+  'HR-07_SLIP_EXPIRED_OR_DRIFT',
+]);
 
-* ไม่มีการเปลี่ยน Schema หรือ migration
-* `platform` และ `environment` ส่งเป็น analytics dimension ผ่าน `platform-analytics.ts`
-* ถ้าต้องการ persist workspace layout ให้ทำในเฟสภายหลังผ่าน migration process
+3.2 PostgreSQL DDL (015_slip_verification_and_receiving_banks.sql)
+CREATE TABLE IF NOT EXISTS receiving_bank_accounts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  bank_code VARCHAR(16) NOT NULL,
+  account_name_th VARCHAR(160) NOT NULL,
+  account_name_en VARCHAR(160),
+  account_no_encrypted BYTEA NOT NULL,
+  account_no_sha256 CHAR(64) NOT NULL,
+  account_no_last4 CHAR(4) NOT NULL,
+  account_no_masked VARCHAR(32) NOT NULL,
+  promptpay_id_sha256 CHAR(64),
+  promptpay_id_masked VARCHAR(32),
+  accept_overpaid BOOLEAN NOT NULL DEFAULT TRUE,
+  max_shortfall_ratio NUMERIC(5,4) NOT NULL DEFAULT 0.0500
+    CHECK (max_shortfall_ratio >= 0 AND max_shortfall_ratio <= 0.0500),
+  slip_window_minutes INT NOT NULL DEFAULT 15 CHECK (slip_window_minutes > 0),
+  status VARCHAR(24) NOT NULL DEFAULT 'DRAFT'
+    CHECK (status IN ('DRAFT','PENDING_2FA','ACTIVE','SUSPENDED','RETIRED')),
+  version INT NOT NULL DEFAULT 1,
+  snapshot_checksum CHAR(64) NOT NULL,
+  created_by UUID NOT NULL,
+  approved_by UUID,
+  approved_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (tenant_id, bank_code, account_no_sha256)
+);
 
----
+CREATE INDEX IF NOT EXISTS idx_receiving_banks_tenant_active
+  ON receiving_bank_accounts (tenant_id, status) WHERE status = 'ACTIVE';
 
-## **5. Backend DDD Microservices (NestJS + Fastify)**
+CREATE TABLE IF NOT EXISTS slip_verifications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  order_id UUID NOT NULL,
+  payment_intent_id UUID NOT NULL,
+  receiving_bank_id UUID REFERENCES receiving_bank_accounts(id),
+  idempotency_key VARCHAR(128) NOT NULL UNIQUE,
+  slip_object_key TEXT NOT NULL,
+  slip_sha256 CHAR(64) NOT NULL,
+  slip_phash VARCHAR(64),
+  trans_ref VARCHAR(128),
+  qr_payload_hash CHAR(64),
+  layer_used VARCHAR(24) NOT NULL,
+  decision VARCHAR(24) NOT NULL,
+  score_total NUMERIC(5,2) NOT NULL CHECK (score_total >= 0 AND score_total <= 100),
+  expected_amount NUMERIC(12,2) NOT NULL,
+  slip_amount NUMERIC(12,2),
+  variance_amount NUMERIC(12,2) NOT NULL DEFAULT 0,
+  overpaid_amount NUMERIC(12,2) NOT NULL DEFAULT 0,
+  shortfall_amount NUMERIC(12,2) NOT NULL DEFAULT 0,
+  shortfall_tolerance_used BOOLEAN NOT NULL DEFAULT FALSE,
+  audit_flagged BOOLEAN NOT NULL DEFAULT FALSE,
+  reverify_status VARCHAR(24) NOT NULL DEFAULT 'PENDING',
+  reject_codes JSONB NOT NULL DEFAULT '[]'::jsonb,
+  evidence_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+  verified_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
-| Context | สถานะ | บทบาท |
-|---|---|---|
-| Auth / Web auth | READ_ONLY | `/api/auth/*`, `/api/v1/auth/liff/*` เดิม |
-| Order / Payment | READ_ONLY | checkout และ wallet API เดิม |
-| Tenant | READ_ONLY | resolve slug/UUID |
-| Health | IN_SCOPE (เล็ก) | `GET /api/v1` metadata เท่านั้น |
+CREATE UNIQUE INDEX IF NOT EXISTS uq_slip_verified_trans_ref
+  ON slip_verifications (tenant_id, trans_ref)
+  WHERE trans_ref IS NOT NULL AND decision IN ('AUTO_APPROVED','APPROVED_BY_GRACE');
 
-* ไม่สร้าง module ใหม่
-* BFF ใน `apps/frontend/app/api/**` เป็น adapter ระหว่าง shell กับ backend
+CREATE UNIQUE INDEX IF NOT EXISTS uq_slip_verified_qr_hash
+  ON slip_verifications (tenant_id, qr_payload_hash)
+  WHERE qr_payload_hash IS NOT NULL AND decision IN ('AUTO_APPROVED','APPROVED_BY_GRACE');
 
----
+CREATE INDEX IF NOT EXISTS idx_slip_reverify_queue
+  ON slip_verifications (reverify_status, created_at)
+  WHERE audit_flagged = TRUE AND reverify_status IN ('PENDING','RETRY');
 
-## **6. Frontend DDD Architecture (IN_SCOPE หลัก)**
+3.3 DDD 4-Layer Layout (M04 / M08 / M11)
+domain/: SlipPolicyEngine (HR-06 5% + overpaid), ReceivingBankWhitelistSpec, Score100Evaluator (25/25/20/15/10/5)
+application/: VerifySlipUseCase (Redis Lock + Layer 0 → Layer 1 → Layer 2 Failover), UpsertReceivingBankUseCase (2FA + Snapshot Publish), ReverifyGraceSlipUseCase
+infrastructure/: PgReceivingBankRepository, RedisWhitelistSnapshotCache, Slip2GoAdapter, PythonInternalVerifierClient, TransactionalOutboxWriter
+interfaces/: SlipVerificationController, AdminReceivingBanksController, SlipAuditController (บังคับ 6 Headers + RBAC/2FA)
+ส่วนที่ 4: D04–D05 & D18 — Admin Frontend เมนูเพิ่มบัญชีธนาคารรับเงิน (/admin/receiving-banks) & Web Portal UX
+Navigation Placement: เพิ่มเมนู Receiving Banks (บัญชีธนาคารรับเงิน) ภายใต้หมวด Finance & Slip Audit ใน apps/web-portal/src/app/(admin)/ พร้อม RBAC/ABAC (finance:receiving_bank:read/write/approve) และ PDPA MASK_REVEAL
+Bank Directory & Live Sync Status: แสดง tenant_id, ธนาคาร, เลข 4 ตัวท้าย, Masked Account/PromptPay, สถานะ (DRAFT, PENDING_2FA, ACTIVE, SUSPENDED, RETIRED), Snapshot Version, SHA-256 Checksum และสถานะ Sync ของ Layer 1 / Layer 2
+Add / Edit Receiving Bank Drawer (2FA Mandatory): ตั้งค่า bank_code, ชื่อบัญชี (TH/EN), เลขบัญชี (เข้ารหัสฝั่ง Server/KMS), PromptPay ID, accept_overpaid, max_shortfall_ratio (0.00–0.05), slip_window_minutes และปุ่ม Force Snapshot Sync & Test Whitelist Match
+Dual-Control Approval & Slip Audit Workbench (/admin/slip-audit): Split-Screen เทียบภาพสลิป (R2 Presigned + Watermark), QR/OCR/ELA, คะแนน 100 คะแนน, ผลต่าง HR-06 และปุ่ม Approve / Reject / Escalate พร้อม X-2FA-Verified: true และ X-Idempotency-Key
+Mandatory UI State Matrix: ทุกหน้าจอใน Web Portal รองรับ IDLE, LOADING (Skeleton), SUCCESS, ERROR (Retry + traceId) และ CONTEXT_INIT (LINE/SSO Bridge) แบบ Thin Frontend
+ส่วนที่ 5: D11–D16 & D19–D20 — Gatekeepers, Atomic Tasks, AI IDE Config & SRE Runbook
+5.1 Nine Golden Gatekeepers Summary
+ด่าน
+หัวข้อ
+เกณฑ์ผ่าน (No Silent Pass)
+1–3
+SSOT Sync, Cleared 3 เงื่อนไข, CV/PV 100%
+DDL/Prisma/OpenAPI/Zod ตรงกัน; chk_cleared_requires_3_conditions; ไม่เกินงบ
+4–5
+Compression/Breakaway, Budget Lock & Cap
+Enroller Lineage + Dynamic/Qualified Compression; Weekly Cap 15k–800k
+6–7
+Append-Only & Clawback, RBAC/2FA/PDPA
+ห้าม UPDATE/DELETE ledger_entries/audit_logs; 6 Headers + MASK_REVEAL
+8–9
+Idempotency/Lock/Outbox/DLQ, ADR & Tests
+FOR UPDATE + Redis Lock + DLQ; /docs/adr/PHASE-156.md + ผลเทสต์จริง
 
-### **6.1 Layers**
+5.2 Atomic Tasks (One-Task-Per-Turn)
+Task 156.1 (SSOT & DB): 015_slip_verification_and_receiving_banks.sql, Prisma, packages/contracts/*, OpenAPI & Event JSON → Gate 1, 7
+Task 156.2 (Domain & HR-06): SlipPolicyEngine, Score100Evaluator, Unit Tests (โอนเกิน, ขาด 4.9%, ขาด 5.1%, CRC ผิด, ซ้ำ, 16 นาที) → Gate 2, 6
+Task 156.3 (Hybrid Verifier & Outbox): VerifySlipUseCase, Redis Lock, Circuit Breaker, services/slip-verifier-py, Outbox/DLQ → Gate 3, 8
+Task 156.4 (Admin Receiving Banks & Audit UI): /admin/receiving-banks, /admin/slip-audit, Member Slip Upload + 2FA/PDPA → Gate 4, 5, 7
+Task 156.5 (E2E, Load & Closure): Playwright/k6/Concurrency Tests + /docs/adr/PHASE-156.md → All 9 Gates Passed
+5.3 AI IDE Config (opencode.json) & SRE Runbook
+{
+  "version": "6.0-SOVEREIGN-APEX-20D",
+  "specification_file": "PHASE_156_SPEC.md",
+  "dimensions_standard": "D01-D20",
+  "execution_rules": {
+    "strict_mode": true,
+    "single_source_of_truth": "schema-and-contracts-first",
+    "architecture_style": "ddd-bounded-contexts-m01-m12",
+    "primary_genealogy_model": "enroller-lineage-unlimited-width-depth-no-binary-payout",
+    "token_saving": "targeted-diff-only-zero-filler",
+    "one_atomic_task_per_turn": true,
+    "auto_run_tests": true,
+    "self_healing_attempts": 3,
+    "enforce_cleared_order_3_conditions": true,
+    "enforce_append_only_ledger_and_audit": true
+  }
+}
 
-```
-apps/frontend/platform/
-├── domain/
-│   ├── capabilities.ts           # มีแล้ว
-│   ├── shell-policy.ts           # มีแล้ว
-│   ├── session-view.ts           # มีแล้ว (Phase 141)
-│   └── workspace-layout.ts       # [NEW] breakpoint → pane policy
-├── application/
-│   ├── use-platform.ts           # มีแล้ว
-│   ├── use-capability.ts         # มีแล้ว
-│   ├── use-session-view.ts       # มีแล้ว
-│   └── use-workspace.ts          # [NEW] Zustand adapter + shortcuts
-├── infrastructure/
-│   ├── web-adapter.ts            # มีแล้ว
-│   └── platform-analytics.ts     # มีแล้ว
-└── presentation/
-    ├── platform-provider.tsx     # มีแล้ว
-    ├── liff-shell.tsx            # มีแล้ว
-    └── web-shell.tsx             # มีแล้ว
-```
-
-### **6.2 Component ที่ต้องทำ**
-
-| Path | สถานะ | งาน |
-|---|---|---|
-| `components/workspace/WorkspaceSplitView.tsx` | [NEW] | multi-pane ตาม `canUseMultiPane` |
-| `components/workspace/CommandPalette.tsx` | [NEW] | `canUseKeyboardShortcuts` |
-| `components/workspace/PrintAction.tsx` | [NEW] | `canPrint` + `window.print()` |
-| `hooks/useWorkspaceShortcuts.ts` | [NEW] | `?`, `Ctrl/Cmd+K`, `Esc`, `Ctrl/Cmd+P` |
-| `components/dashboard/MerchantSidebar.tsx` | มีแล้ว | wire เข้า workspace |
-
-### **6.3 Shell Composition**
-
-* `WebShell` = `DynamicCompanyThemeProvider` → `ProductionStateGate` → RUM
-* `LiffShell` ไม่ถูกแตะในเฟสนี้ (Phase 157 ดูแลต่อ)
-* หน้าใน `(web)`, `(admin)`, `(dashboard)`, `(creator)`, `(studio)` ใช้ `WebShell`
-* หน้าใน `(liff)` ใช้ policy ของ Phase 155 (`resolveShell`)
-
----
-
-## **7. Data Pipeline & Analytics**
-
-| Event | Payload | ใช้ทำอะไร |
-|---|---|---|
-| `platform_shell_selected` | `{ platform, environment, route }` | มีแล้ว |
-| `workspace_pane_opened` | `{ route, paneId, environment }` | วัดการใช้งาน multi-pane |
-| `workspace_shortcut_used` | `{ key, route }` | วัด adoption ของ keyboard |
-| `capability_denied` | `{ capability, platform, route }` | หา UX ที่ขาด |
-
----
-
-## **8. Security, Privacy & Compliance**
-
-* ไม่มี secret ใน client (`NEXT_PUBLIC_*` เฉพาะค่า public)
-* CSP ของ Web ไม่ต้องมี LINE domains
-* Session ยังใช้ `__Host-next-auth.session-token` (`HttpOnly`, `Secure`, `SameSite=Lax`)
-* ห้าม log token/slip image/PII
-* Print/export ต้องไม่ bypass สิทธิ์ (`MASK_REVEAL`)
-
----
-
-## **9. Token Efficiency & Code Diff Policies**
-
-* Reuse-first: ใช้ `WebShell`, `useCapability`, `useSessionView` เดิมก่อนสร้างใหม่
-* Diff-only: แตะเฉพาะไฟล์ IN_SCOPE
-* Contract-first: Zod → pure function → test → UI
-* Zero redundant: pane state อยู่ที่ `use-workspace` ที่เดียว
-
----
-
-## **10. Auto-QA & Self-Healing Loop**
-
-### **10.1 Test Pyramid**
-
-| Layer | เครื่องมือ | ขอบเขต |
-|---|---|---|
-| Unit | `tsx` + `node:assert` | `workspace-layout`, `toSessionView` |
-| Contract | `scripts/test-phase156-contracts.ts` | route ownership, no LIFF in web shell, capability gating |
-| Integration | Next route handlers | QR login / checkout BFF passthrough |
-| E2E | Playwright | `web-desktop`, `web-mobile` |
-
-### **10.2 Gate Conditions**
-* `pnpm typecheck` ผ่าน
-* `pnpm build` ผ่าน (ห้ามรันพร้อม `next dev`; dev ใช้ `.next-dev` ตาม Phase 141)
-* `test-phase156-contracts.ts` ผ่าน
-* ไม่มี `@line/liff` ใน web initial chunks
-* `duplicate route keys = 0`
-
-### **10.3 Self-Healing Rules**
-* bundle เกิน 250KB → dynamic import ตาราง/กราฟ
-* pane ซ้ำ route เดิม → redirect ไป pane ที่มีอยู่
-* capability ไม่มี → ซ่อน action และยิง `capability_denied`
-
----
-
-## **11. The 9 Enterprise Golden Gatekeepers**
-
-* [ ] **Gate 1: SSOT Schema Sync** — capability + workspace contract เดียว
-* [ ] **Gate 2: Zero Type Violations** — strict TS ผ่าน
-* [ ] **Gate 3: UI/UX State Machine** — ครบ 5 states
-* [ ] **Gate 4: Security Audit** — ไม่มี secret ใน bundle, CSP Web ถูกต้อง
-* [ ] **Gate 5: Memory Check** — Web heap ไม่มี leak จาก pane ที่ปิด
-* [ ] **Gate 6: Zero-Egress Routing** — สื่อผ่าน R2/CDN เดิม
-* [ ] **Gate 7: Route Ownership Guard** — ไม่มี URL ซ้ำ
-* [ ] **Gate 8: Data Pipeline Verification** — platform dimension ถูกส่ง
-* [ ] **Gate 9: ADR & Documentation** — `ADR-156-web-workspace.md` + README
-
----
-
-## **12. Atomic Task Execution Plan**
-
-| # | Task | Deliverable | DoD |
-|---|---|---|---|
-| 1 | Workspace layout policy | `platform/domain/workspace-layout.ts` | unit test 3 breakpoints |
-| 2 | Workspace state hook | `platform/application/use-workspace.ts` | pane open/close/active |
-| 3 | Split view | `components/workspace/WorkspaceSplitView.tsx` | 1/2/3 panes ตาม width |
-| 4 | Command palette + shortcuts | `CommandPalette.tsx`, `useWorkspaceShortcuts.ts` | `?`, `⌘K`, `Esc`, `⌘P` |
-| 5 | Print action | `PrintAction.tsx` | `canPrint` เท่านั้น |
-| 6 | Session façade wiring | `useSessionView` ใน admin header | platform ถูกต้อง |
-| 7 | Web route audit | route inventory | duplicate = 0 |
-| 8 | QR login web flow | `(web)/auth/qr-login` + `components/auth/desktop-qr-login.tsx` | e2e ผ่าน |
-| 9 | Checkout / wallet web | `(web)/checkout`, `(web)/wallet` | 5 states + responsive |
-| 10 | QA & docs | `test-phase156-contracts.ts`, ADR-156 | gate ครบ |
-
----
-
-## **13. Rollout, Rollback & Risk**
-
-**Rollout:** feature flag `NEXT_PUBLIC_WORKSPACE_V2=false` → staging → tenant `default` → 7 วัน → เปิดทั้งหมด
-
-**Rollback:** ปิด flag; route เดิมต้องไม่ถูกย้ายจนจบ monitoring window
-
-| Risk | Impact | Mitigation |
-|---|---|---|
-| workspace หนักบน tablet | LCP เกิน | dynamic import ตาราง/กราฟ |
-| pane state ค้าง memory | RAM leak | dispose ตอนปิด pane + test |
-| route group shadow | 404 | route inventory + e2e crawl |
-| print เผยข้อมูล mask | PDPA | print ใช้ field ที่ผ่าน permission |
-
----
-
-## **14. Definition of Done**
-
-* Web shell ไม่มี LIFF SDK ใน initial chunk
-* workspace ครบ multi-pane / print / keyboard ตาม capability
-* SessionView เดียวทั้งสอง shell
-* `test-phase156-contracts.ts` ผ่าน, typecheck/build ผ่าน
-* ADR-156 และ README อัปเดต
-* ไม่มี secret ถูก commit
-
-## **💎 บทสรุปการรับรองคุณภาพ**
-
-Phase 156 ปิดฝั่ง Web App ให้สมบูรณ์: หน้าจอ workspace ระดับ desktop ที่ใช้ capability contract เดียวกับ LINE Mini App, session model เดียว และ route ownership เดียว โดยไม่เพิ่ม business logic หรือ schema ใหม่
+Alerts & DR (D20): แจ้งเตือนเมื่อ DLQ depth > 0, Outbox lag > 5s, reverify_queue เกิน SLA, อัตรา APPROVED_BY_GRACE ผิดปกติ, PostgreSQL WAL PITR (RPO ≤ 5 นาที / RTO ≤ 15 นาที) และตรวจ Checksum ของ audit_logs / ledger_entries
+ต้องการให้เริ่มที่ Task 156.1 (สร้าง Prisma Schema diff + OpenAPI/Event JSON) หรือ Task 156.4 (โค้ดหน้า /admin/receiving-banks + Split-Screen Slip Audit บน Web Portal) ก่อนครับ?

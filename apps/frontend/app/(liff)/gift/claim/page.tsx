@@ -6,9 +6,12 @@ import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useGiftClaim } from '../../../../hooks/useGiftClaim';
+import styles from '../../group5.module.css';
 
 function GiftClaimInner() {
   const params = useSearchParams();
+  const slug = params.get('tenant') ?? 'default';
+  const tenantQ = `?tenant=${encodeURIComponent(slug)}`;
   const code = params.get('code');
   const { status, error, detail, claimedProductId, claim, retry } = useGiftClaim(code);
   const [busy, setBusy] = useState(false);
@@ -22,52 +25,92 @@ function GiftClaimInner() {
     }
   }
 
-  if (status === 'LIFF_INIT' || status === 'LOADING') {
-    return (
-      <div aria-busy="true">
-        <p>กำลังแกะกล่องของขวัญ…</p>
-        <div>กำลังตรวจสอบสิทธิ์</div>
-      </div>
-    );
-  }
-
-  if (status === 'SUCCESS' && claimedProductId) {
-    return (
-      <div>
-        <p role="status">รับของขวัญสำเร็จ! 🎉</p>
-        <Link href={`/reader/${claimedProductId}`}>เข้าอ่าน/เรียนทันที</Link>
-      </div>
-    );
-  }
-
-  if (status === 'ERROR' || !detail) {
-    return (
-      <div>
-        <p role="alert">{error ?? 'ของขวัญชิ้นนี้ถูกรับไปแล้ว'}</p>
-        <Link href="/store">เลือกซื้อของขวัญชิ้นใหม่</Link>
-        <button type="button" onClick={retry}>
-          ลองใหม่
-        </button>
-      </div>
-    );
-  }
-
   return (
-    <div>
-      <img src={detail.productCoverUrl} alt={detail.productTitle} loading="lazy" />
-      <h1>{detail.productTitle}</h1>
-      <p>“{detail.greetingMessage}”</p>
-      <p>จาก {detail.senderName}</p>
-      <button type="button" onClick={() => void onClaim()} disabled={busy || detail.status !== 'READY_TO_CLAIM'}>
-        {busy ? 'กำลังรับ…' : detail.status === 'READY_TO_CLAIM' ? '🎁 กดรับของขวัญ' : `สถานะ: ${detail.status}`}
-      </button>
-    </div>
+    <main className={styles.page}>
+      <div className={styles.shell}>
+        <header className={styles.topBar}>
+          <div>
+            <div className={styles.breadcrumb}><Link href={`/storefront${tenantQ}`}>หน้าร้าน</Link><span className={styles.breadcrumbSep}>/</span><span>รับของขวัญ</span></div>
+            <p className={styles.kicker}><span className={styles.kickerDot} aria-hidden="true" />Gift Claim</p>
+            <h1 className={styles.title}>เปิดกล่องของขวัญ</h1>
+            <p className={styles.subtitle}>ตรวจสอบของขวัญที่ได้รับและกดรับเพื่อเพิ่มสิทธิ์เข้าคลังของคุณ</p>
+          </div>
+          <div className={styles.badgeRow}>
+            {code ? <span className={`${styles.badge} ${styles.mono}`}>Code: {code.slice(0, 10)}{code.length > 10 ? '…' : ''}</span> : <span className={`${styles.badge} ${styles.badgeWarn}`}>ไม่มีรหัสของขวัญ</span>}
+          </div>
+        </header>
+
+        <div className={styles.grid2}>
+          <section className={styles.card}>
+            {(status === 'LIFF_INIT' || status === 'LOADING') && (
+              <div className={styles.stateCard} aria-busy="true">
+                <div className={styles.spinner} aria-hidden="true" />
+                <p className={styles.stateTitle}>กำลังแกะกล่องของขวัญ…</p>
+                <p className={styles.stateDesc}>กำลังตรวจสอบสิทธิ์และสถานะของขวัญ</p>
+              </div>
+            )}
+
+            {status === 'SUCCESS' && claimedProductId && (
+              <div className={styles.stateCard} role="status">
+                <p className={styles.stateTitle}>รับของขวัญสำเร็จ! 🎉</p>
+                <p className={styles.stateDesc}>สิทธิ์ถูกเพิ่มเข้าบัญชีของคุณแล้ว</p>
+                <div className={styles.actionRow} style={{ justifyContent: 'center' }}>
+                  <Link href={`/reader/${claimedProductId}${tenantQ}`} className={`${styles.btn} ${styles.btnPrimary}`}>เข้าอ่าน/เรียนทันที</Link>
+                  <Link href={`/library${tenantQ}`} className={`${styles.btn} ${styles.btnGhost}`}>ไปคลังของฉัน</Link>
+                </div>
+              </div>
+            )}
+
+            {(status === 'ERROR' || (!detail && status === 'IDLE')) && (
+              <div className={styles.stateCard}>
+                <p className={styles.stateTitle}>ไม่สามารถรับของขวัญได้</p>
+                <p className={styles.stateDesc} role="alert">{error ?? 'ของขวัญชิ้นนี้ถูกรับไปแล้วหรือไม่พร้อมใช้งาน'}</p>
+                <div className={styles.actionRow} style={{ justifyContent: 'center' }}>
+                  <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={retry}>ลองใหม่</button>
+                  <Link href={`/storefront${tenantQ}`} className={`${styles.btn} ${styles.btnGhost}`}>ไปหน้าร้าน</Link>
+                </div>
+              </div>
+            )}
+
+            {status === 'IDLE' && detail && (
+              <div className={styles.stack}>
+                {detail.productCoverUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={detail.productCoverUrl} alt={detail.productTitle} loading="lazy" className={styles.heroMedia} />
+                ) : null}
+                <div>
+                  <p className={styles.kicker}><span className={styles.kickerDot} aria-hidden="true" />A gift for you</p>
+                  <h2 className={styles.cardTitle} style={{ fontSize: 22 }}>{detail.productTitle}</h2>
+                  <p className={styles.subtitle} style={{ marginTop: 10 }}>“{detail.greetingMessage}”</p>
+                  <p className={styles.muted} style={{ marginTop: 10, fontSize: 13 }}>จาก {detail.senderName}</p>
+                </div>
+                <div className={styles.actionRow}>
+                  <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => void onClaim()} disabled={busy || detail.status !== 'READY_TO_CLAIM'}>
+                    {busy ? 'กำลังรับ…' : detail.status === 'READY_TO_CLAIM' ? '🎁 กดรับของขวัญ' : `สถานะ: ${detail.status}`}
+                  </button>
+                  <Link href={`/support${tenantQ}`} className={`${styles.btn} ${styles.btnGhost}`}>มีปัญหา?</Link>
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>ข้อมูลความปลอดภัย</h2>
+            <div className={styles.stack} style={{ marginTop: 12 }}>
+              <div className={styles.note}>ของขวัญแต่ละรหัสรับได้ตามเงื่อนไขที่ผู้ส่งกำหนด และตรวจสอบสิทธิ์ผ่านระบบ</div>
+              <div className={styles.listRow}><span className={styles.listRowMain}><span className={styles.listRowTitle}>สถานะ</span><span className={styles.listRowMeta}>สถานะล่าสุดของของขวัญ</span></span><span className={styles.badge}>{detail?.status ?? status}</span></div>
+              <Link href={`/profile${tenantQ}`} className={styles.navCard}><span className={styles.navIcon} aria-hidden="true">👤</span><span><span className={styles.navLabel}>โปรไฟล์</span><span className={styles.navMeta}>กลับไปศูนย์บัญชี</span></span></Link>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
   );
 }
 
 export default function LiffGiftClaimPage() {
   return (
-    <Suspense fallback={<p>กำลังแกะกล่องของขวัญ…</p>}>
+    <Suspense fallback={<main className={styles.page}><div className={styles.shell}><div className={styles.stateCard}><div className={styles.spinner} aria-hidden="true" /><p className={styles.stateTitle}>กำลังแกะกล่องของขวัญ…</p></div></div></main>}>
       <GiftClaimInner />
     </Suspense>
   );

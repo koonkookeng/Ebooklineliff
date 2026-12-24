@@ -7,6 +7,8 @@ import { useSearchParams } from 'next/navigation';
 import { PayoutRequestForm } from '../../../../components/payout/PayoutRequestForm';
 import { payoutApi } from '../../../../lib/payout/payout-client';
 import { financeApi } from '../../../../lib/finance/finance-client';
+import { SovereignFrame } from '../../../../components/dashboard/SovereignFrame';
+import s from '../../../../components/dashboard/dashboard.module.css';
 
 type UiState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
 
@@ -73,26 +75,51 @@ function SellerPayoutInner() {
     }
   }
 
-  if (ui === 'LIFF_INIT') return <p>กำลังโหลดห้องถอนเงิน…</p>;
-  if (ui === 'LOADING') return <p>กำลังประมวลผลธุรกรรมทางการเงินกับธนาคาร…</p>;
-
   return (
-    <div>
-      <h1>ถอนเงินรายได้</h1>
-      {notice && <p role="status">{notice}</p>}
+    <SovereignFrame
+      kicker="Seller Payout"
+      title="ถอนเงินรายได้"
+      subtitle="ส่งคำขอถอนเงินพร้อมตรวจสถานะ KYC และยอดที่ถอนได้แบบเรียลไทม์"
+      nav={[
+        { href: `/seller/finance?tenant=${encodeURIComponent(slug)}`, label: 'ภาพรวมการเงิน' },
+        { href: `/seller/payout?tenant=${encodeURIComponent(slug)}`, label: 'ถอนเงิน' },
+      ]}
+    >
+      <div className={s.kpiGrid} style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
+        <div className={s.kpiCard}><span className={s.kpiLabel}>ยอดถอนได้</span><div className={`${s.kpiValue} ${s.kpiValueEmerald}`}>฿{balance.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</div></div>
+        <div className={s.kpiCard}><span className={s.kpiLabel}>สถานะ KYC</span><div className={s.kpiValue} style={{ fontSize: 20 }}>{kycVerified ? 'ยืนยันแล้ว' : 'รอตรวจสอบ'}</div><div className={s.kpiMeta}>{kycVerified ? <span className={`${s.badge} ${s.badgeOk}`}>VERIFIED</span> : <span className={`${s.badge} ${s.badgeWarn}`}>PENDING</span>}</div></div>
+        <div className={s.kpiCard}><span className={s.kpiLabel}>สถานะคำขอ</span><div className={s.kpiValue} style={{ fontSize: 20 }}>{ui}</div></div>
+      </div>
+
+      {ui === 'LIFF_INIT' && <div className={s.panel}><div className={s.panelBody}><p className={s.hint}>กำลังโหลดห้องถอนเงิน…</p></div></div>}
+      {ui === 'LOADING' && <div className={s.messageInfo} role="status">กำลังประมวลผลธุรกรรมทางการเงินกับธนาคาร…</div>}
+      {notice && <div className={s.messageOk} role="status">{notice}</div>}
       {error && (
-        <p role="alert">
-          {error} <button type="button" onClick={() => void load()}>ลองใหม่</button>
-        </p>
+        <div className={s.messageError} role="alert">
+          {error} <button type="button" className={s.bannerRetry} onClick={() => void load()} style={{ marginLeft: 8 }}>ลองใหม่</button>
+        </div>
       )}
-      <PayoutRequestForm availableBalance={balance} kycVerified={kycVerified} onRequestSubmit={submit} />
-    </div>
+
+      {ui !== 'LIFF_INIT' && ui !== 'LOADING' && (
+        <section className={s.panel}>
+          <div className={s.panelHeader}>
+            <div>
+              <h2 className={s.panelTitle}>แบบฟอร์มถอนเงิน</h2>
+              <p className={s.panelSub}>ตรวจยอดและยืนยันการถอน</p>
+            </div>
+          </div>
+          <div className={s.panelBody}>
+            <PayoutRequestForm availableBalance={balance} kycVerified={kycVerified} onRequestSubmit={submit} />
+          </div>
+        </section>
+      )}
+    </SovereignFrame>
   );
 }
 
 export default function SellerPayoutPage() {
   return (
-    <Suspense fallback={<p>กำลังโหลดห้องถอนเงิน…</p>}>
+    <Suspense fallback={null}>
       <SellerPayoutInner />
     </Suspense>
   );

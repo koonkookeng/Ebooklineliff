@@ -68,12 +68,12 @@ export default function LiffSegmentLayout({ children }: { children: React.ReactN
   return (
     <Suspense
       fallback={
-        <div className="flex h-screen w-full items-center justify-center bg-background">
+        <main className="flex h-screen w-full items-center justify-center bg-background" aria-busy="true">
           <div className="flex flex-col items-center gap-4">
             <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-            <p className="text-sm font-medium text-muted-foreground">กำลังโหลดระบบ LINE Mini App...</p>
+            <h1 className="text-sm font-medium text-muted-foreground">กำลังโหลดระบบ LINE Mini App...</h1>
           </div>
-        </div>
+        </main>
       }
     >
       <LiffSegmentInner>{children}</LiffSegmentInner>

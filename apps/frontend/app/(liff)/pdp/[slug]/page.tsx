@@ -1,50 +1,22 @@
-// SSOT Phase 010 §6.2 — LIFF PDP route (shared component, tenant-aware)
-// Canonical: apps/frontend/app/(liff)/pdp/[slug]/page.tsx
-'use client';
+// SSOT Phase 166 — /pdp/[slug] (Sovereign Apex Product Detail Page)
+// Thin server entry: metadata + client island + LIFF bottom nav.
+import type { Metadata } from 'next';
+import { Suspense } from 'react';
+import { ProductDetailPage } from '../../../../components/pdp/ProductDetailPage';
+import { BottomTabNav } from '../../../../components/navigation/BottomTabNav';
 
-import React, { Suspense, useCallback, useEffect, useState } from 'react';
-import { useParams, useSearchParams } from 'next/navigation';
-import { ProductDetailPage, type PdpUiState } from '../../../../components/pdp/ProductDetailPage';
-import { fetchProductDetail, type ProductDetail } from '../../../../lib/storefront';
-
-function LiffPdpInner() {
-  const params = useParams<{ slug: string }>();
-  const search = useSearchParams();
-  const slug = Array.isArray(params.slug) ? params.slug[0] : params.slug;
-  const tenantId = search.get('tenant') ?? undefined;
-  const [product, setProduct] = useState<ProductDetail | null>(null);
-  const [uiState, setUiState] = useState<PdpUiState>('LIFF_INIT');
-
-  const load = useCallback(async () => {
-    if (!slug) {
-      setUiState('ERROR');
-      return;
-    }
-    setUiState('LOADING');
-    try {
-      const data = await fetchProductDetail(slug, tenantId);
-      setProduct(data);
-      setUiState('SUCCESS');
-    } catch {
-      setUiState('ERROR');
-    }
-  }, [slug, tenantId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  return (
-    <main className="px-3">
-      <ProductDetailPage product={product} uiState={uiState} onRetry={load} />
-    </main>
-  );
-}
+export const metadata: Metadata = {
+  title: 'Sovereign Apex — รายละเอียดสินค้า',
+  description: 'หน้ารายละเอียดสินค้า ราคา ตัวเลือก และปุ่มซื้อ บน Sovereign Apex',
+};
 
 export default function LiffPdpPage() {
   return (
-    <Suspense fallback={<ProductDetailPage product={null} uiState="LIFF_INIT" />}>
-      <LiffPdpInner />
-    </Suspense>
+    <>
+      <Suspense fallback={<ProductDetailPage uiState="LIFF_INIT" />}>
+        <ProductDetailPage />
+      </Suspense>
+      <BottomTabNav />
+    </>
   );
 }

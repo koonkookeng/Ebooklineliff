@@ -1,10 +1,11 @@
 // SSOT Phase 018 §6 — Library asset card (lazy cover, badge, progress, resume)
 // Canonical: apps/frontend/components/library/LibraryAssetCard.tsx
-// RAM budget: plain <img loading="lazy"> (no next/image runtime, no icon deps).
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { resumePath, type DigitalAsset } from '../../lib/library';
+import styles from '../learning/learning.module.css';
 
 const TYPE_LABEL: Record<DigitalAsset['assetType'], string> = {
   EBOOK: 'E-Book',
@@ -18,7 +19,7 @@ interface Props {
   accent?: string;
 }
 
-export function LibraryAssetCard({ asset, accent = '#059669' }: Props) {
+export function LibraryAssetCard({ asset, accent = '#10b981' }: Props) {
   const href = resumePath(asset);
   const resumeLabel =
     asset.assetType === 'EBOOK'
@@ -26,46 +27,53 @@ export function LibraryAssetCard({ asset, accent = '#059669' }: Props) {
       : asset.assetType === 'ELEARNING_COURSE'
         ? 'เรียนต่อ'
         : 'เปิดดู';
+  const done = asset.progressPercentage >= 100;
   return (
-    <a
-      href={href}
-      className="group bg-white rounded-2xl p-3 border border-slate-100 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
-    >
-      <div>
-        <div className="relative w-full aspect-[3/4] rounded-xl overflow-hidden mb-2.5 bg-slate-100">
+    <article className={styles.panel} style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      <a href={href} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+        <div style={{ position: 'relative', width: '100%', aspectRatio: '3 / 4', background: '#0b1424' }}>
           <img
             src={asset.coverImageUrl}
             alt={asset.title}
             loading="lazy"
             decoding="async"
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
           />
-          <div className="absolute top-2 left-2 bg-slate-900/80 px-2 py-0.5 rounded-md text-[10px] text-white font-medium">
-            {TYPE_LABEL[asset.assetType]}
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(7,13,26,.72), rgba(7,13,26,0) 45%)' }} />
+          <div style={{ position: 'absolute', top: 10, left: 10, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <span className={`${styles.badge} ${styles.badgeEmerald}`} style={{ backdropFilter: 'blur(6px)' }}>
+              {TYPE_LABEL[asset.assetType]}
+            </span>
+            {done && <span className={`${styles.badge} ${styles.badgeGold}`}>จบแล้ว</span>}
           </div>
-          {asset.progressPercentage >= 100 && (
-            <div className="absolute top-2 right-2 bg-emerald-600 px-2 py-0.5 rounded-md text-[10px] text-white font-bold">
-              จบแล้ว
-            </div>
-          )}
         </div>
-        <h3 className="text-xs font-semibold text-slate-800 line-clamp-2 mb-1">{asset.title}</h3>
+      </a>
+      <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10, flex: 1 }}>
+        <div>
+          <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, lineHeight: 1.45, color: '#e8eef7', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+            {asset.title}
+          </h3>
+          <div className={styles.dim} style={{ fontSize: 11, marginTop: 4 }}>สิทธิ์ปลดล็อกแล้ว • ซิงก์ความคืบหน้าจากเซิร์ฟเวอร์</div>
+        </div>
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#93a7bf', marginBottom: 6 }}>
+            <span>ความคืบหน้า</span>
+            <span style={{ color: done ? '#fcd97a' : '#6ee7b7', fontWeight: 700 }}>{asset.progressPercentage}%</span>
+          </div>
+          <div style={{ width: '100%', height: 6, background: 'rgba(148,163,184,.14)', borderRadius: 999, overflow: 'hidden' }}>
+            <div style={{ width: `${Math.max(0, Math.min(100, asset.progressPercentage))}%`, height: '100%', borderRadius: 999, background: done ? 'linear-gradient(90deg,#f5c451,#d4a72c)' : `linear-gradient(90deg, ${accent}, #34d399)` }} />
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 'auto' }}>
+          <a href={href} className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`} style={{ flex: 1, background: done ? 'linear-gradient(135deg,#f5c451,#d4a72c)' : undefined, color: done ? '#2a1d00' : undefined }}>
+            {resumeLabel}
+          </a>
+          <Link href={`/preview/${asset.productId}`} className={`${styles.btn} ${styles.btnGhost} ${styles.btnSm}`} aria-label={`ดูตัวอย่าง ${asset.title}`}>
+            ตัวอย่าง
+          </Link>
+        </div>
       </div>
-      <div className="mt-2">
-        <div className="flex justify-between text-[10px] text-slate-500 mb-1">
-          <span>ความคืบหน้า</span>
-          <span className="font-semibold" style={{ color: accent }}>
-            {asset.progressPercentage}%
-          </span>
-        </div>
-        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-          <div className="h-full rounded-full transition-all duration-500" style={{ width: `${asset.progressPercentage}%`, background: accent }} />
-        </div>
-        <span className="mt-2 block text-center text-[11px] font-bold text-white rounded-lg py-1.5" style={{ background: accent }}>
-          {resumeLabel}
-        </span>
-      </div>
-    </a>
+    </article>
   );
 }
 

@@ -8,6 +8,8 @@ import { useCourseStudio } from '../../../../../hooks/useCourseStudio';
 import { CurriculumBuilder } from '../../../../../components/studio/curriculum-builder';
 import { HlsUploader } from '../../../../../components/studio/hls-uploader';
 import { QuizBuilder } from '../../../../../components/studio/quiz-builder';
+import { SovereignFrame } from '../../../../../components/dashboard/SovereignFrame';
+import s from '../../../../../components/dashboard/dashboard.module.css';
 
 function BuilderInner() {
   const params = useParams<{ id: string }>();
@@ -16,32 +18,75 @@ function BuilderInner() {
   const { status, error, sections, retry } = useCourseStudio(slug, params.id);
   const [lessonId, setLessonId] = useState('');
 
-  if (status === 'STUDIO_INIT' || status === 'IDLE') return <p>กำลังโหลดโครงสร้างคอร์ส…</p>;
-  if (status === 'ERROR') {
-    return (
-      <div>
-        <p role="alert">โหลดไม่สำเร็จ: {error}</p>
-        <button type="button" onClick={retry}>ลองใหม่</button>
-      </div>
-    );
-  }
-
   return (
-    <div>
-      <h1>Course Studio Builder</h1>
-      <CurriculumBuilder slug={slug} courseId={params.id} initial={sections} />
-      <h2>อัปโหลดวิดีโอ HLS</h2>
-      <input placeholder="Lesson ID" value={lessonId} onChange={(e) => setLessonId(e.target.value)} />
-      {lessonId && <HlsUploader slug={slug} lessonId={lessonId} />}
-      <h2>Quiz Builder</h2>
-      {lessonId ? <QuizBuilder slug={slug} lessonId={lessonId} /> : <p>กรอก Lesson ID เพื่อสร้างข้อสอบ</p>}
-    </div>
+    <SovereignFrame
+      kicker="Course Studio"
+      title="Course Builder"
+      subtitle={`จัดการโครงสร้างบทเรียน อัปโหลดวิดีโอ HLS และสร้างแบบทดสอบสำหรับคอร์ส ${params.id}`}
+    >
+      {(status === 'STUDIO_INIT' || status === 'IDLE') && (
+        <div className={s.panel}><div className={s.panelBody}><p className={s.hint}>กำลังโหลดโครงสร้างคอร์ส…</p></div></div>
+      )}
+      {status === 'ERROR' && (
+        <div className={s.messageError} role="alert">
+          โหลดไม่สำเร็จ: {error}{' '}
+          <button type="button" className={s.bannerRetry} onClick={retry} style={{ marginLeft: 8 }}>ลองใหม่</button>
+        </div>
+      )}
+      {status !== 'STUDIO_INIT' && status !== 'IDLE' && status !== 'ERROR' && (
+        <>
+          <section className={s.panel}>
+            <div className={s.panelHeader}>
+              <div>
+                <h2 className={s.panelTitle}>โครงสร้างหลักสูตร</h2>
+                <p className={s.panelSub}>จัดลำดับ section และ lesson</p>
+              </div>
+            </div>
+            <div className={s.panelBody}>
+              <CurriculumBuilder slug={slug} courseId={params.id} initial={sections} />
+            </div>
+          </section>
+
+          <section className={s.panel}>
+            <div className={s.panelHeader}>
+              <div>
+                <h2 className={s.panelTitle}>อัปโหลดวิดีโอ HLS</h2>
+                <p className={s.panelSub}>ระบุ Lesson ID แล้วอัปโหลดไฟล์</p>
+              </div>
+            </div>
+            <div className={s.panelBody}>
+              <div className={s.form} style={{ maxWidth: 520 }}>
+                <label className={s.field}>
+                  <span className={s.label}>Lesson ID</span>
+                  <input className={s.input} placeholder="lesson-id" value={lessonId} onChange={(e) => setLessonId(e.target.value)} />
+                </label>
+              </div>
+              <div style={{ marginTop: 14 }}>
+                {lessonId ? <HlsUploader slug={slug} lessonId={lessonId} /> : <p className={s.hint}>กรอก Lesson ID เพื่อเปิดเครื่องมืออัปโหลด</p>}
+              </div>
+            </div>
+          </section>
+
+          <section className={s.panel}>
+            <div className={s.panelHeader}>
+              <div>
+                <h2 className={s.panelTitle}>Quiz Builder</h2>
+                <p className={s.panelSub}>สร้างแบบทดสอบสำหรับ lesson ที่เลือก</p>
+              </div>
+            </div>
+            <div className={s.panelBody}>
+              {lessonId ? <QuizBuilder slug={slug} lessonId={lessonId} /> : <p className={s.hint}>กรอก Lesson ID เพื่อสร้างข้อสอบ</p>}
+            </div>
+          </section>
+        </>
+      )}
+    </SovereignFrame>
   );
 }
 
 export default function CourseBuilderPage() {
   return (
-    <Suspense fallback={<p>กำลังโหลดโครงสร้างคอร์ส…</p>}>
+    <Suspense fallback={null}>
       <BuilderInner />
     </Suspense>
   );

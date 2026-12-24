@@ -14,6 +14,8 @@ import { collectDeviceFingerprint } from '@/lib/fingerprint/fingerprint-collecto
 import { deviceSessionApi, subscribeEvictions, type DeviceSessionState } from '@/lib/fingerprint/device-session-client';
 import { DeviceEvictionModal } from '@/components/security/device-eviction-modal';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui';
+import Link from 'next/link';
+import styles from '../../../../components/learning/learning.module.css';
 
 function SecurePlayerInner() {
   const params = useParams<{ lessonId: string }>();
@@ -110,15 +112,45 @@ function SecurePlayerInner() {
 
   if (state === 'LIFF_INIT' || state === 'LOADING') {
     return (
-      <main className="p-4 flex flex-col gap-4" aria-busy="true">
-        <Skeleton variant="card" />
-        <Skeleton width="60%" />
+      <main className={styles.page} data-ui-state={state}>
+        <div className={styles.shellWide}>
+          <div className={styles.panel}><div className={styles.panelPad} aria-busy="true">
+            <div className={styles.skeleton} style={{ width: '100%', aspectRatio: '16/9', borderRadius: 12, marginBottom: 12 }} />
+            <div className={styles.skeleton} style={{ height: 14, width: '60%' }} />
+            <p className={styles.muted} style={{ marginTop: 12, fontSize: 13 }}>กำลังเตรียมเซสชันเล่นวิดีโออย่างปลอดภัย...</p>
+          </div></div>
+        </div>
       </main>
     );
   }
 
   return (
-    <div>
+    <main className={styles.page} data-ui-state={state}>
+      <div className={styles.shellWide}>
+        <div className={styles.topBar} style={{ marginBottom: 12 }}>
+          <div>
+            <div className={styles.breadcrumb}>
+              <Link href="/library">คลังของฉัน</Link>
+              <span className={styles.breadcrumbSep}>/</span>
+              <span>Player</span>
+            </div>
+            <div className={styles.titleRow}>
+              <div className={styles.crest} aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </div>
+              <div>
+                <h1 className={styles.title} style={{ fontSize: 20 }}>เครื่องเล่นบทเรียน</h1>
+                <p className={styles.subtitle}>เล่นวิดีโอแบบปลอดภัย พร้อมการตรวจสอบอุปกรณ์และ watermark</p>
+              </div>
+            </div>
+          </div>
+          <div className={styles.topActions}>
+            <span className={`${styles.badge} ${styles.badgeEmerald}`}>SECURE SESSION</span>
+            <Link className={`${styles.btn} ${styles.btnGhost} ${styles.btnSm}`} href="/library">กลับคลัง</Link>
+          </div>
+        </div>
+        <div className={styles.panel} style={{ overflow: 'hidden' }}>
+          <div className={styles.panelPad}>
       {src ? (
         <video ref={videoRef} src={src} controls style={{ width: '100%' }} data-testid="secure-player" />
       ) : (
@@ -161,18 +193,17 @@ function SecurePlayerInner() {
           onClose={() => setEvicted(undefined)}
         />
       )}
-    </div>
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }
 
 export default function SecurePlayerPage() {
   return (
     <Suspense
-      fallback={
-        <main className="p-4" aria-busy="true">
-          <Skeleton variant="card" />
-        </main>
-      }
+      fallback={<main style={{ minHeight: '100dvh', background: '#070d1a' }} aria-busy="true" />}
     >
       <SecurePlayerInner />
     </Suspense>

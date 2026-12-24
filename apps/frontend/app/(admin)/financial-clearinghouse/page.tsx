@@ -10,6 +10,8 @@ import { useSearchParams } from 'next/navigation';
 import { ClearingSummaryCards } from '@/components/clearing/ClearingSummaryCards';
 import { LedgerTable } from '@/components/clearing/LedgerTable';
 import { clearingApi, type ClearingUiState, type FinancialSummaryView, type LedgerRowView } from '@/lib/clearing/clearing-client';
+import { SovereignFrame } from '@/components/dashboard/SovereignFrame';
+import st from '@/components/dashboard/dashboard.module.css';
 
 const EMPTY: FinancialSummaryView = {
   totalGrossCashflow: 0,
@@ -66,40 +68,30 @@ function ClearinghouseInner() {
     }
   }
 
-  if (state === 'FIN_INIT') return <p>กำลังโหลดศูนย์เคลียริ่ง…</p>;
+  if (state === 'FIN_INIT') return <SovereignFrame kicker="Admin Finance" title="Global Financial Clearinghouse" subtitle="กำลังโหลดศูนย์เคลียริ่ง…"><div className={st.panel}><div className={st.panelBody}><p className={st.hint}>กำลังโหลดศูนย์เคลียริ่ง…</p></div></div></SovereignFrame>;
 
   return (
-    <div>
-      <h1>Global Financial Clearinghouse</h1>
-      <p>Real-time Cashflow Audit · Double-Entry Ledger · Revenue Settlement</p>
-      {state === 'DISPUTE_HOLD' && (
-        <p role="alert" data-testid="dispute-hold-banner">
-          พบยอดไม่ตรง — ล็อกปุ่มอนุมัติโอนเงิน เปิด Dispute Ticket แล้ว
-        </p>
-      )}
-      {state === 'SETTLED' && <p role="status" data-testid="settled-badge">SETTLED · เคลียริ่งสำเร็จ</p>}
-      {state === 'ERROR' && (
-        <p role="alert">
-          {error ?? 'เกิดข้อผิดพลาด'}{' '}
-          <button type="button" onClick={() => void load()}>
-            ลองใหม่
-          </button>
-        </p>
-      )}
-      <ClearingSummaryCards summary={summary} ledger={ledger} onTrace={(account) => ledger.filter((r) => r.accountType === account)} />
-      <div>
-        <button type="button" onClick={() => void reconcile()} disabled={busy || state === 'DISPUTE_HOLD'}>
-          {state === 'RECONCILING' ? 'กำลัง reconciling…' : 'Run Reconciliation'}
-        </button>
-        {lastRun && (
-          <p role="status">
-            matched {lastRun.matched} · discrepancies {lastRun.discrepancies}
-          </p>
-        )}
-      </div>
-      <h2>Audit Double-Entry Ledger Stream</h2>
-      <LedgerTable rows={ledger} />
-    </div>
+    <SovereignFrame
+      kicker="Admin Finance"
+      title="Global Financial Clearinghouse"
+      subtitle="ตรวจสอบกระแสเงินสดแบบเรียลไทม์ บัญชีคู่ และการปิดรอบรายได้อย่างโปร่งใส"
+      actions={<button type="button" className={st.btnPrimary} onClick={() => void reconcile()} disabled={busy || state === 'DISPUTE_HOLD'}>{state === 'RECONCILING' ? 'กำลัง reconciling…' : 'Run Reconciliation'}</button>}
+    >
+      {state === 'DISPUTE_HOLD' && <div className={st.messageError} role="alert" data-testid="dispute-hold-banner">พบยอดไม่ตรง — ล็อกปุ่มอนุมัติโอนเงิน เปิด Dispute Ticket แล้ว</div>}
+      {state === 'SETTLED' && <div className={st.messageOk} role="status" data-testid="settled-badge">SETTLED · เคลียริ่งสำเร็จ</div>}
+      {state === 'ERROR' && <div className={st.messageError} role="alert">{error ?? 'เกิดข้อผิดพลาด'} <button type="button" className={st.bannerRetry} onClick={() => void load()} style={{ marginLeft: 8 }}>ลองใหม่</button></div>}
+      {lastRun && <div className={st.messageInfo} role="status">matched {lastRun.matched} · discrepancies {lastRun.discrepancies}</div>}
+
+      <section className={st.panel}>
+        <div className={st.panelHeader}><div><h2 className={st.panelTitle}>สรุปภาพรวมการเงิน</h2><p className={st.panelSub}>Gross cashflow, escrow, รายได้แพลตฟอร์ม และยอดค้างจ่าย</p></div></div>
+        <div className={st.panelBody}><ClearingSummaryCards summary={summary} ledger={ledger} onTrace={(account) => ledger.filter((r) => r.accountType === account)} /></div>
+      </section>
+
+      <section className={st.panel}>
+        <div className={st.panelHeader}><div><h2 className={st.panelTitle}>Audit Double-Entry Ledger Stream</h2><p className={st.panelSub}>รายการบัญชีคู่ล่าสุด</p></div></div>
+        <div className={st.panelBody}><LedgerTable rows={ledger} /></div>
+      </section>
+    </SovereignFrame>
   );
 }
 

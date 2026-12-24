@@ -1,32 +1,18 @@
-// SSOT Phase 011 §6 — LIFF hybrid cart page (tenant-aware, dep-free drawer)
-// Canonical: apps/frontend/app/(liff)/cart/page.tsx
-'use client';
+// SSOT Phase 166 — /cart (Sovereign Apex Cart & Checkout Handoff)
+// Thin server entry: metadata + client island. Real cart wiring lives in CartPageClient.
+import type { Metadata } from 'next';
+import { Suspense } from 'react';
+import { CartPageClient } from '../../../components/cart/CartPageClient';
 
-import React, { Suspense, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { HybridCartDrawer } from '../../../components/cart/HybridCartDrawer';
-import { cartStore } from '../../../stores/useCartStore';
-
-function LiffCartInner() {
-  const params = useSearchParams();
-  const shippingAddressId = params.get('shippingAddressId') ?? undefined;
-
-  useEffect(() => {
-    cartStore.hydrate();
-    void cartStore.refresh(shippingAddressId);
-  }, [shippingAddressId]);
-
-  return (
-    <main className="px-3">
-      <HybridCartDrawer />
-    </main>
-  );
-}
+export const metadata: Metadata = {
+  title: 'ตะกร้าสินค้า | Sovereign Apex',
+  description: 'ตรวจสอบรายการสินค้า สรุปยอดจากระบบ และดำเนินการชำระเงินบน Sovereign Apex',
+};
 
 export default function LiffCartPage() {
   return (
-    <Suspense fallback={<HybridCartDrawer />}>
-      <LiffCartInner />
+    <Suspense fallback={null}>
+      <CartPageClient />
     </Suspense>
   );
 }

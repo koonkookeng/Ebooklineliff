@@ -1,0 +1,298 @@
+/* SSOT Phase 166 — /resolve (Deep Link Resolver) */
+/* Sovereign Apex: Deep Navy Slate + Emerald (--primary-color) + Gold (--accent-color). */
+.page {
+  --resolve-bg: #070d1a;
+  --resolve-surface: rgba(17, 30, 48, 0.82);
+  --resolve-border: rgba(148, 163, 184, 0.16);
+  --resolve-border-strong: rgba(148, 163, 184, 0.3);
+  --resolve-text: #e8eef7;
+  --resolve-muted: #93a7bf;
+  --resolve-dim: #6b7f97;
+  --resolve-emerald: var(--primary-color, #10b981);
+  --resolve-gold: var(--accent-color, #f5c451);
+  --resolve-danger: #f87171;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  color: var(--resolve-text);
+  font-family: var(--font-tenant, var(--font-family, 'Prompt', sans-serif));
+  background:
+    radial-gradient(900px 520px at 82% -10%, rgba(16, 185, 129, 0.16), transparent 60%),
+    radial-gradient(700px 420px at 0% 0%, rgba(245, 196, 81, 0.07), transparent 55%),
+    linear-gradient(180deg, #070d1a 0%, #060b16 100%);
+  color-scheme: dark;
+}
+
+.page,
+.page *,
+.page *::before,
+.page *::after {
+  box-sizing: border-box;
+}
+
+.skipLink {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--resolve-emerald);
+  color: #04120c;
+  font-size: 12px;
+  text-decoration: none;
+  transition: top 120ms ease;
+}
+.skipLink:focus {
+  top: 12px;
+}
+
+.shell {
+  width: 100%;
+  max-width: 420px;
+}
+
+.stateCard {
+  padding: 26px;
+  border: 1px solid var(--resolve-border);
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(18, 32, 52, 0.9), rgba(10, 18, 31, 0.94));
+  box-shadow: 0 24px 60px rgba(2, 8, 20, 0.5);
+  text-align: center;
+}
+
+.brandRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.lineBadge {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: #06c755;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+.brandCrest {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  border: 1px solid rgba(245, 196, 81, 0.35);
+  background: rgba(245, 196, 81, 0.08);
+  color: var(--resolve-gold);
+}
+
+.bridge {
+  color: var(--resolve-dim);
+  font-size: 18px;
+}
+
+.ringWrap {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  margin: 18px auto 6px;
+}
+
+.spinner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 6px solid rgba(148, 163, 184, 0.14);
+  border-top-color: var(--resolve-emerald);
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.title {
+  margin: 10px 0 4px;
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.body {
+  margin: 0;
+  color: var(--resolve-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.steps {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--resolve-muted);
+}
+
+.stepIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1px solid var(--resolve-border);
+  font-size: 11px;
+  color: var(--resolve-dim);
+}
+
+.stepIcon[data-state='DONE'] {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--resolve-emerald);
+}
+
+.stepIcon[data-state='WAIT'] {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.primary,
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--resolve-emerald);
+  color: #04120c;
+}
+
+.ghost {
+  background: transparent;
+  border-color: var(--resolve-border);
+  color: var(--resolve-text);
+}
+
+.ghost:hover {
+  border-color: var(--resolve-border-strong);
+}
+
+.foot {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--resolve-border);
+  color: var(--resolve-dim);
+  font-size: 10px;
+}
+
+/* Tablet */
+@media (min-width: 1024px) {
+  .shell {
+    max-width: 480px;
+  }
+  .stateCard {
+    padding: 30px;
+  }
+  .title {
+    font-size: 20px;
+  }
+}
+
+/* Desktop */
+@media (min-width: 1440px) {
+  .shell {
+    max-width: 520px;
+  }
+  .stateCard {
+    padding: 34px;
+  }
+  .title {
+    font-size: 22px;
+  }
+}
+
+/* Tablet (max-width) */
+@media (max-width: 1024px) {
+  .shell {
+    max-width: 440px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 390px) {
+  .page {
+    align-items: flex-start;
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
+  }
+  .stateCard {
+    padding: 20px;
+    border-radius: 16px;
+  }
+  .ringWrap {
+    width: 88px;
+    height: 88px;
+  }
+  .actions {
+    gap: 10px;
+  }
+  .primary,
+  .ghost {
+    width: 100%;
+  }
+}
+
+/* Small mobile / safe-area */
+@media (max-width: 767px) {
+  .page {
+    padding-left: calc(12px + env(safe-area-inset-left));
+    padding-right: calc(12px + env(safe-area-inset-right));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .stepIcon[data-state='WAIT'] {
+    animation: none;
+  }
+}

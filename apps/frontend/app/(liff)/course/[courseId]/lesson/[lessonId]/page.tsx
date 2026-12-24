@@ -21,6 +21,8 @@ import type { VideoSpriteManifest } from '@repo/shared';
 import { useReadWatchTracker } from '../../../../../../hooks/useReadWatchTracker';
 import { fetchCheckpoints } from '../../../../../../lib/quiz/quiz-client';
 import type { LessonStreamPayload } from '@repo/shared';
+import Link from 'next/link';
+import styles from '../../../../../../components/learning/learning.module.css';
 
 type LessonPageState = 'LIFF_INIT' | 'LOADING' | 'IDLE' | 'SUCCESS' | 'ERROR';
 
@@ -197,9 +199,38 @@ function LessonInner({ lessonId }: { lessonId: string }) {
 export default function LiffLessonPage({ params }: { params: Promise<{ courseId: string; lessonId: string }> }) {
   const { lessonId } = use(params);
   return (
-    <Suspense fallback={<div className="flex aspect-video w-full items-center justify-center rounded-xl bg-black" aria-busy><div className="h-8 w-8 animate-spin rounded-full border-t-2 border-emerald-500" /></div>}>
-      <main className="w-full min-h-screen bg-background">
-        <LessonInner lessonId={lessonId} />
+    <Suspense fallback={<main style={{ minHeight: '100dvh', background: '#070d1a' }} aria-busy="true" />}>
+      <main className={styles.page} data-ui-state="IDLE">
+        <div className={styles.shellWide} style={{ paddingBottom: 8 }}>
+          <div className={styles.topBar} style={{ marginBottom: 10 }}>
+            <div>
+              <div className={styles.breadcrumb}>
+                <Link href="/library">คลังของฉัน</Link>
+                <span className={styles.breadcrumbSep}>/</span>
+                <span>คอร์สเรียน</span>
+                <span className={styles.breadcrumbSep}>/</span>
+                <span>บทเรียน</span>
+              </div>
+              <div className={styles.titleRow}>
+                <div className={styles.crest} aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 0 2.5 2 6 2s6-2 6-2v-5"/></svg>
+                </div>
+                <div>
+                  <h1 className={styles.title} style={{ fontSize: 20 }}>บทเรียนคอร์ส</h1>
+                  <p className={styles.subtitle}>เรียนรู้แบบต่อเนื่อง พร้อมบันทึกความคืบหน้าและ checkpoint</p>
+                </div>
+              </div>
+            </div>
+            <div className={styles.topActions}>
+              <span className={`${styles.badge} ${styles.badgeEmerald}`}>COURSE</span>
+              <Link className={`${styles.btn} ${styles.btnGhost} ${styles.btnSm}`} href={`/quiz/${lessonId}`}>ทำแบบทดสอบ</Link>
+              <Link className={`${styles.btn} ${styles.btnGhost} ${styles.btnSm}`} href="/library">กลับคลัง</Link>
+            </div>
+          </div>
+        </div>
+        <div style={{ maxWidth: 1440, margin: '0 auto', padding: '0 16px 24px' }}>
+          <LessonInner lessonId={lessonId} />
+        </div>
       </main>
     </Suspense>
   );

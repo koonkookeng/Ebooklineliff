@@ -8,6 +8,8 @@ import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ModerationQueue } from '@/components/moderation/ModerationQueue';
 import { moderationApi, type ModerationQueueView } from '@/lib/moderation/moderation-client';
+import { SovereignFrame } from '@/components/dashboard/SovereignFrame';
+import st from '@/components/dashboard/dashboard.module.css';
 
 type StudioState = 'MOD_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
 
@@ -60,34 +62,41 @@ function ModerationStudioInner() {
   if (state === 'MOD_INIT') return <p>กำลังโหลดศูนย์ตรวจสอบเนื้อหา…</p>;
 
   return (
-    <div>
-      <h1>AI Content Moderation Control Center</h1>
-      <p role="status">
-        ทั้งหมด {queue.totalCount} · กักกัน {queue.quarantinedCount} · รออุทธรณ์ {queue.appealPendingCount}
-      </p>
-      <label>
-        กรองสถานะ
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="">QUARANTINED + FLAGGED + APPEAL_PENDING</option>
-          <option value="QUARANTINED">QUARANTINED</option>
-          <option value="FLAGGED_NSFW">FLAGGED_NSFW</option>
-          <option value="FLAGGED_COPYRIGHT">FLAGGED_COPYRIGHT</option>
-          <option value="FLAGGED_PROFANITY">FLAGGED_PROFANITY</option>
-          <option value="APPEAL_PENDING">APPEAL_PENDING</option>
-          <option value="PASSED">PASSED</option>
-        </select>
-      </label>
-      {state === 'ERROR' && (
-        <p role="alert">
-          {error ?? 'เกิดข้อผิดพลาด'}{' '}
-          <button type="button" onClick={() => void load()}>
-            ลองใหม่
-          </button>
-        </p>
-      )}
-      {state === 'LOADING' && <p>กำลังโหลด…</p>}
-      <ModerationQueue items={queue.items} busy={busy} onReview={review} />
-    </div>
+    <SovereignFrame
+      kicker="Trust & Safety"
+      title="AI Content Moderation Control Center"
+      subtitle="ตรวจสอบคอนเทนต์ที่ถูกกักกันหรือแจ้งเตือน จัดการอุทธรณ์ และบันทึกการตัดสินใจอย่างโปร่งใส"
+      actions={<button type="button" className={st.btnSecondary} onClick={() => void load()}>รีเฟรชคิว</button>}
+    >
+      <div className={st.kpiGrid} style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
+        <div className={st.kpiCard}><span className={st.kpiLabel}>ทั้งหมด</span><div className={st.kpiValue}>{queue.totalCount}</div></div>
+        <div className={st.kpiCard}><span className={st.kpiLabel}>กักกัน</span><div className={`${st.kpiValue} ${st.kpiValueGold}`}>{queue.quarantinedCount}</div></div>
+        <div className={st.kpiCard}><span className={st.kpiLabel}>รออุทธรณ์</span><div className={st.kpiValue} style={{ color: '#fca5a5' }}>{queue.appealPendingCount}</div></div>
+      </div>
+
+      <section className={st.panel}>
+        <div className={st.panelHeader}>
+          <div><h2 className={st.panelTitle}>คิวตรวจสอบ</h2><p className={st.panelSub}>เลือกสถานะเพื่อกรองรายการ</p></div>
+          <label className={st.field} style={{ minWidth: 280 }}>
+            <span className={st.label}>กรองสถานะ</span>
+            <select className={st.select} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <option value="">QUARANTINED + FLAGGED + APPEAL_PENDING</option>
+              <option value="QUARANTINED">QUARANTINED</option>
+              <option value="FLAGGED_NSFW">FLAGGED_NSFW</option>
+              <option value="FLAGGED_COPYRIGHT">FLAGGED_COPYRIGHT</option>
+              <option value="FLAGGED_PROFANITY">FLAGGED_PROFANITY</option>
+              <option value="APPEAL_PENDING">APPEAL_PENDING</option>
+              <option value="PASSED">PASSED</option>
+            </select>
+          </label>
+        </div>
+        <div className={st.panelBody}>
+          {state === 'ERROR' && <div className={st.messageError} role="alert" style={{ marginBottom: 12 }}>{error ?? 'เกิดข้อผิดพลาด'} <button type="button" className={st.bannerRetry} onClick={() => void load()} style={{ marginLeft: 8 }}>ลองใหม่</button></div>}
+          {state === 'LOADING' && <div className={st.messageInfo} style={{ marginBottom: 12 }}>กำลังโหลด…</div>}
+          <ModerationQueue items={queue.items} busy={busy} onReview={review} />
+        </div>
+      </section>
+    </SovereignFrame>
   );
 }
 

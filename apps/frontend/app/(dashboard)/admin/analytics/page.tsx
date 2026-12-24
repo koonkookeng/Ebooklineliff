@@ -8,6 +8,8 @@
 
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { SovereignFrame } from '../../../../components/dashboard/SovereignFrame';
+import s from '../../../../components/dashboard/dashboard.module.css';
 import { CohortMatrix, KpiCards, RevenueBreakdown } from '@/components/analytics/ExecutiveBiDashboard';
 import { executiveBiApi, type BiRange, type BiUiState, type CohortRowView, type ExecutiveKpiView, type RevenueBreakdownView } from '@/lib/analytics/executive-bi-client';
 
@@ -77,38 +79,31 @@ function AnalyticsInner() {
     setRange(next); // the [load] effect owns the refetch for the new range
   }
 
-  if (state === 'DASHBOARD_INIT') return <p>กำลังโหลด Executive BI…</p>;
+  if (state === 'DASHBOARD_INIT') return <SovereignFrame kicker="Admin Intelligence" title="Executive Business Intelligence" subtitle="กำลังโหลดข้อมูล…"><div className={s.panel}><div className={s.panelBody}><p className={s.hint}>กำลังโหลด Executive BI…</p></div></div></SovereignFrame>;
 
   return (
-    <div>
-      <h1>Executive Business Intelligence</h1>
-      <div role="group" aria-label="ช่วงเวลา">
-        {RANGES.map((r) => (
-          <button key={r} type="button" aria-pressed={r === range} onClick={() => switchRange(r)} disabled={state === 'LOADING'}>
-            {r}
-          </button>
-        ))}
-      </div>
-      {state === 'LOADING' && <p>กำลังคำนวณใหม่…</p>}
+    <SovereignFrame
+      kicker="Admin Intelligence"
+      title="Executive Business Intelligence"
+      subtitle="ภาพรวม GMV, LTV:CAC, cohort retention และรายได้แยกหมวด เพื่อการตัดสินใจระดับผู้บริหาร"
+      actions={<div className={s.actions}>{RANGES.map((r) => (<button key={r} type="button" className={r===range ? s.btnPrimary : s.btnSecondary} aria-pressed={r === range} onClick={() => switchRange(r)} disabled={state === 'LOADING'}>{r}</button>))}</div>}
+    >
+      {state === 'LOADING' && <div className={s.messageInfo}>กำลังคำนวณใหม่…</div>}
       {state === 'ERROR' && (
-        <p role="alert">
+        <div className={s.messageError} role="alert">
           {error ?? 'เกิดข้อผิดพลาด'}{' '}
-          <button type="button" onClick={() => void load()}>
-            ลองใหม่
-          </button>
-        </p>
+          <button type="button" className={s.bannerRetry} onClick={() => void load()} style={{ marginLeft: 8 }}>ลองใหม่</button>
+        </div>
       )}
       {state === 'SUCCESS' && (
-        <p role="status" data-testid="bi-growth">
+        <div className={s.messageOk} role="status" data-testid="bi-growth">
           GMV {kpi.gmvGrowthPercentage >= 0 ? '+' : ''}{Number(kpi.gmvGrowthPercentage).toFixed(2)}% · LTV:CAC {Number(kpi.ltvToCacRatio).toFixed(2)}x
-        </p>
+        </div>
       )}
-      <KpiCards kpi={kpi} />
-      <h2>Cohort Retention</h2>
-      <CohortMatrix rows={cohort} />
-      <h2>Revenue Breakdown</h2>
-      <RevenueBreakdown data={breakdown} />
-    </div>
+      <section className={s.panel}><div className={s.panelHeader}><div><h2 className={s.panelTitle}>KPI Overview</h2><p className={s.panelSub}>ตัวชี้วัดหลักตามช่วงเวลาที่เลือก</p></div></div><div className={s.panelBody}><KpiCards kpi={kpi} /></div></section>
+      <section className={s.panel}><div className={s.panelHeader}><div><h2 className={s.panelTitle}>Cohort Retention</h2><p className={s.panelSub}>การกลับมาใช้งานตาม cohort</p></div></div><div className={s.panelBody}><CohortMatrix rows={cohort} /></div></section>
+      <section className={s.panel}><div className={s.panelHeader}><div><h2 className={s.panelTitle}>Revenue Breakdown</h2><p className={s.panelSub}>สัดส่วนรายได้</p></div></div><div className={s.panelBody}><RevenueBreakdown data={breakdown} /></div></section>
+    </SovereignFrame>
   );
 }
 

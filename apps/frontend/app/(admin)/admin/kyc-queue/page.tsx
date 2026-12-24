@@ -1,124 +1,126 @@
-// SSOT Phase 111 §6.2 — admin KYC verification queue page (5-state)
+// SSOT Phase 071 — /admin/kyc-queue (web KYC command center)
 // Canonical: apps/frontend/app/(admin)/admin/kyc-queue/page.tsx
-// - LIFF_INIT (skeleton) -> IDLE (workspace) -> LOADING (verdict overlay) ->
-//   SUCCESS (toast) / ERROR (banner + retry). F8 approve / F9 reject.
-// - Data via Next proxies -> backend 111 queue REST (masked PII, 300s URLs).
-// - Zero new deps.
 'use client';
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { KycQueueWorkspace, type KycQueueItemView, type QueueWorkspaceState } from '@/components/kyc/KycQueueWorkspace';
+import { SovereignFrame } from '../../../../components/dashboard/SovereignFrame';
+import s from '../../../../components/dashboard/dashboard.module.css';
 
-interface QueueResponse {
-  items: KycQueueItemView[];
-  totalCount: number;
-  pendingCount: number;
-  highRiskCount: number;
+interface QueueRow {
+  id: string;
+  userId: string;
+  fullNameTh: string | null;
+  status: string;
+  ocrConfidence: number | null;
+  createdAt: string;
 }
 
-async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
-  if (!res.ok) throw new Error(`kyc-queue ${res.status}`);
-  return (await res.json()) as T;
+async function adminJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const r = await fetch(path, { ...init, cache: 'no-store' });
+  const body = (await r.json().catch(() => ({}))) as T & { error?: string };
+  if (!r.ok) throw new Error((body as { error?: string }).error ?? `HTTP ${r.status}`);
+  return body as T;
 }
 
-function KycQueueInner() {
+function AdminKycInner() {
   const params = useSearchParams();
-  const tenant = params.get('tenant') ?? 'default';
-  const [state, setState] = useState<QueueWorkspaceState>('LIFF_INIT');
-  const [items, setItems] = useState<KycQueueItemView[]>([]);
-  const [counts, setCounts] = useState({ total: 0, pending: 0, highRisk: 0 });
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [riskFilter, setRiskFilter] = useState('');
+  const slug = params.get('tenant') ?? 'default';
+  const [rows, setRows] = useState<QueueRow[]>([]);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setState((s) => (s === 'LIFF_INIT' ? s : 'LOADING'));
-    setError(null);
     try {
-      const qs = new URLSearchParams({ tenant, page: '1', limit: '20' });
-      if (riskFilter) qs.set('riskLevel', riskFilter);
-      const data = await getJson<QueueResponse>(`/api/v1/admin/kyc111/queue?${qs.toString()}`);
-      setItems(data.items);
-      setCounts({ total: data.totalCount, pending: data.pendingCount, highRisk: data.highRiskCount });
-      setState('IDLE');
+      const data = await adminJson<QueueRow[]>(`/api/v1/admin/kyc/queue?tenant=${encodeURIComponent(slug)}`);
+      setRows(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'โหลดคิวไม่สำเร็จ');
-      setState('ERROR');
+      setMsg(`ERROR: ${(e as Error).message}`);
     }
-  }, [tenant, riskFilter]);
+  }, [slug]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
-  async function postReview(body: unknown): Promise<void> {
-    setBusy(true);
-    setState('LOADING');
+  async function decide(kycId: string, status: 'VERIFIED' | 'REJECTED' | 'ACTION_REQUIRED') {
+    setBusyId(kycId);
+    setMsg(null);
     try {
-      const res = await fetch(`/api/v1/admin/kyc111/review?tenant=${encodeURIComponent(tenant)}`, {
+      const reason = status === 'REJECTED' ? window.prompt('เหตุผลปฏิเสธ (PDPA-actionable)') ?? '' : '';
+      await adminJson(`/api/v1/admin/kyc/decide?tenant=${encodeURIComponent(slug)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ kycId, status, rejectionReason: reason || undefined }),
       });
-      if (!res.ok) throw new Error(`review ${res.status}`);
-      setState('SUCCESS');
+      setMsg(`อัปเดต ${kycId} → ${status}`);
       await load();
-      setState('IDLE');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'บันทึกไม่สำเร็จ');
-      setState('ERROR');
+      setMsg(`ERROR: ${(e as Error).message}`);
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   }
 
-  if (state === 'LIFF_INIT') return <p>กำลังโหลดพื้นที่ตรวจสอบ KYC…</p>;
-
   return (
-    <div>
-      <h1>คิวตรวจสอบ KYC</h1>
-      <p role="status">
-        ทั้งหมด {counts.total} · รออนุมัติ {counts.pending} · เสี่ยงสูง {counts.highRisk}
-      </p>
-      <label>
-        กรองความเสี่ยง
-        <select value={riskFilter} onChange={(e) => setRiskFilter(e.target.value)}>
-          <option value="">ทั้งหมด</option>
-          <option value="LOW">Low</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="HIGH">High</option>
-          <option value="CRITICAL">Critical</option>
-        </select>
-      </label>
-      {state === 'ERROR' && (
-        <p role="alert">
-          {error ?? 'เกิดข้อผิดพลาด'}{' '}
-          <button type="button" onClick={() => void load()}>
-            ลองใหม่
-          </button>
-        </p>
-      )}
-      <KycQueueWorkspace
-        items={items}
-        selectedId={selectedId}
-        onSelect={setSelectedId}
-        state={state === 'SUCCESS' ? 'IDLE' : state}
-        error={error}
-        busy={busy}
-        onApprove={(id) => postReview({ kycId: id, status: 'VERIFIED' })}
-        onReject={(id, reason) => postReview({ kycId: id, status: 'REJECTED', rejectionReason: reason })}
-      />
-    </div>
+    <SovereignFrame
+      kicker="Admin Operations"
+      title="คิวตรวจ e-KYC"
+      subtitle="ตรวจสอบคำขอ KYC ที่รออนุมัติ พร้อมตัดสินใจอย่างโปร่งใสและตรวจสอบย้อนหลังได้"
+      nav={[
+        { href: `/admin/kyc-queue?tenant=${encodeURIComponent(slug)}`, label: 'คิว KYC' },
+        { href: `/admin/users?tenant=${encodeURIComponent(slug)}`, label: 'ผู้ใช้' },
+        { href: `/admin/reconciliation?tenant=${encodeURIComponent(slug)}`, label: 'กระทบยอด' },
+      ]}
+      actions={<button type="button" className={s.btnSecondary} onClick={() => void load()}>รีเฟรชคิว</button>}
+    >
+      <div className={s.kpiGrid} style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
+        <div className={s.kpiCard}><span className={s.kpiLabel}>รอตรวจ</span><div className={`${s.kpiValue} ${s.kpiValueGold}`}>{rows.length}</div></div>
+        <div className={s.kpiCard}><span className={s.kpiLabel}>Tenant</span><div className={s.kpiValue} style={{ fontSize: 20 }}>{slug}</div></div>
+        <div className={s.kpiCard}><span className={s.kpiLabel}>นโยบาย</span><div className={s.kpiValue} style={{ fontSize: 18 }}>PDPA-aware</div></div>
+      </div>
+
+      {msg && <div className={msg.startsWith('ERROR') ? s.messageError : s.messageOk} role={msg.startsWith('ERROR') ? 'alert' : 'status'}>{msg.replace(/^ERROR:\s*/, '')}</div>}
+
+      <section className={s.panel}>
+        <div className={s.panelHeader}>
+          <div>
+            <h2 className={s.panelTitle}>รายการรอตรวจสอบ</h2>
+            <p className={s.panelSub}>อนุมัติ ขอข้อมูลเพิ่ม หรือปฏิเสธพร้อมเหตุผล</p>
+          </div>
+        </div>
+        <div className={s.tableWrap}>
+          <table className={s.table}>
+            <thead><tr><th>ผู้ใช้</th><th>ชื่อ</th><th>สถานะ</th><th>OCR</th><th>สร้างเมื่อ</th><th>การดำเนินการ</th></tr></thead>
+            <tbody>
+              {rows.length === 0 ? (
+                <tr className={s.emptyRow}><td colSpan={6}>ไม่มีคิวรอตรวจ</td></tr>
+              ) : rows.map((r) => (
+                <tr key={r.id}>
+                  <td className={s.mono}>{r.userId}</td>
+                  <td style={{ color: '#e8eef7' }}>{r.fullNameTh ?? '-'}</td>
+                  <td><span className={`${s.badge} ${s.badgeWarn}`}>{r.status}</span></td>
+                  <td>{r.ocrConfidence ?? '-'}</td>
+                  <td>{new Date(r.createdAt).toLocaleString('th-TH')}</td>
+                  <td>
+                    <div className={s.actions}>
+                      <button type="button" className={s.btnSecondary} disabled={busyId === r.id} onClick={() => void decide(r.id, 'VERIFIED')}>อนุมัติ</button>
+                      <button type="button" className={s.btnGhost} disabled={busyId === r.id} onClick={() => void decide(r.id, 'ACTION_REQUIRED')}>ขอข้อมูลเพิ่ม</button>
+                      <button type="button" className={s.btnGhost} disabled={busyId === r.id} onClick={() => void decide(r.id, 'REJECTED')} style={{ color: '#fca5a5' }}>ปฏิเสธ</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </SovereignFrame>
   );
 }
 
-export default function AdminKycQueuePage() {
+export default function AdminKycPage() {
   return (
-    <Suspense fallback={<p>กำลังโหลดพื้นที่ตรวจสอบ KYC…</p>}>
-      <KycQueueInner />
+    <Suspense fallback={null}>
+      <AdminKycInner />
     </Suspense>
   );
 }

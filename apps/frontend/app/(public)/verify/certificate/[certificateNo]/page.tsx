@@ -2,8 +2,6 @@
 // Canonical: apps/frontend/app/(public)/verify/certificate/[certificateNo]/page.tsx
 // URL /verify/certificate/:certificateNo is separate from the LIFF page at
 // /verify/cert/:id (which is what buildVerifyUrl/QR codes point to).
-// - Server fetch (no-store) for instant verified paint + metadata cards.
-// - Client VerifyClient handles retry/skeleton (5-state) without refetch flash.
 import React from 'react';
 import type { Metadata } from 'next';
 import type { CertificateVerificationPayload } from '@repo/shared';
@@ -47,9 +45,16 @@ export default async function CertificateVerifyPage({ params, searchParams }: Pa
   const initial = await fetchVerifySSR(certificateNo, hash);
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 sm:p-6 lg:p-8">
-      <div className="w-full max-w-3xl mx-auto">
+    <main className="min-h-screen bg-[#070d1a] text-slate-100 flex items-center justify-center p-4 sm:p-6 lg:p-8 relative overflow-hidden">
+      <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(900px 500px at 75% -5%, rgba(16,185,129,0.18), transparent 60%), radial-gradient(700px 420px at 10% 10%, rgba(245,196,81,0.10), transparent 55%)' }} />
+      <div className="w-full max-w-4xl mx-auto relative">
+        <div className="mb-6 text-center">
+          <p className="text-[11px] font-bold tracking-[0.22em] uppercase text-emerald-400/90">Sovereign Verification Portal</p>
+          <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-white">ตรวจสอบใบรับรองดิจิทัล</h1>
+          <p className="mt-2 text-sm text-slate-400 max-w-2xl mx-auto">ตรวจสอบความถูกต้องของใบรับรองจากเลขที่อ้างอิงและรหัสยืนยัน เพื่อความมั่นใจของผู้เรียน องค์กร และผู้ตรวจสอบ</p>
+        </div>
         <VerifyClient certificateNo={certificateNo} hash={hash} initial={initial} />
+        <p className="mt-5 text-center text-[11px] text-slate-500">หน้านี้เป็นหน้าตรวจสอบสาธารณะ · ไม่ต้องเข้าสู่ระบบ · ข้อมูลแสดงเฉพาะผลการยืนยันที่จำเป็น</p>
       </div>
     </main>
   );

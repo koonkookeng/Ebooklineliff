@@ -147,17 +147,18 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen text-slate-100" style={{ background: 'radial-gradient(1100px 600px at 78% -10%, rgba(16,185,129,0.16), transparent 60%), radial-gradient(900px 500px at 8% 0%, rgba(245,196,81,0.08), transparent 55%), linear-gradient(180deg, #070d1a 0%, #060b16 100%)' }}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-6">
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">จัดการผู้ใช้ &amp; ผู้ขาย</h1>
-          <p className="text-slate-600 dark:text-slate-400">Universal User &amp; Merchant Management · รองรับ 1M+ รายการ</p>
+          <p className="text-[11px] font-bold tracking-[0.18em] uppercase text-emerald-400/90 mb-2">Admin Operations</p>
+          <h1 className="text-3xl font-bold text-white">จัดการผู้ใช้ &amp; ผู้ขาย</h1>
+          <p className="text-slate-400 mt-1">Universal User &amp; Merchant Management · รองรับ 1M+ รายการ</p>
         </div>
 
         {state === 'ADMIN_INIT' ? (
-          <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 animate-pulse" aria-busy="true">
-            <div className="grid grid-cols-5 gap-4 mb-6">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-16 bg-slate-100 dark:bg-slate-800 rounded" />)}</div>
-            {[0, 1, 2, 3].map((i) => <div key={i} className="h-12 bg-slate-100 dark:bg-slate-800 rounded mb-2" />)}
+          <div className="rounded-xl border border-slate-700/40 bg-[#111e30]/80 backdrop-blur p-6 animate-pulse" aria-busy="true">
+            <div className="grid grid-cols-5 gap-4 mb-6">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-16 bg-slate-800/70 rounded" />)}</div>
+            {[0, 1, 2, 3].map((i) => <div key={i} className="h-12 bg-slate-800/70 rounded mb-2" />)}
           </div>
         ) : (
           <>
@@ -170,8 +171,8 @@ export default function AdminUsersPage() {
                   ['KYC รอตรวจ', stats.pendingKYCCount],
                   ['เงินหมุนเวียน (฿)', Math.round(stats.totalWalletCirculation)],
                 ].map(([label, v]) => (
-                  <div key={label as string} className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-                    <p className="text-xs text-slate-500">{label}</p>
+                  <div key={label as string} className="p-4 rounded-xl border border-slate-700/40 bg-[#111e30]/80 backdrop-blur">
+                    <p className="text-xs text-slate-400">{label}</p>
                     <p className="text-2xl font-bold">{(v as number).toLocaleString('th-TH')}</p>
                   </div>
                 ))}
@@ -188,21 +189,21 @@ export default function AdminUsersPage() {
               <div className="mb-4 p-4 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 text-sm" role="status">{toast}</div>
             )}
 
-            <div className="mb-4 flex flex-wrap gap-3 items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4">
+            <div className="mb-4 flex flex-wrap gap-3 items-center rounded-xl border border-slate-700/40 bg-[#111e30]/80 backdrop-blur p-4">
               <input
                 ref={searchRef}
                 value={filters.searchKeyword}
                 onChange={(e) => setFilters({ ...filters, searchKeyword: e.target.value })}
                 onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); load(undefined, 1); } }}
                 placeholder="ค้นหา ชื่อ / อีเมล / เบอร์ / LINE ID (Ctrl+K)"
-                className="flex-1 min-w-[220px] px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-800"
+                className="flex-1 min-w-[220px] px-3 py-2 border border-slate-600/50 rounded-lg text-sm bg-slate-900/70"
               />
               <input
                 value={filters.minWalletBalance}
                 onChange={(e) => setFilters({ ...filters, minWalletBalance: e.target.value })}
                 inputMode="decimal"
                 placeholder="Wallet ขั้นต่ำ"
-                className="w-32 px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-800"
+                className="w-32 px-3 py-2 border border-slate-600/50 rounded-lg text-sm bg-slate-900/70"
               />
               <button
                 onClick={() => { setPage(1); load(undefined, 1); }}
@@ -217,7 +218,7 @@ export default function AdminUsersPage() {
                 <button
                   key={r}
                   onClick={() => toggleList('role', r)}
-                  className={`px-3 py-1 rounded-full border text-xs ${filters.role.includes(r) ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300'}`}
+                  className={`px-3 py-1 rounded-full border text-xs ${filters.role.includes(r) ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-600/50 text-slate-300'}`}
                 >
                   {r}
                 </button>
@@ -228,7 +229,7 @@ export default function AdminUsersPage() {
                 <button
                   key={k}
                   onClick={() => toggleList('kycStatus', k)}
-                  className={`px-3 py-1 rounded-full border text-xs ${filters.kycStatus.includes(k) ? 'bg-amber-500 text-white border-amber-500' : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300'}`}
+                  className={`px-3 py-1 rounded-full border text-xs ${filters.kycStatus.includes(k) ? 'bg-amber-500 text-white border-amber-500' : 'border-slate-600/50 text-slate-300'}`}
                 >
                   {k}
                 </button>
@@ -250,7 +251,7 @@ export default function AdminUsersPage() {
             />
 
             <div className="mt-4 flex items-center justify-between">
-              <p className="text-sm text-slate-500">หน้า {page} / {totalPages}</p>
+              <p className="text-sm text-slate-400">หน้า {page} / {totalPages}</p>
               <div className="flex gap-2">
                 <button disabled={page <= 1} onClick={() => { const p = page - 1; setPage(p); load(undefined, p); }} className="px-3 py-1.5 text-sm border rounded-lg disabled:opacity-50">ก่อนหน้า</button>
                 <button disabled={page >= totalPages} onClick={() => { const p = page + 1; setPage(p); load(undefined, p); }} className="px-3 py-1.5 text-sm border rounded-lg disabled:opacity-50">ถัดไป</button>
@@ -279,7 +280,7 @@ export default function AdminUsersPage() {
         {impersonateUserId && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-label="เข้าสู่ระบบแทนผู้ใช้">
             <div className="absolute inset-0 bg-black/50" onClick={() => setImpersonateUserId(null)} />
-            <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl p-6">
+            <div className="relative w-full max-w-md bg-[#111e30]/80 backdrop-blur rounded-2xl p-6">
               <h2 className="text-lg font-bold">เข้าสู่ระบบแทนผู้ใช้</h2>
               <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded p-2 mt-2">
                 โทเค็นอายุ 15 นาที · ห้ามถอนเงิน/เปลี่ยนรหัสผ่าน · ทุกการกระทำถูกบันทึก Audit Log
@@ -289,10 +290,10 @@ export default function AdminUsersPage() {
                 onChange={(e) => setImpReason(e.target.value)}
                 rows={3}
                 placeholder="เหตุผลด้าน support (≥ 5 ตัวอักษร)"
-                className="mt-3 w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-slate-800"
+                className="mt-3 w-full px-3 py-2 border rounded-lg text-sm bg-slate-900/70"
               />
               <div className="mt-4 flex justify-end gap-3">
-                <button onClick={() => setImpersonateUserId(null)} className="px-5 py-2 text-sm rounded-lg bg-slate-100 dark:bg-slate-800">ยกเลิก</button>
+                <button onClick={() => setImpersonateUserId(null)} className="px-5 py-2 text-sm rounded-lg bg-slate-800/70">ยกเลิก</button>
                 <button
                   disabled={busy || impReason.trim().length < 5}
                   onClick={async () => {

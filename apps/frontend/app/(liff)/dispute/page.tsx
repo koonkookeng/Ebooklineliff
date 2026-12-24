@@ -1,20 +1,19 @@
 // SSOT Phase 113 §2/§6 — LIFF dispute center (form + escrow + timeline)
 // Canonical: apps/frontend/app/(liff)/dispute/page.tsx
-// - LIFF_INIT (splash) -> IDLE (form/dashboard) -> LOADING (compress/submit)
-//   -> SUCCESS (timeline badge) / ERROR (banner + code + retry).
-//   Drafts + snapshots survive offline via IndexedDB (§2.1).
-// - Zero new deps.
 'use client';
 
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { DisputeFilingForm } from '@/components/dispute/DisputeFilingForm';
 import { EscrowStatusCard } from '@/components/dispute/EscrowStatusCard';
 import { disputeApi, type DisputeDetailView, type DisputeUiState, type EscrowStatusView } from '@/lib/dispute/dispute-client';
+import styles from '../group5.module.css';
 
 function DisputeCenterInner() {
   const params = useSearchParams();
   const tenant = params.get('tenant') ?? 'default';
+  const tenantQ = `?tenant=${encodeURIComponent(tenant)}`;
   const orderId = params.get('orderId') ?? '';
   const netAmount = Number(params.get('netAmount') ?? 0);
   const [state, setState] = useState<DisputeUiState>('LIFF_INIT');
@@ -31,7 +30,7 @@ function DisputeCenterInner() {
     const fresh = () => aliveRef.current && seq === loadSeq.current;
     if (!orderId) {
       if (!fresh()) return;
-      setError('ไม่พบ orderId');
+      setError('ไม่พบรหัสคำสั่งซื้อ (orderId) สำหรับเปิดเคส');
       setErrorCode('DISPUTE_NO_ORDER');
       setState('ERROR');
       return;
@@ -86,8 +85,6 @@ function DisputeCenterInner() {
     }
   }
 
-  // Evidence bytes go straight to R2 via the existing presign + direct PUT
-  // lane — no fabricated vault.local URL and no second uploader (Zero Redundant).
   async function stageEvidence(blob: Blob): Promise<string> {
     const fileName = `dispute-${orderId}-${Date.now().toString(36)}.jpg`;
     const presignRes = await fetch(`/api/builder/presign-upload?tenant=${encodeURIComponent(tenant)}`, {
@@ -104,7 +101,6 @@ function DisputeCenterInner() {
       body: blob,
     });
     if (!put.ok) throw new Error(`vault upload ${put.status}`);
-    // Presigned URL -> canonical object URL (signature stripped).
     return uploadUrl.split('?')[0]!;
   }
 
@@ -125,43 +121,161 @@ function DisputeCenterInner() {
     }
   }
 
-  if (state === 'LIFF_INIT') return <p>กำลังโหลดศูนย์ข้อพิพาท…</p>;
+  if (state === 'LIFF_INIT') {
+    return (
+      <main className={styles.page}>
+        <div className={styles.shell}>
+          <div className={styles.stateCard}>
+            <div className={styles.spinner} aria-hidden="true" />
+            <p className={styles.stateTitle}>กำลังโหลดศูนย์ข้อพิพาท</p>
+            <p className={styles.stateDesc}>กำลังตรวจสอบสถานะคำสั่งซื้อและเคสที่เกี่ยวข้อง</p>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   return (
-    <div>
-      <h1>ข้อพิพาท & Escrow Protection</h1>
-      {state === 'ERROR' && (
-        <p role="alert">
-          {error ?? 'เกิดข้อผิดพลาด'}{errorCode ? ` [${errorCode}]` : ''}{' '}
-          <button type="button" onClick={() => void load()}>
-            ลองใหม่
-          </button>
-        </p>
-      )}
-      {state === 'LOADING' && <p>กำลังบีบอัด/ส่งข้อมูล…</p>}
-      <EscrowStatusCard escrow={escrow} dispute={dispute} />
-      {!dispute && (state === 'IDLE' || state === 'ERROR') && (
-        <DisputeFilingForm orderId={orderId} netAmount={netAmount} busy={busy} error={state === 'ERROR' ? error : null} onSubmit={submit} onCompressed={stageEvidence} />
-      )}
-      {dispute && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void cancelClaim();
-          }}
-        >
-          <button type="submit" disabled={busy || dispute.status === 'CANCELLED_BY_BUYER'}>
-            ยกเลิกข้อพิพาท (คืนสถานะพักเงิน)
-          </button>
-        </form>
-      )}
-    </div>
+    <main className={styles.page}>
+      <div className={styles.shell}>
+        <header className={styles.topBar}>
+          <div>
+            <div className={styles.breadcrumb}>
+              <Link href={`/orders${tenantQ}`}>คำสั่งซื้อ</Link>
+              <span className={styles.breadcrumbSep}>/</span>
+              <span>ข้อพิพาท</span>
+            </div>
+            <p className={styles.kicker}><span className={styles.kickerDot} aria-hidden="true" />Dispute & Escrow</p>
+            <h1 className={styles.title}>ศูนย์โต้แย้งคำสั่งซื้อ</h1>
+            <p className={styles.subtitle}>
+              เปิดเคส ตรวจสอบสถานะพักเงิน (Escrow) และติดตามการพิจารณา — ระบบจะไม่ปลดล็อกสิทธิ์ดิจิทัลก่อนผ่านเงื่อนไขเคลียร์ที่กำหนด
+            </p>
+          </div>
+          <div className={styles.badgeRow}>
+            {orderId ? <span className={styles.badge}>Order: <span className={styles.mono}>{orderId.slice(0, 12)}{orderId.length > 12 ? '…' : ''}</span></span> : <span className={`${styles.badge} ${styles.badgeWarn}`}>ไม่มี Order ID</span>}
+            {dispute ? <span className={`${styles.badge} ${styles.badgeWarn}`}>มีเคสที่เปิดอยู่</span> : <span className={`${styles.badge} ${styles.badgeEmerald}`}>พร้อมตรวจสอบ</span>}
+          </div>
+        </header>
+
+        {state === 'ERROR' && (
+          <div className={`${styles.note} ${styles.noteDanger}`} role="alert">
+            <strong>เกิดข้อผิดพลาด</strong> {error ?? 'ไม่สามารถดำเนินการได้'}
+            {errorCode ? <span className={styles.mono}> [{errorCode}]</span> : null}
+            <div className={styles.actionRow}>
+              <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => void load()}>ลองใหม่</button>
+              <Link href={`/support${tenantQ}${orderId ? `&orderId=${encodeURIComponent(orderId)}` : ''}`} className={`${styles.btn} ${styles.btnGhost}`}>ติดต่อซัพพอร์ต</Link>
+            </div>
+          </div>
+        )}
+        {state === 'LOADING' && (
+          <div className={styles.note}>
+            <span className={styles.spinner} aria-hidden="true" style={{ width: 16, height: 16, display: 'inline-block', verticalAlign: 'middle', marginRight: 8, marginBottom: 0 }} />
+            กำลังบีบอัดและส่งข้อมูลหลักฐาน…
+          </div>
+        )}
+
+        <div className={styles.grid2}>
+          <div className={styles.stack}>
+            <section className={styles.card}>
+              <div className={styles.cardHeader}>
+                <div>
+                  <h2 className={styles.cardTitle}>สถานะ Escrow / เคส</h2>
+                  <p className={styles.cardDesc}>สรุปสถานะการพักเงินและข้อพิพาทของคำสั่งซื้อนี้</p>
+                </div>
+              </div>
+              <EscrowStatusCard escrow={escrow} dispute={dispute} />
+              {dispute && (
+                <form
+                  className={styles.actionRow}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void cancelClaim();
+                  }}
+                >
+                  <button type="submit" className={`${styles.btn} ${styles.btnDanger}`} disabled={busy || dispute.status === 'CANCELLED_BY_BUYER'}>
+                    ยกเลิกข้อพิพาท (คืนสถานะพักเงิน)
+                  </button>
+                </form>
+              )}
+            </section>
+
+            {!dispute && (state === 'IDLE' || state === 'ERROR') && (
+              <section className={styles.card}>
+                <div className={styles.cardHeader}>
+                  <div>
+                    <h2 className={styles.cardTitle}>เปิดเคสโต้แย้ง</h2>
+                    <p className={styles.cardDesc}>กรอกรายละเอียดและแนบหลักฐาน ระบบจะบีบอัดภาพก่อนส่งเพื่อประหยัดพื้นที่</p>
+                  </div>
+                </div>
+                <DisputeFilingForm
+                  orderId={orderId}
+                  netAmount={netAmount}
+                  busy={busy}
+                  error={state === 'ERROR' ? error : null}
+                  onSubmit={submit}
+                  onCompressed={stageEvidence}
+                />
+              </section>
+            )}
+          </div>
+
+          <div className={styles.stack}>
+            <section className={styles.card}>
+              <div className={styles.cardHeader}>
+                <div>
+                  <h2 className={styles.cardTitle}>ภาพรวมคำสั่งซื้อ</h2>
+                  <p className={styles.cardDesc}>ข้อมูลอ้างอิงสำหรับการพิจารณาเคส</p>
+                </div>
+              </div>
+              <div className={styles.stack}>
+                <div className={styles.listRow}>
+                  <span className={styles.listRowMain}><span className={styles.listRowTitle}>รหัสคำสั่งซื้อ</span><span className={styles.listRowMeta}>ใช้สำหรับติดตามและอ้างอิงกับทีมงาน</span></span>
+                  <span className={`${styles.badge} ${styles.mono}`}>{orderId || '—'}</span>
+                </div>
+                <div className={styles.listRow}>
+                  <span className={styles.listRowMain}><span className={styles.listRowTitle}>ยอดสุทธิที่อ้างอิง</span><span className={styles.listRowMeta}>ยอดตามคำขอคืน/โต้แย้ง (บาท)</span></span>
+                  <span className={styles.badge}>{netAmount > 0 ? netAmount.toLocaleString('th-TH') : '—'}</span>
+                </div>
+                <div className={styles.listRow}>
+                  <span className={styles.listRowMain}><span className={styles.listRowTitle}>สถานะเคส</span><span className={styles.listRowMeta}>อัปเดตตามผลการตรวจสอบ</span></span>
+                  <span className={`${styles.badge} ${dispute ? styles.badgeWarn : styles.badgeEmerald}`}>{dispute ? dispute.status : 'ยังไม่มีเคส'}</span>
+                </div>
+              </div>
+            </section>
+
+            <section className={styles.card}>
+              <h2 className={styles.cardTitle}>ขั้นตอนถัดไป</h2>
+              <ul className={styles.list} style={{ marginTop: 12 }}>
+                <li className={styles.listRow}><span className={styles.listRowMain}><span className={styles.listRowTitle}>ตรวจสถานะคำสั่งซื้อ</span><span className={styles.listRowMeta}>ดู timeline การชำระเงินและตรวจสลิป</span></span><Link href={`/checkout/status${tenantQ}${orderId ? `&orderId=${encodeURIComponent(orderId)}` : ''}`} className={`${styles.btn} ${styles.btnGhost}`}>ดูสถานะ</Link></li>
+                <li className={styles.listRow}><span className={styles.listRowMain}><span className={styles.listRowTitle}>อัปโหลดสลิปเพิ่มเติม</span><span className={styles.listRowMeta}>กรณียอดขาด/เกินหรือหลักฐานไม่ชัด</span></span><Link href={`/checkout/slip-upload${tenantQ}${orderId ? `&orderId=${encodeURIComponent(orderId)}` : ''}`} className={`${styles.btn} ${styles.btnGhost}`}>อัปโหลดสลิป</Link></li>
+                <li className={styles.listRow}><span className={styles.listRowMain}><span className={styles.listRowTitle}>ขอความช่วยเหลือ</span><span className={styles.listRowMeta}>คุยกับทีมงานพร้อมแนบ trace/context</span></span><Link href={`/support${tenantQ}${orderId ? `&orderId=${encodeURIComponent(orderId)}` : ''}`} className={`${styles.btn} ${styles.btnGhost}`}>Support</Link></li>
+              </ul>
+            </section>
+
+            <div className={styles.note}>
+              ระบบคุ้มครอง Escrow: เงินจะถูกพักจนกว่าคำสั่งซื้อจะผ่านเงื่อนไขเคลียร์ที่กำหนด หรือเคสถูกปิดอย่างเป็นทางการ
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }
 
 export default function LiffDisputeCenterPage() {
   return (
-    <Suspense fallback={<p>กำลังโหลดศูนย์ข้อพิพาท…</p>}>
+    <Suspense
+      fallback={
+        <main className={styles.page}>
+          <div className={styles.shell}>
+            <div className={styles.stateCard}>
+              <div className={styles.spinner} aria-hidden="true" />
+              <p className={styles.stateTitle}>กำลังโหลดศูนย์ข้อพิพาท…</p>
+            </div>
+          </div>
+        </main>
+      }
+    >
       <DisputeCenterInner />
     </Suspense>
   );

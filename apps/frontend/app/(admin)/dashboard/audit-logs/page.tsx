@@ -10,6 +10,8 @@ import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react
 import { useSearchParams } from 'next/navigation';
 import { AdminAuditConsoleViewer } from '@/components/admin/audit-log-viewer';
 import { auditApi, type AuditLogView, type AuditUiState } from '@/lib/audit/audit-client';
+import { SovereignFrame } from '@/components/dashboard/SovereignFrame';
+import st from '@/components/dashboard/dashboard.module.css';
 
 function AuditConsoleInner() {
   const params = useSearchParams();
@@ -88,45 +90,46 @@ function AuditConsoleInner() {
     }
   }
 
-  if (state === 'INIT') return <p>กำลังตรวจสอบสิทธิ์ + สถานะ hash chain…</p>;
+  if (state === 'INIT') return <SovereignFrame kicker="Admin Security" title="Audit Log Explorer" subtitle="กำลังตรวจสอบสิทธิ์และสถานะ hash chain…"><div className={st.panel}><div className={st.panelBody}><p className={st.hint}>กำลังตรวจสอบสิทธิ์ + สถานะ hash chain…</p></div></div></SovereignFrame>;
 
   return (
-    <div>
-      <h1>Audit Log Explorer</h1>
-      <label>
-        กรองหมวด
-        <select value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option value="">ทั้งหมด</option>
-          <option value="AUTHENTICATION">AUTHENTICATION</option>
-          <option value="USER_MANAGEMENT">USER_MANAGEMENT</option>
-          <option value="FINANCIAL_TRANSACTION">FINANCIAL_TRANSACTION</option>
-          <option value="CONTENT_MUTATION">CONTENT_MUTATION</option>
-          <option value="SYSTEM_CONFIGURATION">SYSTEM_CONFIGURATION</option>
-          <option value="ENTITLEMENT_GRANT">ENTITLEMENT_GRANT</option>
-        </select>
-      </label>
-      <button type="button" onClick={() => void reverify()} disabled={busy || state === 'LOADING'}>
-        Re-verify Chain
-      </button>
-      {state === 'LOADING' && <p>กำลังตรวจสอบ…</p>}
-      {state === 'ERROR' && (
-        <p role="alert">
-          {error ?? 'เกิดข้อผิดพลาด'}{' '}
-          <button type="button" onClick={() => void load()}>
-            ลองใหม่
-          </button>
-        </p>
-      )}
-      {state === 'SUCCESS' && chainValid && <p role="status" data-testid="verified-stamp">Hash Verified Stamp · ตรวจสอบผ่าน 100%</p>}
-      <AdminAuditConsoleViewer
-        logs={logs}
-        chainValid={chainValid}
-        tamperedSequences={tampered}
-        viewerRole={viewerRole}
-        onSelect={(l) => setSelectedId(l.id)}
-        selectedId={selectedId}
-      />
-    </div>
+    <SovereignFrame
+      kicker="Admin Security"
+      title="Audit Log Explorer"
+      subtitle="ตรวจสอบบันทึกเหตุการณ์แบบ tamper-evident พร้อมยืนยันความถูกต้องของ hash chain"
+      actions={<button type="button" className={st.btnSecondary} onClick={() => void reverify()} disabled={busy || state === 'LOADING'}>Re-verify Chain</button>}
+    >
+      <section className={st.panel}>
+        <div className={st.panelHeader}>
+          <div><h2 className={st.panelTitle}>ตัวกรองเหตุการณ์</h2><p className={st.panelSub}>เลือกหมวดเพื่อจำกัดผลลัพธ์</p></div>
+          <label className={st.field} style={{ minWidth: 260 }}>
+            <span className={st.label}>หมวด</span>
+            <select className={st.select} value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="">ทั้งหมด</option>
+              <option value="AUTHENTICATION">AUTHENTICATION</option>
+              <option value="USER_MANAGEMENT">USER_MANAGEMENT</option>
+              <option value="FINANCIAL_TRANSACTION">FINANCIAL_TRANSACTION</option>
+              <option value="CONTENT_MUTATION">CONTENT_MUTATION</option>
+              <option value="SYSTEM_CONFIGURATION">SYSTEM_CONFIGURATION</option>
+              <option value="ENTITLEMENT_GRANT">ENTITLEMENT_GRANT</option>
+            </select>
+          </label>
+        </div>
+        <div className={st.panelBody}>
+          {state === 'LOADING' && <div className={st.messageInfo} style={{ marginBottom: 12 }}>กำลังตรวจสอบ…</div>}
+          {state === 'ERROR' && <div className={st.messageError} role="alert" style={{ marginBottom: 12 }}>{error ?? 'เกิดข้อผิดพลาด'} <button type="button" className={st.bannerRetry} onClick={() => void load()} style={{ marginLeft: 8 }}>ลองใหม่</button></div>}
+          {state === 'SUCCESS' && chainValid && <div className={st.messageOk} role="status" data-testid="verified-stamp" style={{ marginBottom: 12 }}>Hash Verified Stamp · ตรวจสอบผ่าน 100%</div>}
+          <AdminAuditConsoleViewer
+            logs={logs}
+            chainValid={chainValid}
+            tamperedSequences={tampered}
+            viewerRole={viewerRole}
+            onSelect={(l) => setSelectedId(l.id)}
+            selectedId={selectedId}
+          />
+        </div>
+      </section>
+    </SovereignFrame>
   );
 }
 

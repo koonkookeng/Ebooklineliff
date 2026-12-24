@@ -5,15 +5,30 @@
 import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ReceivingBankManager } from '@/components/finance/ReceivingBankManager';
+import { SovereignFrame } from '@/components/dashboard/SovereignFrame';
+import st from '@/components/dashboard/dashboard.module.css';
 
 function ReceivingBanksInner() {
   const params = useSearchParams();
-  return <ReceivingBankManager tenant={params.get('tenant') ?? 'default'} />;
+  const tenant = params.get('tenant') ?? 'default';
+  return (
+    <SovereignFrame
+      kicker="Admin Finance"
+      title="บัญชีรับเงิน"
+      subtitle="จัดการบัญชีธนาคารปลายทางสำหรับรับชำระเงิน พร้อมสถานะและการตรวจสอบ"
+      nav={[{href:`/finance/receiving-banks?tenant=${encodeURIComponent(tenant)}`,label:'บัญชีรับเงิน'},{href:`/finance/slip-review?tenant=${encodeURIComponent(tenant)}`,label:'ตรวจสลิป'},{href:`/admin/finance/clearing?tenant=${encodeURIComponent(tenant)}`,label:'คิวเคลียร์'}]}
+    >
+      <section className={st.panel}>
+        <div className={st.panelHeader}><div><h2 className={st.panelTitle}>Receiving Bank Manager</h2><p className={st.panelSub}>Tenant: <span className={st.mono}>{tenant}</span></p></div></div>
+        <div className={st.panelBody}><ReceivingBankManager tenant={tenant} /></div>
+      </section>
+    </SovereignFrame>
+  );
 }
 
 export default function ReceivingBanksPage() {
   return (
-    <Suspense fallback={<p>กำลังโหลดหน้าจัดการบัญชีรับเงิน…</p>}>
+    <Suspense fallback={null}>
       <ReceivingBanksInner />
     </Suspense>
   );

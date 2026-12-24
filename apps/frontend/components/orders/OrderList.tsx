@@ -1,15 +1,12 @@
-// SSOT Phase 077 §1 + Phase 166 §2.3 (A7) — Order history (tabbed, responsive, <30MB)
+// SSOT Phase 077 §1 + Phase 166 §2.3 (A7) — Order history (tabbed, responsive)
 // Canonical: apps/frontend/components/orders/OrderList.tsx
-// - Tabs follow the WAI-ARIA tab pattern; empty state and status chips use the
-//   shared design primitives; digital quick access is a real link (was a dead
-//   button).
 'use client';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
 import type { Order } from '../../lib/checkout';
 import { OrderStatusEnumFromOrder as OrderStatusEnum } from '@repo/shared';
-import { Badge, EmptyState, type BadgeTone } from '../ui';
+import styles from '../learning/learning.module.css';
 
 type TabType = 'ALL' | 'PENDING' | 'SHIPPING' | 'COMPLETED' | 'CANCELLED';
 
@@ -29,6 +26,18 @@ const STATUS_MAP: Record<TabType, string[]> = {
   CANCELLED: [OrderStatusEnum.enum.CANCELLED, OrderStatusEnum.enum.REFUNDED, OrderStatusEnum.enum.EXPIRED],
 };
 
+const STATUS_LABEL: Record<string, string> = {
+  PENDING_PAYMENT: 'รอชำระเงิน',
+  PAYMENT_VERIFYING: 'กำลังตรวจสอบ',
+  PROCESSING: 'กำลังเตรียม',
+  SHIPPED: 'จัดส่งแล้ว',
+  DELIVERED: 'ส่งถึงแล้ว',
+  COMPLETED: 'สำเร็จ',
+  CANCELLED: 'ยกเลิก',
+  REFUNDED: 'คืนเงิน',
+  EXPIRED: 'หมดอายุ',
+};
+
 export function OrderList({ orders }: { orders: Order[] }) {
   const [activeTab, setActiveTab] = useState<TabType>('ALL');
 
@@ -38,8 +47,8 @@ export function OrderList({ orders }: { orders: Order[] }) {
   });
 
   return (
-    <div className="w-full flex flex-col gap-4">
-      <div role="tablist" aria-label="สถานะคำสั่งซื้อ" className="flex border-b border-border sticky top-0 bg-background z-10">
+    <div>
+      <div role="tablist" aria-label="สถานะคำสั่งซื้อ" className={styles.pills} style={{ marginBottom: 16 }}>
         {TABS.map((t) => (
           <button
             key={t.value}
@@ -49,68 +58,63 @@ export function OrderList({ orders }: { orders: Order[] }) {
             aria-controls="orders-panel"
             aria-selected={activeTab === t.value}
             onClick={() => setActiveTab(t.value)}
-            className={`flex-1 py-3 text-sm font-medium transition-colors border-b-2 ${
-              activeTab === t.value ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'
-            }`}
+            className={`${styles.pill} ${activeTab === t.value ? styles.pillActive : ''}`}
           >
             {t.label}
           </button>
         ))}
       </div>
 
-      <div
-        id="orders-panel"
-        role="tabpanel"
-        aria-labelledby={`orders-tab-${activeTab}`}
-        className="flex flex-col gap-3 px-4 lg:px-0"
-      >
+      <div id="orders-panel" role="tabpanel" aria-labelledby={`orders-tab-${activeTab}`} className={styles.stack}>
         {filtered.length === 0 ? (
-          <EmptyState
-            title="ไม่มีรายการคำสั่งซื้อ"
-            description="เมื่อคุณสั่งซื้อสินค้า รายการจะแสดงที่นี่"
-          />
+          <div className={styles.panel}>
+            <div className={styles.stateBox}>
+              <div className={styles.stateIcon}>🧾</div>
+              <h2 className={styles.stateTitle}>ไม่มีรายการคำสั่งซื้อ</h2>
+              <p className={styles.stateText}>เมื่อคุณสั่งซื้อสินค้า รายการจะแสดงที่นี่ พร้อมสถานะการชำระและการจัดส่ง</p>
+              <div className={styles.linkRow} style={{ justifyContent: 'center' }}>
+                <Link className={`${styles.btn} ${styles.btnPrimary}`} href="/storefront">ไปหน้าร้าน</Link>
+                <Link className={`${styles.btn} ${styles.btnGhost}`} href="/cart">ดูตะกร้า</Link>
+              </div>
+            </div>
+          </div>
         ) : (
           filtered.map((order) => (
-            <article
-              key={order.id}
-              className="p-4 bg-card border border-border rounded-xl shadow-sm hover:border-primary/30 transition-all flex flex-col gap-3"
-            >
-              <div className="flex justify-between items-start">
+            <article key={order.id} className={`${styles.panel} ${styles.orderCard}`}>
+              <div className={styles.orderTop}>
                 <div>
-                  <div className="text-xs text-muted-foreground">เลขที่คำสั่งซื้อ</div>
-                  <div className="font-mono text-sm font-bold">{order.orderNumber}</div>
+                  <div className={styles.dim} style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '.5px' }}>เลขที่คำสั่งซื้อ</div>
+                  <div className={styles.orderNo}>{order.orderNumber}</div>
+                  <div className={styles.orderMeta}>{new Date(order.createdAt).toLocaleString('th-TH')}</div>
                 </div>
-                <div className="text-right">
-                  <Badge tone={statusTone(order.orderStatus)}>{order.orderStatus}</Badge>
-                  <div className="text-xs text-muted-foreground mt-1">
-                    {new Date(order.createdAt).toLocaleDateString('th-TH')}
-                  </div>
+                <div style={{ textAlign: 'right' }}>
+                  <span className={`${styles.badge} ${toneClass(order.orderStatus)}`}>{STATUS_LABEL[order.orderStatus] ?? order.orderStatus}</span>
                 </div>
               </div>
 
-              <div className="space-y-2 border-y border-border/50 py-3">
+              <div className={styles.orderItems}>
                 {order.orderItems.map((item) => (
-                  <div key={item.id} className="flex justify-between text-sm">
-                    <span className="truncate flex-1 pr-4">{item.productTitle}</span>
-                    <span className="text-muted-foreground">x{item.quantity}</span>
+                  <div key={item.id} className={styles.orderItem}>
+                    <span className={styles.orderItemName}>{item.productTitle}</span>
+                    <span className={styles.muted}>x{item.quantity}</span>
                   </div>
                 ))}
               </div>
 
-              <div className="flex justify-between items-center pt-1">
-                <div className="text-sm font-bold text-primary">฿{order.netAmount.toLocaleString()}</div>
-                <div className="flex gap-2">
-                  <Link
-                    href={`/orders/${order.id}/tracking`}
-                    className="text-xs px-3 py-2 rounded-lg border border-border hover:bg-muted"
-                  >
+              <div className={styles.orderBottom}>
+                <div>
+                  <div className={styles.dim} style={{ fontSize: 11 }}>ยอดสุทธิ</div>
+                  <div className={styles.orderTotal}>฿{order.netAmount.toLocaleString()}</div>
+                </div>
+                <div className={styles.row}>
+                  <Link href={`/orders/${order.id}/tracking`} className={`${styles.btn} ${styles.btnGhost} ${styles.btnSm}`}>
                     ติดตามพัสดุ
                   </Link>
+                  <Link href={`/receipt/${order.id}`} className={`${styles.btn} ${styles.btnGhost} ${styles.btnSm}`}>
+                    ใบเสร็จ
+                  </Link>
                   {isDigital(order) && order.orderStatus === 'COMPLETED' && (
-                    <Link
-                      href={digitalHref(order)}
-                      className="text-xs px-3 py-2 rounded-lg bg-primary text-white font-bold"
-                    >
+                    <Link href={digitalHref(order)} className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}>
                       เข้าชม/อ่านเลย
                     </Link>
                   )}
@@ -124,23 +128,23 @@ export function OrderList({ orders }: { orders: Order[] }) {
   );
 }
 
-function statusTone(status: string): BadgeTone {
+function toneClass(status: string): string {
   switch (status) {
     case 'PENDING_PAYMENT':
-      return 'warning';
+      return styles.badgeWarn;
     case 'PAYMENT_VERIFYING':
     case 'PROCESSING':
     case 'SHIPPED':
-      return 'brand';
+      return styles.badgeEmerald;
     case 'DELIVERED':
     case 'COMPLETED':
-      return 'success';
+      return styles.badgeGold;
     case 'CANCELLED':
     case 'REFUNDED':
     case 'EXPIRED':
-      return 'danger';
+      return styles.badgeDanger;
     default:
-      return 'neutral';
+      return '';
   }
 }
 

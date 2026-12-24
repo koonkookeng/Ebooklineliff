@@ -4,19 +4,35 @@
 
 import React, { Suspense } from 'react';
 import { OutlineStudio } from '../../../../components/co-pilot/OutlineStudio';
+import { SovereignFrame } from '../../../../components/dashboard/SovereignFrame';
+import s from '../../../../components/dashboard/dashboard.module.css';
 
 function CoPilotInner() {
   return (
-    <div>
-      <h1>AI Creator Co-Pilot</h1>
-      <OutlineStudio />
-    </div>
+    <SovereignFrame
+      kicker="Creator Studio"
+      title="AI Creator Co-Pilot"
+      subtitle="ช่วยร่างโครงสร้างคอร์สและเนื้อหาด้วย AI ในพื้นที่ทำงานที่ปลอดภัยและควบคุมได้"
+    >
+      <section className={s.panel}>
+        <div className={s.panelHeader}>
+          <div>
+            <h2 className={s.panelTitle}>Outline Studio</h2>
+            <p className={s.panelSub}>สร้างโครงร่างบทเรียนและหัวข้ออย่างรวดเร็ว</p>
+          </div>
+          <span className={`${s.badge} ${s.badgeInfo}`}>AI Assisted</span>
+        </div>
+        <div className={s.panelBody}>
+          <OutlineStudio />
+        </div>
+      </section>
+    </SovereignFrame>
   );
 }
 
 export default function CreatorCoPilotPage() {
   return (
-    <Suspense fallback={<p>กำลังโหลด Co-Pilot Studio…</p>}>
+    <Suspense fallback={null}>
       <CoPilotInner />
     </Suspense>
   );

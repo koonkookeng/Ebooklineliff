@@ -6,6 +6,8 @@ import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ClearingBoard } from '../../../../../components/payout/ClearingBoard';
 import { payoutApi, type ClearingQueueItem } from '../../../../../lib/payout/payout-client';
+import { SovereignFrame } from '../../../../../components/dashboard/SovereignFrame';
+import st from '../../../../../components/dashboard/dashboard.module.css';
 
 function ClearingInner() {
   const params = useSearchParams();
@@ -25,14 +27,16 @@ function ClearingInner() {
     void load();
   }, [load]);
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!rows) return <p>กำลังโหลดคิวเคลียร์…</p>;
+  if (error) return <SovereignFrame kicker="Admin Finance" title="เคลียร์ยอดโอนธนาคาร" subtitle="จัดการคิวตรวจสอบการโอนเงิน"><div className={st.messageError} role="alert">{error}</div></SovereignFrame>;
+  if (!rows) return <SovereignFrame kicker="Admin Finance" title="เคลียร์ยอดโอนธนาคาร" subtitle="กำลังโหลดคิว…"><div className={st.panel}><div className={st.panelBody}><p className={st.hint}>กำลังโหลดคิวเคลียร์…</p></div></div></SovereignFrame>;
 
   return (
-    <div>
-      <h1>เคลียร์ยอดโอนธนาคาร</h1>
-      <ClearingBoard slug={slug} initial={rows} />
-    </div>
+    <SovereignFrame kicker="Admin Finance" title="เคลียร์ยอดโอนธนาคาร" subtitle="ตรวจสอบและอนุมัติรายการโอนเงินที่รอเคลียร์ พร้อมหลักฐานอ้างอิงครบถ้วน" nav={[{href:`/admin/finance/clearing?tenant=${encodeURIComponent(slug)}`,label:'คิวเคลียร์'},{href:`/admin/reconciliation?tenant=${encodeURIComponent(slug)}`,label:'กระทบยอดธนาคาร'},{href:`/finance/slip-review?tenant=${encodeURIComponent(slug)}`,label:'ตรวจสลิป'}]}>
+      <section className={st.panel}>
+        <div className={st.panelHeader}><div><h2 className={st.panelTitle}>คิวรายการรอเคลียร์</h2><p className={st.panelSub}>Tenant: <span className={st.mono}>{slug}</span> · {rows.length} รายการ</p></div></div>
+        <div className={st.panelBody}><ClearingBoard slug={slug} initial={rows} /></div>
+      </section>
+    </SovereignFrame>
   );
 }
 

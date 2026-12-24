@@ -294,16 +294,17 @@ export default function SuperAdminTenantsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen text-slate-100" style={{ background: 'radial-gradient(1100px 600px at 78% -10%, rgba(16,185,129,0.16), transparent 60%), radial-gradient(900px 500px at 8% 0%, rgba(245,196,81,0.08), transparent 55%), linear-gradient(180deg, #070d1a 0%, #060b16 100%)' }}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">
+            <p className="text-[11px] font-bold tracking-[0.18em] uppercase text-emerald-400/90 mb-2">Super Admin</p>
+            <h1 className="text-3xl font-bold text-white">
               Tenant Orchestration Console
             </h1>
-            <p className="mt-1 text-slate-600 dark:text-slate-400">
-              Manage companies, packages, domains, and quotas across the platform
+            <p className="mt-1 text-slate-400">
+              จัดการบริษัท แพ็กเกจ โดเมน และโควตาทั้งแพลตฟอร์มแบบรวมศูนย์
             </p>
           </div>
           <button
@@ -326,7 +327,7 @@ export default function SuperAdminTenantsPage() {
                   <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
                 </svg>
                 <span className="text-red-600 dark:text-red-400 flex-1">{error}</span>
-                <button onClick={clearMessages} className="text-slate-500 hover:text-slate-700">×</button>
+                <button onClick={clearMessages} className="text-slate-500 hover:text-slate-200">×</button>
               </>
             )}
             {successMessage && (
@@ -335,7 +336,7 @@ export default function SuperAdminTenantsPage() {
                   <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                 </svg>
                 <span className="text-emerald-600 dark:text-emerald-400 flex-1">{successMessage}</span>
-                <button onClick={clearMessages} className="text-slate-500 hover:text-slate-700">×</button>
+                <button onClick={clearMessages} className="text-slate-500 hover:text-slate-200">×</button>
               </>
             )}
           </div>
@@ -346,12 +347,12 @@ export default function SuperAdminTenantsPage() {
 
         {/* Skeleton during first load (TENANT_INIT) / refetch (LOADING) */}
         {(uiState === 'TENANT_INIT' || (uiState === 'LOADING' && tenants.length === 0)) && (
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-8 animate-pulse" aria-busy="true">
-            <div className="h-6 w-1/3 bg-slate-200 dark:bg-slate-700 rounded mb-4" />
+          <div className="bg-[#111e30]/80 backdrop-blur rounded-xl border border-slate-700/40 p-8 animate-pulse" aria-busy="true">
+            <div className="h-6 w-1/3 bg-slate-700/70 rounded mb-4" />
             <div className="space-y-3">
-              <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded" />
-              <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded" />
-              <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded" />
+              <div className="h-10 bg-slate-800/70 rounded" />
+              <div className="h-10 bg-slate-800/70 rounded" />
+              <div className="h-10 bg-slate-800/70 rounded" />
             </div>
           </div>
         )}
@@ -382,15 +383,15 @@ export default function SuperAdminTenantsPage() {
         {detailTenantId && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-label="Tenant detail">
             <div className="absolute inset-0 bg-black/50" onClick={() => setDetailTenantId(null)} />
-            <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 shadow-xl">
+            <div className="relative w-full max-w-lg bg-[#111e30]/80 backdrop-blur rounded-2xl border border-slate-700/40 p-6 shadow-xl">
               <div className="flex items-center justify-between gap-4">
-                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                <h2 className="text-xl font-bold text-slate-100">
                   {detailTenant?.name ?? 'Tenant detail'}
                 </h2>
                 <button
                   onClick={() => setDetailTenantId(null)}
                   aria-label="Close tenant detail"
-                  className="text-slate-500 hover:text-slate-700 text-2xl leading-none"
+                  className="text-slate-500 hover:text-slate-200 text-2xl leading-none"
                 >
                   ×
                 </button>

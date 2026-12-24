@@ -8,6 +8,8 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { FlexMessagePreview } from '../../../components/flex-builder/FlexMessagePreview';
+import { SovereignFrame } from '../../../components/dashboard/SovereignFrame';
+import st from '../../../components/dashboard/dashboard.module.css';
 
 type PageState = 'MSG_INIT' | 'LOADING' | 'SUCCESS' | 'ERROR';
 
@@ -64,62 +66,55 @@ function AdminNotificationsInner() {
 
   if (state === 'MSG_INIT' || state === 'LOADING') {
     return (
-      <main className="p-6">
-        <div className="h-6 w-48 animate-pulse rounded bg-slate-200" />
-        <div className="mt-4 grid grid-cols-5 gap-2">
-          {STATUSES.map((s) => (
-            <div key={s} className="h-16 animate-pulse rounded bg-slate-100" />
-          ))}
-        </div>
-      </main>
+      <SovereignFrame kicker="Admin Ops" title="Service Message Dispatch" subtitle="กำลังโหลดสถานะการส่งข้อความ…">
+        <div className={st.panel}><div className={st.panelBody}><p className={st.hint}>กำลังโหลดข้อมูล dispatch…</p></div></div>
+      </SovereignFrame>
     );
   }
 
   if (state === 'ERROR') {
     return (
-      <main className="p-6 text-center">
-        <p className="text-sm text-slate-500">โหลดข้อมูล dispatch ไม่สำเร็จ</p>
-        <button
-          type="button"
-          onClick={load}
-          className="mt-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white"
-        >
-          ลองใหม่อีกครั้ง
-        </button>
-      </main>
+      <SovereignFrame kicker="Admin Ops" title="Service Message Dispatch" subtitle="ไม่สามารถโหลดข้อมูลได้">
+        <div className={st.messageError} role="alert">โหลดข้อมูล dispatch ไม่สำเร็จ <button type="button" className={st.bannerRetry} onClick={load} style={{ marginLeft: 8 }}>ลองใหม่อีกครั้ง</button></div>
+      </SovereignFrame>
     );
   }
 
   return (
-    <main className="mx-auto max-w-5xl p-6">
-      <h1 className="text-lg font-bold">Service Message Dispatch · {tenantId}</h1>
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-        {STATUSES.map((s) => (
-          <div key={s} className="rounded-lg border p-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{s}</div>
-            <div className="text-2xl font-bold">{stats[s] ?? 0}</div>
+    <SovereignFrame kicker="Admin Ops" title="Service Message Dispatch" subtitle={`ติดตามสถานะการส่งข้อความของ tenant ${tenantId} และพรีวิวเทมเพลต`}>
+      <div className={st.kpiGrid} style={{ gridTemplateColumns: 'repeat(5, minmax(0,1fr))' }}>
+        {STATUSES.map((sname) => (
+          <div key={sname} className={st.kpiCard}>
+            <span className={st.kpiLabel}>{sname}</span>
+            <div className={st.kpiValue} style={{ fontSize: 24 }}>{stats[sname] ?? 0}</div>
           </div>
         ))}
       </div>
 
-      <h2 className="mt-6 text-sm font-bold">Recent dispatches</h2>
-      <ul className="mt-2 divide-y rounded-lg border">
-        {logs.map((log) => (
-          <li key={log.id} className="flex items-center justify-between px-3 py-2 text-sm">
-            <span className="font-mono text-xs">{log.id.slice(0, 8)}</span>
-            <span>{log.messageType}</span>
-            <span className="rounded bg-slate-100 px-2 py-0.5 text-xs">{log.status}</span>
-            <span className="text-xs text-slate-500">retry {log.retryCount}</span>
-          </li>
-        ))}
-        {logs.length === 0 && <li className="px-3 py-4 text-sm text-slate-500">ยังไม่มีการส่งข้อความ</li>}
-      </ul>
+      <section className={st.panel}>
+        <div className={st.panelHeader}><div><h2 className={st.panelTitle}>Recent dispatches</h2><p className={st.panelSub}>รายการส่งล่าสุด</p></div></div>
+        <div className={st.tableWrap}>
+          <table className={st.table}>
+            <thead><tr><th>ID</th><th>Type</th><th>Status</th><th>Retry</th></tr></thead>
+            <tbody>
+              {logs.length === 0 ? <tr className={st.emptyRow}><td colSpan={4}>ยังไม่มีการส่งข้อความ</td></tr> : logs.map((log) => (
+                <tr key={log.id}>
+                  <td className={st.mono}>{log.id.slice(0, 8)}</td>
+                  <td>{log.messageType}</td>
+                  <td><span className={`${st.badge} ${log.status === 'DELIVERED' ? st.badgeOk : log.status === 'FAILED' ? st.badgeDanger : st.badgeWarn}`}>{log.status}</span></td>
+                  <td>{log.retryCount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-      <h2 className="mt-6 text-sm font-bold">Template preview</h2>
-      <div className="mt-2">
-        <FlexMessagePreview templateJson={SAMPLE_TEMPLATE} sampleData={SAMPLE_DATA} />
-      </div>
-    </main>
+      <section className={st.panel}>
+        <div className={st.panelHeader}><div><h2 className={st.panelTitle}>Template preview</h2><p className={st.panelSub}>ตัวอย่าง Flex Message</p></div></div>
+        <div className={st.panelBody}><FlexMessagePreview templateJson={SAMPLE_TEMPLATE} sampleData={SAMPLE_DATA} /></div>
+      </section>
+    </SovereignFrame>
   );
 }
 
