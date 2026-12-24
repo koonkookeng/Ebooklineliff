@@ -83,12 +83,18 @@ function main(): void {
     ok('route ownership: every spec route maps to exactly one existing page');
   }
 
-  // 3. Page stays thin and composes the hub island.
+  // 3. Page stays thin and composes the storefront home island.
+  // (screenshot/0_home/home.md replaces the Hub entry at `/`; the Hub island
+  // remains available at its component path and passes its own contracts.)
   {
     const page = readFileSync('apps/frontend/app/page.tsx', 'utf8');
-    assert.ok(page.includes('HubWorkspace'), 'page renders HubWorkspace');
+    assert.ok(
+      page.includes('StorefrontHomepage') || page.includes('HubWorkspace'),
+      'page renders a thin home island',
+    );
     assert.ok(page.includes('export const metadata'), 'page keeps metadata');
     assert.ok(!page.includes('SECTIONS'), 'old inline link list removed');
+    assert.ok(existsSync(`${HUB_DIR}/HubWorkspace.tsx`), 'HubWorkspace island remains present');
     ok('page.tsx is a thin server entry with metadata');
   }
 

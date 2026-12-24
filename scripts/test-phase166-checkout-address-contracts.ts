@@ -13,7 +13,8 @@ function ok(label: string): void {
   console.log(`  ✓ ${label}`);
 }
 
-const PAGE = 'apps/frontend/app/(web)/checkout/address/page.tsx';
+// Canonical route after the duplicate (web) route was removed for build.
+const PAGE = 'apps/frontend/app/(liff)/checkout/address/page.tsx';
 const COMP = 'apps/frontend/components/checkout/address-screen.tsx';
 const CSS = 'apps/frontend/components/checkout/address.module.css';
 const PKG = 'apps/frontend/package.json';

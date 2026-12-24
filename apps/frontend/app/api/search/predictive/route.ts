@@ -7,12 +7,19 @@ export async function GET(req: Request) {
   const limit = url.searchParams.get('limit') ?? '5';
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   try {
+    const forwarded: Record<string, string> = {};
+    for (const name of ['x-persona-type', 'x-2fa-verified', 'x-locale', 'x-currency', 'x-country', 'x-idempotency-key']) {
+      const value = req.headers.get(name);
+      if (value) forwarded[name] = value;
+    }
     const res = await fetch(
       `${backend}/api/v1/search/predictive?q=${encodeURIComponent(q)}&limit=${encodeURIComponent(limit)}`,
       {
         headers: {
           'x-tenant-id': req.headers.get('x-tenant-id') ?? '',
+          ...forwarded,
         },
+        cache: 'no-store',
       },
     );
     const data = await res.json();

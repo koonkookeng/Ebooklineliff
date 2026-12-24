@@ -551,7 +551,10 @@ async function main(): Promise<void> {
 
 // ---------- 12. Frontend Gate 3/5 (5 states, selector, proxies, IDB) ----------
 {
-  const page = readFileSync('apps/frontend/app/(liff)/campaigns/page.tsx', 'utf8');
+  // Phase 166 split the route into a thin server shell + CampaignsHub island.
+  const page =
+    readFileSync('apps/frontend/app/(liff)/campaigns/page.tsx', 'utf8') +
+    readFileSync('apps/frontend/components/campaigns/CampaignsHub.tsx', 'utf8');
   for (const s of ['LIFF_INIT', 'IDLE', 'LOADING', 'SUCCESS', 'ERROR']) {
     assert.ok(page.includes(s), `center state ${s}`);
   }

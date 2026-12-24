@@ -65,6 +65,34 @@ const EBookSeed = [
     totalPages: 240,
     previewPages: 18,
   },
+  {
+    slug: 'ebook-digital-business-growth',
+    title: 'ธุรกิจดิจิทัล: กลยุทธ์การตลาดและการขายจริง',
+    description:
+      'คู่มือทำธุรกิจออนไลน์ การตลาด การขาย และการลงทุนอสังหาฯ เบื้องต้น พร้อมกรณีศึกษาและตัวชี้วัดที่ใช้ได้จริง',
+    cover: '/covers/ebook-digital-business-growth.svg',
+    price: 279,
+    discountPrice: 199,
+    rating: 4.7,
+    soldCount: 88,
+    featured: false,
+    totalPages: 210,
+    previewPages: 16,
+  },
+  {
+    slug: 'ebook-mindset-psychology',
+    title: 'จิตวิทยาการเติบโต: Mindset & Productivity',
+    description:
+      'เข้าใจจิตวิทยาและพัฒนาตัวเอง สร้างนิสัย ภาวะผู้นำ และความเชื่อมั่น ผ่านแบบฝึกหัดที่ทำตามได้ทุกวัน',
+    cover: '/covers/ebook-mindset-psychology.svg',
+    price: 259,
+    discountPrice: null,
+    rating: 4.8,
+    soldCount: 142,
+    featured: true,
+    totalPages: 190,
+    previewPages: 12,
+  },
 ] as const;
 
 const CourseSeed = [
@@ -128,6 +156,51 @@ const CourseSeed = [
       },
     ],
   },
+  {
+    slug: 'course-ai-prompt-engineering',
+    title: 'AI Prompt Engineering สำหรับงานจริง',
+    description:
+      'เรียนการเขียน Prompt สำหรับ AI และ Coding Assistant ตั้งแต่พื้นฐานจนประยุกต์กับงานธุรกิจและนักพัฒนา',
+    cover: '/covers/course-ai-prompt-engineering.svg',
+    price: 1290,
+    discountPrice: 990,
+    rating: 4.8,
+    soldCount: 57,
+    featured: true,
+    totalHours: 6.5,
+    sections: [
+      {
+        title: 'พื้นฐาน Prompt Engineering',
+        lessons: [
+          { title: 'โครงสร้าง Prompt ที่ดี', durationSec: 540, isPreview: true },
+          { title: 'Few-shot และ Chain of Thought', durationSec: 720, isPreview: true },
+        ],
+      },
+      {
+        title: 'ประยุกต์ใช้กับงานจริง',
+        lessons: [
+          { title: 'Prompt สำหรับ Coding', durationSec: 840, isPreview: false },
+          { title: 'ตรวจสอบและวัดผลคำตอบ', durationSec: 660, isPreview: false },
+        ],
+      },
+    ],
+  },
+] as const;
+
+const BundleSeed = [
+  {
+    slug: 'bundle-liff-launch-kit',
+    title: 'ชุดสุดคุ้ม: LINE LIFF Launch Kit',
+    description:
+      'รวม E-Book และคอร์สออนไลน์สำหรับสร้าง LINE LIFF Storefront ตั้งแต่พื้นฐานจนขึ้น Production ในราคาชุดประหยัด',
+    cover: '/covers/bundle-liff-launch-kit.svg',
+    price: 2990,
+    discountPrice: 2190,
+    rating: 4.9,
+    soldCount: 41,
+    featured: true,
+    childSlugs: ['ebook-line-liff-reader', 'course-line-liff-fullstack'],
+  },
 ] as const;
 
 const BANNERS = [
@@ -171,6 +244,25 @@ async function main(): Promise<void> {
     create: { slug: 'courses', name: 'คอร์สเรียน', description: 'คอร์สเรียนออนไลน์และวิดีโอบทเรียน', tenantId: tenant.id },
   });
 
+  const extraCategories = [
+    { slug: 'tech-ai', name: 'เทคโนโลยี & AI', description: 'E-Book และคอร์สสายเทคโนโลยี AI และการเขียนโปรแกรม' },
+    { slug: 'business', name: 'ธุรกิจ & การตลาด', description: 'กลยุทธ์ธุรกิจ การขาย และอสังหาริมทรัพย์' },
+    { slug: 'psychology', name: 'จิตวิทยา & พัฒนาตัวเอง', description: 'Mindset, NLP และ Productivity' },
+    { slug: 'bundles', name: 'ชุดสุดคุ้ม', description: 'รวม E-Book และคอร์สในราคาประหยัด' },
+  ] as const;
+  const categoryBySlug = new Map<string, string>([
+    ['ebooks', ebookCategory.id],
+    ['courses', courseCategory.id],
+  ]);
+  for (const category of extraCategories) {
+    const row = await prisma.category.upsert({
+      where: { slug: category.slug },
+      update: { tenantId: tenant.id, name: category.name, description: category.description },
+      create: { slug: category.slug, name: category.name, description: category.description, tenantId: tenant.id },
+    });
+    categoryBySlug.set(category.slug, row.id);
+  }
+
   for (const banner of BANNERS) {
     await prisma.banner.upsert({
       where: { id: banner.id },
@@ -180,6 +272,17 @@ async function main(): Promise<void> {
   }
 
   const productIds: string[] = [];
+  const productIdBySlug = new Map<string, string>();
+
+  const mapCategory = async (productId: string, slug: string): Promise<void> => {
+    const categoryId = categoryBySlug.get(slug);
+    if (!categoryId) return;
+    await prisma.productCategoryMap.upsert({
+      where: { productId_categoryId: { productId, categoryId } },
+      update: {},
+      create: { productId, categoryId },
+    });
+  };
 
   for (const book of EBookSeed) {
     const product = await prisma.product.upsert({
@@ -218,6 +321,7 @@ async function main(): Promise<void> {
       },
     });
     productIds.push(product.id);
+    productIdBySlug.set(book.slug, product.id);
 
     await prisma.ebookDetail.upsert({
       where: { productId: product.id },
@@ -241,6 +345,9 @@ async function main(): Promise<void> {
       update: {},
       create: { productId: product.id, categoryId: ebookCategory.id },
     });
+    if (book.slug === 'ebook-digital-business-growth') await mapCategory(product.id, 'business');
+    else if (book.slug === 'ebook-mindset-psychology') await mapCategory(product.id, 'psychology');
+    else await mapCategory(product.id, 'tech-ai');
   }
 
   for (const course of CourseSeed) {
@@ -280,6 +387,7 @@ async function main(): Promise<void> {
       },
     });
     productIds.push(product.id);
+    productIdBySlug.set(course.slug, product.id);
 
     const detail = await prisma.courseDetail.upsert({
       where: { productId: product.id },
@@ -313,6 +421,59 @@ async function main(): Promise<void> {
       update: {},
       create: { productId: product.id, categoryId: courseCategory.id },
     });
+    await mapCategory(product.id, 'tech-ai');
+  }
+
+  for (const bundle of BundleSeed) {
+    const product = await prisma.product.upsert({
+      where: { slug: bundle.slug },
+      update: {
+        tenantId: tenant.id,
+        sellerId: seller.id,
+        title: bundle.title,
+        description: bundle.description,
+        coverImageUrl: `${PUBLIC_BASE}${bundle.cover}`,
+        productType: 'HYBRID_BUNDLE',
+        status: 'PUBLISHED',
+        isPublished: true,
+        isFeatured: bundle.featured,
+        price: bundle.price,
+        discountPrice: bundle.discountPrice,
+        ratingAverage: bundle.rating,
+        soldCount: bundle.soldCount,
+        deletedAt: null,
+      },
+      create: {
+        tenantId: tenant.id,
+        sellerId: seller.id,
+        title: bundle.title,
+        slug: bundle.slug,
+        description: bundle.description,
+        coverImageUrl: `${PUBLIC_BASE}${bundle.cover}`,
+        productType: 'HYBRID_BUNDLE',
+        status: 'PUBLISHED',
+        isPublished: true,
+        isFeatured: bundle.featured,
+        price: bundle.price,
+        discountPrice: bundle.discountPrice,
+        ratingAverage: bundle.rating,
+        soldCount: bundle.soldCount,
+      },
+    });
+    productIds.push(product.id);
+    productIdBySlug.set(bundle.slug, product.id);
+    await mapCategory(product.id, 'bundles');
+    for (const childSlug of bundle.childSlugs) {
+      const childProductId = productIdBySlug.get(childSlug);
+      if (!childProductId) continue;
+      await prisma.bundleItem.upsert({
+        where: {
+          parentBundleId_childProductId: { parentBundleId: product.id, childProductId },
+        },
+        update: {},
+        create: { parentBundleId: product.id, childProductId },
+      });
+    }
   }
 
   // Give the demo accounts access to every seeded product.

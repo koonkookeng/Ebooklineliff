@@ -14,8 +14,11 @@ import { PredictiveSearchHandler } from './application/handlers/predictive-searc
 import { ProductSearchResolver } from './presentation/resolvers/product-search.resolver';
 import { ProductSearchController } from './presentation/rest/product-search.controller';
 import { StorefrontService } from './services/storefront.service';
+import { StorefrontTrustService } from './services/storefront-trust.service';
 import { StorefrontResolver } from './resolvers/storefront.resolver';
 import { StorefrontController } from './presentation/rest/storefront.controller';
+import { StorefrontTrustController } from './presentation/rest/storefront-trust.controller';
+import { HealthModule } from '../health/health.module';
 // Phase 037: hierarchy structure (TOC/curriculum reads + ordered writes).
 import { EbookDetailRepository } from './repositories/ebook-detail.repository';
 import { CourseDetailRepository } from './repositories/course-detail.repository';
@@ -25,7 +28,14 @@ import { CatalogStructureController } from './controllers/catalog-structure.cont
 
 // NOTE: PrismaService + RedisClusterService come from global InfraModule (single connection pool).
 @Module({
-  controllers: [CatalogAdminController, ProductSearchController, StorefrontController, CatalogStructureController],
+  imports: [HealthModule],
+  controllers: [
+    CatalogAdminController,
+    ProductSearchController,
+    StorefrontController,
+    StorefrontTrustController,
+    CatalogStructureController,
+  ],
   providers: [
     PrismaCatalogRepository,
     CreateProductUseCase,
@@ -39,6 +49,7 @@ import { CatalogStructureController } from './controllers/catalog-structure.cont
     PredictiveSearchHandler,
     ProductSearchResolver,
     StorefrontService,
+    StorefrontTrustService,
     StorefrontResolver,
     EbookDetailRepository,
     CourseDetailRepository,

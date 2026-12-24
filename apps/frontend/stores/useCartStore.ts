@@ -8,6 +8,7 @@
 
 import { useSyncExternalStore } from 'react';
 import type { HybridCartSplitSummary, SmartCartItem } from '@repo/shared';
+import { buildContextHeaders } from '../lib/context-headers';
 
 export type CartUiState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
 
@@ -58,7 +59,11 @@ function set(partial: Partial<CartSnapshot>): void {
 async function request(path: string, init?: RequestInit): Promise<HybridCartSplitSummary> {
   const res = await fetch(path, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      ...buildContextHeaders(),
+      ...(init?.headers ?? {}),
+    },
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { message?: string } | null;

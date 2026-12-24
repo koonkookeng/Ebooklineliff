@@ -9,7 +9,7 @@ import { clearingApi, type SellerBalanceView, type PayoutResultView } from '../.
 import { SovereignFrame } from '../../../components/dashboard/SovereignFrame';
 import s from '../../../components/dashboard/dashboard.module.css';
 
-type PageState = 'FIN_INIT' | 'IDLE' | 'SETTLED' | 'ERROR';
+type PageState = 'FIN_INIT' | 'IDLE' | 'LOADING' | 'SETTLED' | 'ERROR';
 
 const EMPTY: SellerBalanceView = { releasedNet: 0, openPayouts: 0, completedPayouts: 0, available: 0 };
 
@@ -27,9 +27,10 @@ function PayoutCenterInner() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setState((prev) => (prev === 'FIN_INIT' || prev === 'ERROR' ? 'LOADING' : prev));
     try {
       setBalance(await clearingApi(tenant).sellerBalance());
-      setState((prev) => (prev === 'FIN_INIT' ? 'IDLE' : prev));
+      setState((prev) => (prev === 'LOADING' ? 'IDLE' : prev));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'โหลดยอดไม่สำเร็จ');
       setState('ERROR');
@@ -63,7 +64,7 @@ function PayoutCenterInner() {
       title="Creator Payout Center"
       subtitle="ศูนย์รวมรายได้และการถอนเงินสำหรับครีเอเตอร์ พร้อมสรุปยอดสุทธิและภาษีหัก ณ ที่จ่าย"
     >
-      {state === 'FIN_INIT' ? (
+      {state === 'FIN_INIT' || state === 'LOADING' ? (
         <div className={s.panel}><div className={s.panelBody}><p className={s.hint}>กำลังโหลดศูนย์รับรายได้…</p></div></div>
       ) : (
         <>

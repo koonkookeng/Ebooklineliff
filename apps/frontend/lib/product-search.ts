@@ -54,8 +54,9 @@ export function toSearchParams(p: CatalogSearchParams): string {
 }
 
 export async function fetchCatalogSearch(params: CatalogSearchParams): Promise<SearchResponse> {
+  const { buildContextHeaders } = await import('./context-headers');
   const res = await fetch(`/api/search/catalog?${toSearchParams(params)}`, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...buildContextHeaders() },
     next: { revalidate: 60 },
   });
   if (!res.ok) throw new Error('Failed to search catalog');
@@ -63,7 +64,11 @@ export async function fetchCatalogSearch(params: CatalogSearchParams): Promise<S
 }
 
 export async function fetchPredictive(query: string, limit = 5): Promise<SearchCard[]> {
-  const res = await fetch(`/api/search/predictive?q=${encodeURIComponent(query)}&limit=${limit}`);
+  const { buildContextHeaders } = await import('./context-headers');
+  const res = await fetch(`/api/search/predictive?q=${encodeURIComponent(query)}&limit=${limit}`, {
+    headers: { Accept: 'application/json', ...buildContextHeaders() },
+    cache: 'no-store',
+  });
   if (!res.ok) throw new Error('Failed to fetch suggestions');
   return ((await res.json()) as SearchCard[]).slice(0, 5);
 }

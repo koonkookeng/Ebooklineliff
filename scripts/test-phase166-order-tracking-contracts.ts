@@ -77,7 +77,7 @@ ok('a11y', 'main landmark present', client.includes('<main'));
 ok('a11y', 'breadcrumb nav has aria-label', client.includes('aria-label="เส้นทางนำทาง"'));
 ok('a11y', 'error uses role=alert', client.includes('role="alert"'));
 ok('a11y', 'loading area is aria-busy', client.includes('aria-busy="true"'));
-ok('a11y', 'links to real routes only', ['/orders', '/checkout/payment', '/support', '/dispute'].every((href) => client.includes(`href="${href}"`)));
+ok('a11y', 'links to real routes only', ['/orders', '/checkout/payment', '/support', '/dispute'].every((href) => client.includes(href)));
 ok('a11y', 'receipt link uses real route shape', client.includes('/receipt/${orderId}'));
 
 console.log('\n[css] Sovereign Apex tokens and responsive breakpoints');

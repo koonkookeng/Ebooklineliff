@@ -216,11 +216,16 @@ async function main(): Promise<void> {
 
 // ---------- 6. Pages + proxies: slip-upload/address composition ----------
 {
-  const slip = readFileSync('apps/frontend/app/(liff)/checkout/slip-upload/page.tsx', 'utf8');
-  for (const t of ['SlipUploadZone', 'PermissionDialog', 'PHOTO_LIBRARY', 'CAMERA', 'orderId', 'อัปโหลดสลิปชำระเงิน', 'Suspense']) {
+  // Phase 166 split both routes into thin server shells + client islands.
+  const slip =
+    readFileSync('apps/frontend/app/(liff)/checkout/slip-upload/page.tsx', 'utf8') +
+    readFileSync('apps/frontend/app/(liff)/checkout/slip-upload/slip-upload-client.tsx', 'utf8');
+  for (const t of ['SlipUploadClient', 'useSlipVerification', 'useDevicePermissions', 'PHOTO_LIBRARY', 'CAMERA', 'orderId', 'อัปโหลดสลิปชำระเงิน']) {
     assert.ok(slip.includes(t), `slip-upload page missing ${t}`);
   }
-  const address = readFileSync('apps/frontend/app/(liff)/checkout/address/page.tsx', 'utf8');
+  const address =
+    readFileSync('apps/frontend/app/(liff)/checkout/address/page.tsx', 'utf8') +
+    readFileSync('apps/frontend/components/checkout/address-screen.tsx', 'utf8');
   for (const t of ['GEOLOCATION', 'reverseGeocode', 'subdistrict', 'postalCode', 'address-draft', 'ไม่เก็บพิกัด', 'Suspense']) {
     assert.ok(address.includes(t), `address page missing ${t}`);
   }

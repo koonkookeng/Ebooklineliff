@@ -1052,7 +1052,11 @@ function sectionWiring(): void {
     const source = read(path);
     for (const state of states) assert.ok(source.includes(state), `${path} missing state ${state}`);
   }
-  const liffSlip = read('apps/frontend/app/(liff)/checkout/slip-upload/page.tsx');
+  // Phase 166 split the route into a thin server shell + client island; the
+  // receiving-bank panel is composed by the island.
+  const liffSlip =
+    read('apps/frontend/app/(liff)/checkout/slip-upload/page.tsx') +
+    read('apps/frontend/app/(liff)/checkout/slip-upload/slip-upload-client.tsx');
   assert.ok(liffSlip.includes('ReceivingBankPanel'));
   const panel = read('apps/frontend/components/checkout/receiving-bank-panel.tsx');
   assert.ok(panel.includes('isPrimary'));

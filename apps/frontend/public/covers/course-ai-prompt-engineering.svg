@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#052e16"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#g)"/>
+  <text x="72" y="140" fill="#a7f3d0" font-family="sans-serif" font-size="34">ONLINE COURSE</text>
+  <text x="72" y="330" fill="#ffffff" font-family="sans-serif" font-size="84" font-weight="700">AI Prompt</text>
+  <text x="72" y="430" fill="#ffffff" font-family="sans-serif" font-size="84" font-weight="700">Engineering</text>
+  <text x="72" y="520" fill="#a7f3d0" font-family="sans-serif" font-size="38">สำหรับงานจริง · 6.5 ชั่วโมง</text>
+  <rect x="72" y="610" width="180" height="10" rx="5" fill="#a7f3d0"/>
+</svg>

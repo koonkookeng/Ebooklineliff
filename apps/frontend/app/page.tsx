@@ -1,14 +1,15 @@
-// SSOT screenshot/1_hub/hub.md + Phase 166 §6 A1 — Hub entry page.
+// SSOT screenshot/0_home/home.md — Omni-Apex E-Book & Course Storefront Home.
 // Canonical: apps/frontend/app/page.tsx
-// Server component: metadata only; the interactive hub is a client island.
+// Server entry: metadata only; the interactive storefront is a thin client island.
 import type { Metadata } from 'next';
-import { HubWorkspace } from '../components/hub/HubWorkspace';
+import { StorefrontHomepage } from '../components/home/StorefrontHomepage';
 
 export const metadata: Metadata = {
-  title: 'Sovereign Apex Ecosystem Hub',
-  description: 'ศูนย์รวมระบบ E-Commerce, E-Book, E-Learning และ Social Commerce สำหรับ Web App และ LINE Mini App',
+  title: 'Omni-Apex Storefront — E-Book & Online Courses',
+  description:
+    'หน้าร้าน E-Book และคอร์สออนไลน์ Omni-Apex พร้อมชุดสุดคุ้ม ระบบชำระเงินปลอดภัย และตรวจสอบสลิปอัตโนมัติ',
 };
 
 export default function Page() {
-  return <HubWorkspace />;
+  return <StorefrontHomepage />;
 }

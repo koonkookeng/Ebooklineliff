@@ -267,7 +267,10 @@ async function main(): Promise<void> {
   assert.ok(mw.includes("'/r/'"));
   assert.ok(mw.includes('line://app/'));
   assert.ok(mw.includes("'/resolve'"));
-  const page = readFileSync('apps/frontend/app/(liff)/resolve/page.tsx', 'utf8');
+  // Phase 166 split the route into a thin server shell + ResolveExperience island.
+  const page =
+    readFileSync('apps/frontend/app/(liff)/resolve/page.tsx', 'utf8') +
+    readFileSync('apps/frontend/components/resolve/ResolveExperience.tsx', 'utf8');
   for (const s of ['LIFF_INIT', 'IDLE', 'LOADING', 'SUCCESS', 'ERROR']) assert.ok(page.includes(s), `page missing ${s}`);
   assert.ok(page.includes('เปิดในเบราว์เซอร์'));
   assert.ok(page.includes('กลับหน้าหลัก'));

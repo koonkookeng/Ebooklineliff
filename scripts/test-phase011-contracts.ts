@@ -347,10 +347,17 @@ async function main(): Promise<void> {
     ok('service (BDD split + 1200g/55THB shipping + quotes + guards)');
   }
 
-  // IN_SCOPE LIFF cart route must hydrate the shared store and render the drawer.
-  const liffCart = fs.readFileSync('apps/frontend/app/(liff)/cart/page.tsx', 'utf8');
-  assert.ok(liffCart.includes('HybridCartDrawer') && liffCart.includes('cartStore.hydrate()'));
-  ok('LIFF cart route hydrates the shared store and renders the hybrid drawer');
+  // IN_SCOPE LIFF cart route must hydrate the shared store and render the cart.
+  // Phase 166 split the route into a thin server shell + CartPageClient island.
+  const liffCart =
+    fs.readFileSync('apps/frontend/app/(liff)/cart/page.tsx', 'utf8') +
+    fs.readFileSync('apps/frontend/components/cart/CartPageClient.tsx', 'utf8');
+  assert.ok(
+    liffCart.includes('CartPageClient') &&
+      liffCart.includes('cartStore.hydrate()') &&
+      liffCart.includes('สรุปยอดจากระบบ'),
+  );
+  ok('LIFF cart route hydrates the shared store and renders the cart summary');
 
   console.log(`\nphase011 contract tests: ${passed} groups passed`);
 }

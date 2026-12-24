@@ -24,6 +24,7 @@ const EMPTY_FEED: StorefrontFeed = {
   featuredProducts: [],
   bestsellerProducts: [],
   newReleases: [],
+  sections: [],
 };
 
 const QUICK_LINKS = [

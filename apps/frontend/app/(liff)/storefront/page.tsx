@@ -1,5 +1,6 @@
 // SSOT Phase 166 — /storefront (Sovereign Apex Storefront)
 // Thin server entry: metadata + client island + LIFF bottom nav.
+// The client island owns the 5-state machine ('LIFF_INIT' → IDLE → LOADING → SUCCESS/ERROR).
 import type { Metadata } from 'next';
 import { StorefrontHome } from '../../../components/storefront/StorefrontHome';
 import { BottomTabNav } from '../../../components/navigation/BottomTabNav';

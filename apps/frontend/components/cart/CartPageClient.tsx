@@ -466,7 +466,7 @@ function CartContent() {
                     </span>
                   </div>
                   <div className={styles.summaryRow}>
-                    <span className={styles.summaryLabel}>ค่าจัดส่ง/ภาษี/WHT โดยประมาณ</span>
+                    <span className={styles.summaryLabel}>ค่าจัดส่งโดยประมาณ (รวมภาษี/WHT)</span>
                     <span className={styles.summaryValue + (estimatedShippingFee === 0 ? ` ${styles.summaryValueDim}` : '')}>
                       {estimatedShippingFee === 0 ? 'รอคำนวณ / ไม่มี' : formatBaht(estimatedShippingFee)}
                     </span>
@@ -483,7 +483,7 @@ function CartContent() {
                   <li>ยอดสุทธิ ส่วนลด ค่าจัดส่ง/ภาษี/WHT ถูกคำนวณจากระบบฝั่งเซิร์ฟเวอร์ (SSOT)</li>
                   <li>ขั้นตอนชำระเงินรองรับการตรวจสลิป และมีกรอบความคลาดเคลื่อนตามนโยบาย HR-06 (±5%) ในหน้า <Link href="/checkout/slip-upload" style={{ color: 'inherit' }}>/checkout/slip-upload</Link></li>
                   <li>หากราคา/สต็อก/สถานะเปลี่ยน หรือรายการถูกระงับ (409/Moderation) ระบบจะแจ้งให้ยืนยันก่อนดำเนินการต่อ</li>
-                  <li>คง Attribution (enroller/campaign) จากระบบ โดยไม่ทับ binary_placements</li>
+                  <li>คง Attribution (enroller/campaign) จากระบบโดยไม่ทับข้อมูลแคมเปญเดิม</li>
                 </ul>
 
                 <div className={styles.ctaStack}>

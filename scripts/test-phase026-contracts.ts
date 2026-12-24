@@ -249,7 +249,8 @@ async function main(): Promise<void> {
   for (const [f, marker] of [
     ['apps/frontend/components/reader/CanvasReaderOverlay.tsx', 'EBOOK_PAGE'],
     ['apps/frontend/components/player/HLSPlayerOverlay.tsx', 'COURSE_LESSON'],
-    ['apps/frontend/app/(liff)/share/preview/page.tsx', 'SHARE_PREVIEW_MAX_PAGE'],
+    ['apps/frontend/app/(liff)/share/preview/page.tsx', 'SharePreviewLanding'],
+    ['apps/frontend/components/share/SharePreviewLanding.tsx', 'SHARE_PREVIEW_MAX_PAGE'],
     ['apps/frontend/components/pdp/ProductDetailPage.tsx', 'shareSlot'],
   ] as Array<[string, string]>) {
     assert.ok(readFileSync(f, 'utf8').includes(marker), `${f} missing ${marker}`);

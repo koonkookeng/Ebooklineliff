@@ -239,7 +239,10 @@ async function main(): Promise<void> {
   }
 
   // LIFF catalog viewport must implement all five mandated UI states.
-  const liffCatalog = fs.readFileSync('apps/frontend/app/(liff)/catalog/page.tsx', 'utf8');
+  // Phase 166 split the route into a thin server shell + CatalogHome island.
+  const liffCatalog =
+    fs.readFileSync('apps/frontend/app/(liff)/catalog/page.tsx', 'utf8') +
+    fs.readFileSync('apps/frontend/components/catalog/CatalogHome.tsx', 'utf8');
   for (const state of ['LIFF_INIT', 'IDLE', 'LOADING', 'SUCCESS', 'ERROR']) {
     assert.ok(liffCatalog.includes(`'${state}'`), `LIFF catalog missing UI state ${state}`);
   }

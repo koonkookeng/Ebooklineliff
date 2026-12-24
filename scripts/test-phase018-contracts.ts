@@ -322,8 +322,17 @@ async function main(): Promise<void> {
   await sectionGate();
   await sectionResume();
   // IN_SCOPE LIFF library route must exist with the RAM-guard 2-col grid.
-  const liffLibrary = fs.readFileSync('apps/frontend/app/(liff)/library/page.tsx', 'utf8');
-  assert.ok(liffLibrary.includes('MyLibraryView') && liffLibrary.includes('grid-cols-2'));
+  // Phase 166 moved the grid to the shared learning.module.css `.libraryGrid`
+  // (2 columns at mobile widths) rendered by the MyLibraryView island.
+  const liffLibrary =
+    fs.readFileSync('apps/frontend/app/(liff)/library/page.tsx', 'utf8') +
+    fs.readFileSync('apps/frontend/components/library/MyLibraryView.tsx', 'utf8') +
+    fs.readFileSync('apps/frontend/components/learning/learning.module.css', 'utf8');
+  assert.ok(
+    liffLibrary.includes('MyLibraryView') &&
+      liffLibrary.includes('libraryGrid') &&
+      liffLibrary.includes('grid-template-columns: repeat(2'),
+  );
   ok('LIFF library route present with 2-col RAM-guard grid');
   console.log(`\nphase018 contract tests: ${passed} groups passed`);
 }

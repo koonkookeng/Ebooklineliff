@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#6d28d9"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#g)"/>
+  <text x="48" y="110" fill="#ddd6fe" font-family="sans-serif" font-size="28">E-BOOK</text>
+  <text x="48" y="360" fill="#ffffff" font-family="sans-serif" font-size="54" font-weight="700">Mindset</text>
+  <text x="48" y="424" fill="#ffffff" font-family="sans-serif" font-size="54" font-weight="700">&amp; Growth</text>
+  <text x="48" y="492" fill="#ddd6fe" font-family="sans-serif" font-size="30">จิตวิทยา พัฒนาตัวเอง</text>
+  <rect x="48" y="700" width="140" height="8" rx="4" fill="#ddd6fe"/>
+  <text x="48" y="750" fill="#ddd6fe" font-family="sans-serif" font-size="24">Ebookline Studio</text>
+</svg>

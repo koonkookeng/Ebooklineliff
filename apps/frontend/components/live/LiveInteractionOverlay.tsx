@@ -10,6 +10,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { liveChatWindow } from '@repo/shared';
 import { useLiveSocket } from '../../hooks/useLiveSocket';
 import { extendLiveApi } from '../../lib/live/live-client';
+import styles from './live-interaction.module.css';
 
 interface ChatMsg {
   id: string;
@@ -96,17 +97,21 @@ export function LiveInteractionOverlay(props: { sessionId: string; token: string
   }
 
   return (
-    <div>
-      <div>
-        <span role="status">LIVE | {viewers.toLocaleString()} Viewers</span>
+    <div className={styles.root} data-testid="live-interaction-overlay">
+      <div className={styles.header}>
+        <span className={styles.viewerBadge} role="status">
+          <span className={styles.viewerDot} aria-hidden="true" />
+          LIVE | {viewers.toLocaleString()} Viewers
+        </span>
       </div>
 
-      <ul aria-live="polite">
+      <ul className={styles.list} aria-live="polite" aria-label="ข้อความแชทสด">
         {messages.map((msg) => (
-          <li key={msg.id}>
-            <span>{msg.displayName}: </span>
+          <li key={msg.id} className={styles.item}>
+            <span className={styles.name}>{msg.displayName}: </span>
             {msg.messageType === 'LINE_STICKER' && msg.stickerId ? (
               <img
+                className={styles.sticker}
                 src={`https://stickershop.line-scdn.net/stickershop/v1/sticker/${msg.stickerId}/android/sticker.png`}
                 alt="LINE Sticker"
                 width={64}
@@ -114,33 +119,48 @@ export function LiveInteractionOverlay(props: { sessionId: string; token: string
                 loading="lazy"
               />
             ) : (
-              <span>{msg.content}</span>
+              <span className={styles.text}>{msg.content}</span>
             )}
           </li>
         ))}
       </ul>
 
       <form
+        className={styles.form}
         onSubmit={(e) => {
           e.preventDefault();
           void send('TEXT');
         }}
       >
-        <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={500} placeholder="พิมพ์ข้อความแชตสด..." />
-        <button type="button" onClick={() => void send('LINE_STICKER')}>สติกเกอร์</button>
-        <button type="submit">ส่ง</button>
-        <button type="button" onClick={() => void raiseHand()} disabled={raiseState === 'LOADING'}>
-          {raiseState === 'SUCCESS' ? 'ยกมือแล้ว' : 'ยกมือถาม'}
-        </button>
+        <input
+          className={styles.input}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          maxLength={500}
+          placeholder="พิมพ์ข้อความแชตสด..."
+          aria-label="พิมพ์ข้อความแชตสด"
+        />
+        <div className={styles.actions}>
+          <button type="button" className={styles.btn} onClick={() => void send('LINE_STICKER')}>สติกเกอร์</button>
+          <button
+            type="button"
+            className={styles.btn}
+            onClick={() => void raiseHand()}
+            disabled={raiseState === 'LOADING'}
+          >
+            {raiseState === 'SUCCESS' ? 'ยกมือแล้ว' : 'ยกมือถาม'}
+          </button>
+          <button type="submit" className={`${styles.btn} ${styles.btnPrimary}`}>ส่งข้อความ</button>
+        </div>
       </form>
 
       {poll && (
-        <div role="dialog" aria-label={poll.question}>
-          <p>{poll.question}</p>
-          <ul>
+        <div className={styles.poll} role="dialog" aria-label={poll.question}>
+          <p className={styles.pollTitle}>{poll.question}</p>
+          <ul className={styles.pollList}>
             {poll.options.map((o) => (
               <li key={o.optionId}>
-                <button type="button" onClick={() => void vote(o.optionId)}>
+                <button type="button" className={styles.pollBtn} onClick={() => void vote(o.optionId)}>
                   {o.text} ({o.percentage}%)
                 </button>
               </li>

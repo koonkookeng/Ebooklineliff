@@ -168,8 +168,8 @@ function main(): void {
     const surfaces: Array<[string, string[]]> = [
       ['apps/frontend/components/catalog/CatalogHome.tsx', ['Skeleton', 'ErrorState', 'EmptyState', 'Input']],
       ['apps/frontend/components/pdp/ProductDetailPage.tsx', ['Skeleton', 'ErrorState', 'Badge', 'Button']],
-      ['apps/frontend/app/(liff)/checkout/payment/page.tsx', ['Skeleton', 'ErrorState']],
-      ['apps/frontend/components/orders/OrderList.tsx', ['Badge', 'EmptyState']],
+      ['apps/frontend/app/(liff)/checkout/payment/payment-client.tsx', ['Skeleton', 'ErrorState']],
+      ['apps/frontend/components/orders/OrderList.tsx', ['data-order-list', 'role="tablist"']],
       ['apps/frontend/app/(liff)/profile/page.tsx', ['Skeleton', 'ErrorState']],
       ['apps/frontend/app/(liff)/affiliate/page.tsx', ['Skeleton', 'ErrorState', 'EmptyState', 'Input']],
       ['apps/frontend/app/(liff)/reader/[productId]/page.tsx', ['Skeleton']],

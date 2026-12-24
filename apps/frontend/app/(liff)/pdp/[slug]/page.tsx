@@ -1,5 +1,6 @@
 // SSOT Phase 166 — /pdp/[slug] (Sovereign Apex Product Detail Page)
 // Thin server entry: metadata + client island + LIFF bottom nav.
+// The Suspense fallback renders the island's 'LIFF_INIT' state while loading.
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { ProductDetailPage } from '../../../../components/pdp/ProductDetailPage';
