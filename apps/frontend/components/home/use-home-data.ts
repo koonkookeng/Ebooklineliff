@@ -62,7 +62,7 @@ export function useHomeData(
 
   // Feed: IDLE -> LOADING -> SUCCESS | ERROR
   useEffect(() => {
-    if (state !== 'IDLE' || platform === null) return;
+    if (platform === null) return;
     let cancelled = false;
     setState('LOADING');
     setError(null);
@@ -84,11 +84,11 @@ export function useHomeData(
     return () => {
       cancelled = true;
     };
-  }, [state, platform, tenantId, reloadNonce]);
+  }, [platform, tenantId, reloadNonce]);
 
   // Trust panel: independent state machine so commerce stays available.
   useEffect(() => {
-    if (trustState !== 'IDLE' || platform === null) return;
+    if (platform === null) return;
     let cancelled = false;
     setTrustState('LOADING');
     setTrustError(null);
@@ -106,7 +106,7 @@ export function useHomeData(
     return () => {
       cancelled = true;
     };
-  }, [trustState, platform, tenantId, reloadNonce]);
+  }, [platform, tenantId, reloadNonce]);
 
   return { state, trustState, feed, trust, error, trustError, retry, retryTrust };
 }
