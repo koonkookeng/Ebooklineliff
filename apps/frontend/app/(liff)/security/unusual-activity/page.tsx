@@ -81,8 +81,13 @@ function SecurityInner() {
     try {
       await postAnomaly<boolean>(tenant, 'block', {});
       setToast('บล็อกเซสชันที่ผิดปกติเรียบร้อยแล้ว');
+      try {
+        const rows = await postAnomaly<LoginHistoryEntry[]>(tenant, 'history', { limit: 20 });
+        setHistory(rows);
+      } catch {
+        // history refresh is best-effort after a successful block
+      }
       setState('SUCCESS');
-      await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'บล็อกไม่สำเร็จ');
       setState('ERROR');

@@ -9,6 +9,16 @@ import { useGroupBuy } from '../../../../hooks/useGroupBuy';
 import { BuddyPassShareCard } from '../../../../components/group-buying/BuddyPassShareCard';
 import styles from '../../group5.module.css';
 
+function statusLabel(s?: string): string {
+  const map: Record<string, string> = {
+    WAITING_FOR_MEMBERS: 'รอสมาชิกครบ',
+    COMPLETED: 'ครบแล้ว',
+    EXPIRED: 'หมดเวลา',
+    CANCELLED: 'ยกเลิก',
+  };
+  return s ? (map[s] ?? s) : '—';
+}
+
 function GroupRoomInner() {
   const params = useParams<{ roomId: string }>();
   const search = useSearchParams();
@@ -17,6 +27,23 @@ function GroupRoomInner() {
   const roomId = params.roomId;
   const { status, error, detail, completedProductId, join, retry } = useGroupBuy(roomId);
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  async function copyRoomLink() {
+    const url = typeof window !== 'undefined' ? window.location.href : `/group-buy/${roomId}`;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }
 
   async function onJoin() {
     setBusy(true);
@@ -39,7 +66,8 @@ function GroupRoomInner() {
           </div>
           <div className={styles.badgeRow}>
             <span className={`${styles.badge} ${styles.mono}`}>Room: {roomId?.slice(0, 10) ?? '—'}…</span>
-            {detail && <span className={`${styles.badge} ${detail.status === 'WAITING_FOR_MEMBERS' ? styles.badgeWarn : styles.badgeEmerald}`}>{detail.status}</span>}
+            {detail && <span className={`${styles.badge} ${detail.status === 'WAITING_FOR_MEMBERS' ? styles.badgeWarn : detail.status === 'COMPLETED' ? styles.badgeEmerald : styles.badgeDanger}`}>{statusLabel(detail.status)}</span>}
+            <button type="button" className={`${styles.btn} ${styles.btnGhost}`} onClick={() => void copyRoomLink()}>{copied ? 'คัดลอกลิงก์แล้ว ✓' : 'คัดลอกลิงก์ห้อง'}</button>
           </div>
         </header>
 
@@ -94,7 +122,7 @@ function GroupRoomInner() {
                 </div>
                 <div className={styles.actionRow}>
                   <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => void onJoin()} disabled={busy || detail.status !== 'WAITING_FOR_MEMBERS'}>
-                    {busy ? 'กำลังเข้าร่วม…' : detail.status === 'WAITING_FOR_MEMBERS' ? 'ชำระเงิน & เข้าร่วมห้อง' : `สถานะ: ${detail.status}`}
+                    {busy ? 'กำลังเข้าร่วม…' : detail.status === 'WAITING_FOR_MEMBERS' ? 'ชำระเงิน & เข้าร่วมห้อง' : `สถานะ: ${statusLabel(detail.status)}`}
                   </button>
                   <Link href={`/support${tenantQ}`} className={`${styles.btn} ${styles.btnGhost}`}>ขอความช่วยเหลือ</Link>
                 </div>

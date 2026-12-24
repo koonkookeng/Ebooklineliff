@@ -1,4 +1,4 @@
-// SSOT Phase 077 §1 + Phase 166 §2.3 (A7) — Order history (tabbed, responsive)
+// SSOT Phase 077 §1 + Phase 166 — Order history (tabbed, responsive, Sovereign Apex)
 // Canonical: apps/frontend/components/orders/OrderList.tsx
 'use client';
 
@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import type { Order } from '../../lib/checkout';
 import { OrderStatusEnumFromOrder as OrderStatusEnum } from '@repo/shared';
-import styles from '../learning/learning.module.css';
+import styles from './orders.module.css';
 
 type TabType = 'ALL' | 'PENDING' | 'SHIPPING' | 'COMPLETED' | 'CANCELLED';
 
@@ -47,8 +47,8 @@ export function OrderList({ orders }: { orders: Order[] }) {
   });
 
   return (
-    <div>
-      <div role="tablist" aria-label="สถานะคำสั่งซื้อ" className={styles.pills} style={{ marginBottom: 16 }}>
+    <div data-order-list="true">
+      <div role="tablist" aria-label="สถานะคำสั่งซื้อ" className={styles.tabs}>
         {TABS.map((t) => (
           <button
             key={t.value}
@@ -58,70 +58,79 @@ export function OrderList({ orders }: { orders: Order[] }) {
             aria-controls="orders-panel"
             aria-selected={activeTab === t.value}
             onClick={() => setActiveTab(t.value)}
-            className={`${styles.pill} ${activeTab === t.value ? styles.pillActive : ''}`}
+            className={`${styles.tab} ${activeTab === t.value ? styles.tabActive : ''}`}
+            data-filter={t.value}
           >
             {t.label}
           </button>
         ))}
       </div>
 
-      <div id="orders-panel" role="tabpanel" aria-labelledby={`orders-tab-${activeTab}`} className={styles.stack}>
+      <div id="orders-panel" role="tabpanel" aria-labelledby={`orders-tab-${activeTab}`} className={styles.listWrap}>
         {filtered.length === 0 ? (
-          <div className={styles.panel}>
-            <div className={styles.stateBox}>
-              <div className={styles.stateIcon}>🧾</div>
-              <h2 className={styles.stateTitle}>ไม่มีรายการคำสั่งซื้อ</h2>
-              <p className={styles.stateText}>เมื่อคุณสั่งซื้อสินค้า รายการจะแสดงที่นี่ พร้อมสถานะการชำระและการจัดส่ง</p>
-              <div className={styles.linkRow} style={{ justifyContent: 'center' }}>
-                <Link className={`${styles.btn} ${styles.btnPrimary}`} href="/storefront">ไปหน้าร้าน</Link>
-                <Link className={`${styles.btn} ${styles.btnGhost}`} href="/cart">ดูตะกร้า</Link>
-              </div>
+          <div className={styles.stateBox}>
+            <div className={styles.stateIcon} aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <path d="M14 2v6h6" />
+                <path d="M16 13H8" />
+                <path d="M16 17H8" />
+              </svg>
             </div>
+            <h3 className={styles.stateTitle}>ไม่พบรายการในสถานะนี้</h3>
+            <p className={styles.stateText}>ลองเลือกสถานะอื่น หรือกลับไปดูรายการคำสั่งซื้อทั้งหมด</p>
           </div>
         ) : (
-          filtered.map((order) => (
-            <article key={order.id} className={`${styles.panel} ${styles.orderCard}`}>
-              <div className={styles.orderTop}>
-                <div>
-                  <div className={styles.dim} style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '.5px' }}>เลขที่คำสั่งซื้อ</div>
-                  <div className={styles.orderNo}>{order.orderNumber}</div>
-                  <div className={styles.orderMeta}>{new Date(order.createdAt).toLocaleString('th-TH')}</div>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <span className={`${styles.badge} ${toneClass(order.orderStatus)}`}>{STATUS_LABEL[order.orderStatus] ?? order.orderStatus}</span>
-                </div>
-              </div>
-
-              <div className={styles.orderItems}>
-                {order.orderItems.map((item) => (
-                  <div key={item.id} className={styles.orderItem}>
-                    <span className={styles.orderItemName}>{item.productTitle}</span>
-                    <span className={styles.muted}>x{item.quantity}</span>
+          <div className={styles.stack}>
+            {filtered.map((order) => (
+              <article key={order.id} className={styles.orderCard} data-order-status={order.orderStatus}>
+                <div className={styles.orderTop}>
+                  <div>
+                    <div className={styles.orderLabel}>เลขที่คำสั่งซื้อ</div>
+                    <div className={styles.orderNo}>{order.orderNumber}</div>
+                    <div className={styles.orderMeta}>{new Date(order.createdAt).toLocaleString('th-TH')}</div>
                   </div>
-                ))}
-              </div>
+                  <div className={styles.orderStatusWrap}>
+                    <span className={`${styles.badge} ${toneClass(order.orderStatus)}`}>
+                      {STATUS_LABEL[order.orderStatus] ?? order.orderStatus}
+                    </span>
+                  </div>
+                </div>
 
-              <div className={styles.orderBottom}>
-                <div>
-                  <div className={styles.dim} style={{ fontSize: 11 }}>ยอดสุทธิ</div>
-                  <div className={styles.orderTotal}>฿{order.netAmount.toLocaleString()}</div>
+                <div className={styles.orderItems}>
+                  {order.orderItems.map((item) => (
+                    <div key={item.id} className={styles.orderItem}>
+                      <span className={styles.orderItemName}>{item.productTitle}</span>
+                      <span className={styles.orderQty}>x{item.quantity}</span>
+                    </div>
+                  ))}
                 </div>
-                <div className={styles.row}>
-                  <Link href={`/orders/${order.id}/tracking`} className={`${styles.btn} ${styles.btnGhost} ${styles.btnSm}`}>
-                    ติดตามพัสดุ
-                  </Link>
-                  <Link href={`/receipt/${order.id}`} className={`${styles.btn} ${styles.btnGhost} ${styles.btnSm}`}>
-                    ใบเสร็จ
-                  </Link>
-                  {isDigital(order) && order.orderStatus === 'COMPLETED' && (
-                    <Link href={digitalHref(order)} className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}>
-                      เข้าชม/อ่านเลย
+
+                <div className={styles.orderBottom}>
+                  <div>
+                    <div className={styles.orderTotalLabel}>ยอดสุทธิ</div>
+                    <div className={styles.orderTotal}>฿{order.netAmount.toLocaleString('th-TH')}</div>
+                  </div>
+                  <div className={styles.orderActions}>
+                    <Link href={`/orders/${order.id}/tracking`} className={`${styles.btn} ${styles.btnGhost} ${styles.btnSm}`}>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 5v3h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                      ติดตามพัสดุ
                     </Link>
-                  )}
+                    <Link href={`/receipt/${order.id}`} className={`${styles.btn} ${styles.btnGhost} ${styles.btnSm}`}>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+                      ใบเสร็จ
+                    </Link>
+                    {isDigital(order) && order.orderStatus === 'COMPLETED' && (
+                      <Link href={digitalHref(order)} className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 3l14 9-14 9V3z"/></svg>
+                        เข้าชม/อ่านเลย
+                      </Link>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </article>
-          ))
+              </article>
+            ))}
+          </div>
         )}
       </div>
     </div>

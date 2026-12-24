@@ -287,6 +287,7 @@ function CheckoutInner() {
                 </div>
               </div>
               <div className={styles.successLinks}>
+                <a className={styles.primaryBtn} href="/checkout/slip-upload">อัปโหลดสลิป / ตรวจสอบการชำระเงิน</a>
                 <a className={styles.ghostBtn} href="/cart">กลับไปตะกร้า</a>
                 <a className={styles.ghostBtn} href="/storefront">เลือกสินค้าต่อ</a>
               </div>
@@ -350,7 +351,7 @@ function CheckoutInner() {
                   <div className={styles.panelHead}>
                     <div>
                       <h2 id="checkout-payment-title" className={styles.panelTitle}>วิธีชำระเงิน</h2>
-                      <p className={styles.panelSub}>ชำระผ่าน PromptPay QR และแนบสลิปเพื่อยืนยันอัตโนมัติ</p>
+                      <p className={styles.panelSub}>ชำระผ่านช่องทางที่ระบบอนุญาต และแนบสลิปเพื่อยืนยันอัตโนมัติ</p>
                     </div>
                     <span className={`${styles.badge} ${styles.badgeEmerald}`}>พร้อมใช้งาน</span>
                   </div>
@@ -358,8 +359,8 @@ function CheckoutInner() {
                     <div className={styles.methodCard}>
                       <span className={styles.methodIcon}><QrIcon /></span>
                       <div className={styles.methodBody}>
-                        <strong>PromptPay QR</strong>
-                        <p>สร้าง QR จากระบบตามยอดคำสั่งซื้อจริง รองรับการตรวจสลิปและอัปเดตสถานะอัตโนมัติ</p>
+                        <strong>PromptPay / โอนบัญชีที่ขึ้นบัญชีขาว (Whitelisted)</strong>
+                        <p>สร้าง QR/ข้อมูลชำระจากระบบตามยอดคำสั่งซื้อจริง และอัปโหลดสลิปที่ <a href="/checkout/slip-upload" style={{ color: 'inherit' }}>/checkout/slip-upload</a> เพื่อตรวจสอบอัตโนมัติ</p>
                       </div>
                       <span className={styles.methodCheck}><CheckIcon /></span>
                     </div>
@@ -373,7 +374,15 @@ function CheckoutInner() {
                       </li>
                       <li className={styles.guardItem}>
                         <span className={styles.guardIcon}><ShieldIcon /></span>
-                        <span>หลังชำระเงินสำเร็จ ระบบจะปลดล็อกสิทธิ์ตามสถานะคำสั่งซื้อที่ยืนยันแล้ว</span>
+                        <span>ตรวจสลิปตามเงื่อนไขระบบ รวมกรอบความคลาดเคลื่อน HR-06 (±5%) และสถานะ Approved by Grace เมื่อระบบอนุญาต</span>
+                      </li>
+                      <li className={styles.guardItem}>
+                        <span className={styles.guardIcon}><ShieldIcon /></span>
+                        <span>หลังคำสั่งซื้อเคลียร์ 3 เงื่อนไข ระบบจะปลดล็อกสิทธิ์ตามสถานะที่ยืนยันแล้ว (ไม่คำนวณ CV/PV บน Client)</span>
+                      </li>
+                      <li className={styles.guardItem}>
+                        <span className={styles.guardIcon}><ShieldIcon /></span>
+                        <span>คง Attribution (enroller/campaign) ตามระบบ โดยไม่ทับ binary_placements หรือสร้าง Loop ใน Lineage</span>
                       </li>
                     </ul>
                   </div>
@@ -402,7 +411,7 @@ function CheckoutInner() {
                             <strong>{formatBaht(cart.physicalSubtotal)}</strong>
                           </div>
                           <div className={styles.summaryRow}>
-                            <span>ค่าจัดส่ง (โดยประมาณ)</span>
+                            <span>ค่าจัดส่ง/ภาษี/WHT (โดยประมาณ)</span>
                             <strong>{cart.estimatedShippingFee === 0 ? '—' : formatBaht(cart.estimatedShippingFee)}</strong>
                           </div>
                           {cart.appliedDiscountAmount > 0 ? (
@@ -463,8 +472,10 @@ function CheckoutInner() {
                 </section>
 
                 <div className={styles.footerNote}>
-                  <strong>หมายเหตุ:</strong> การชำระเงินจะสร้างคำสั่งซื้อจากรายการในตะกร้าปัจจุบัน
-                  หากราคาหรือสถานะสินค้าเปลี่ยนแปลง กรุณากลับไปตรวจสอบที่ตะกร้าก่อนยืนยัน
+                  <strong>หมายเหตุ:</strong> การชำระเงินจะสร้างคำสั่งซื้อจากรายการในตะกร้าปัจจุบัน (แนบ X-Idempotency-Key ฝั่งระบบ)
+                  หากพบสถานะราคา/สต็อก/คำสั่งซื้อเปลี่ยน (เช่น QUOTE_EXPIRED / PRICE_CHANGED / MODERATION_LOCKED) กรุณากลับไปตรวจสอบที่ <a href="/cart" style={{ color: 'inherit' }}>/cart</a> ก่อนยืนยัน
+                  <br />
+                  <span>ยอมรับนโยบายที่เกี่ยวข้อง: <a href="/consent" style={{ color: 'inherit' }}>/consent (PDPA)</a> · ช่วยเหลือ <a href="/support" style={{ color: 'inherit' }}>/support</a> · ข้อพิพาท <a href="/dispute" style={{ color: 'inherit' }}>/dispute</a> · ตรวจสอบใบรับรอง <a href="/verify/certificate/sample-certificate" style={{ color: 'inherit' }}>/verify/certificate/[certificateNo]</a></span>
                 </div>
               </aside>
             </div>

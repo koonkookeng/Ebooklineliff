@@ -24,6 +24,11 @@ function BuilderInner() {
       title="Course Builder"
       subtitle={`จัดการโครงสร้างบทเรียน อัปโหลดวิดีโอ HLS และสร้างแบบทดสอบสำหรับคอร์ส ${params.id}`}
     >
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <a className={s.bannerRetry} href="/merchant/products">← กลับรายการสินค้า</a>
+        <a className={s.bannerRetry} href="/builder">Universal Builder</a>
+        <span className={s.hint}>Tenant: <span className={s.mono}>{slug}</span> · Course: <span className={s.mono}>{params.id}</span></span>
+      </div>
       {(status === 'STUDIO_INIT' || status === 'IDLE') && (
         <div className={s.panel}><div className={s.panelBody}><p className={s.hint}>กำลังโหลดโครงสร้างคอร์ส…</p></div></div>
       )}

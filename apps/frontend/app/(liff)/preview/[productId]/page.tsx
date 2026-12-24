@@ -66,7 +66,9 @@ function LiffPreviewInner() {
           <Link className={styles.navLink} href="/library">คลังของฉัน</Link>
           <Link className={styles.navLink} href="/storefront">ร้านค้า</Link>
           <Link className={styles.navLink} href="/share">แชร์สินค้า</Link>
+          <Link className={styles.navLink} href="/dispute">แจ้งปัญหา/โต้แย้ง</Link>
           <Link className={styles.navLink} href="/support">ช่วยเหลือ</Link>
+          <Link className={styles.navLink} href="/consent">ความเป็นส่วนตัว</Link>
         </div>
       </div>
     </main>

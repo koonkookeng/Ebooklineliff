@@ -226,7 +226,7 @@ function CampaignsInner({ tenantId: tenantProp }: Props) {
           <span className={styles.utilityPill}>Tenant: <strong>{tenant}</strong></span>
         </div>
         <div className={styles.utilityMeta}>
-          <span>ข้อมูลแคมเปญและคูปองจากระบบจริง (SSOT)</span>
+          <span>ข้อมูลแคมเปญ/คูปอง/ระยะเวลา/สิทธิ์จากระบบจริง (SSOT) · ซ่อนรายการที่ถูกระงับทันที</span>
         </div>
       </div>
 
@@ -409,8 +409,9 @@ function CampaignsInner({ tenantId: tenantProp }: Props) {
                               )}
                             </div>
                             <div className={styles.cardActions}>
-                              <Link href="/catalog" className={styles.cardBtnPrimary}>เลือกสินค้า</Link>
+                              <Link href={`/catalog?campaign=${encodeURIComponent(c.slug)}`} className={styles.cardBtnPrimary}>เลือกสินค้า</Link>
                               <Link href="/cart" className={styles.cardBtnSecondary}>ไปตะกร้า</Link>
+                              <Link href={`/share/preview?campaign=${encodeURIComponent(c.slug)}`} className={styles.cardBtnSecondary}>ตัวอย่างแชร์</Link>
                               <Link href="/share" className={styles.cardBtnSecondary} aria-label={`แชร์แคมเปญ ${c.name}`}>
                                 <Icon name="share" />
                               </Link>
@@ -472,7 +473,8 @@ function CampaignsInner({ tenantId: tenantProp }: Props) {
               <ul className={styles.railList}>
                 <li>ส่วนลดและสิทธิ์ถูกคำนวณจากระบบจริงตอนตรวจสอบโค้ด</li>
                 <li>บางแคมเปญอาจมีเงื่อนไขสินค้า จำนวน หรือช่วงเวลาจำกัด</li>
-                <li>เมื่อพร้อมชำระเงิน สามารถกลับไปที่ตะกร้าและดำเนินการต่อได้</li>
+                <li>เมื่อพร้อมชำระเงิน ดำเนินการต่อที่ <Link href="/checkout">/checkout</Link> และอัปโหลดสลิปที่ <Link href="/checkout/slip-upload">/checkout/slip-upload</Link> (รวมเงื่อนไข HR-06 ตามระบบตรวจสอบ)</li>
+                <li>คง Attribution (enroller / campaign) จาก /resolve โดยไม่ทับ binary_placements หรือสร้าง Loop ใน Lineage</li>
               </ul>
             </div>
 
@@ -480,9 +482,12 @@ function CampaignsInner({ tenantId: tenantProp }: Props) {
               <h2 className={styles.railTitle}><Icon name="arrow" /> ทางลัดที่เกี่ยวข้อง</h2>
               <div className={styles.railLinks}>
                 <Link href="/flash-sale" className={styles.railLink}>Flash Sale <span>ดีลจำกัดเวลา</span></Link>
+                <Link href="/group-buy/active" className={styles.railLink}>Group Buy <span>ห้องรวมกลุ่ม</span></Link>
                 <Link href="/cart" className={styles.railLink}>ตะกร้าสินค้า <span>{cartCount} ชิ้น</span></Link>
                 <Link href="/recommendations" className={styles.railLink}>สินค้าแนะนำ <span>คัดมาให้คุณ</span></Link>
+                <Link href="/verify/certificate/sample-certificate" className={styles.railLink}>ตรวจสอบใบรับรอง <span>Verify</span></Link>
                 <Link href="/support" className={styles.railLink}>ขอความช่วยเหลือ <span>Support</span></Link>
+                <Link href="/dispute" className={styles.railLink}>ข้อพิพาท <span>Dispute</span></Link>
               </div>
             </div>
           </aside>

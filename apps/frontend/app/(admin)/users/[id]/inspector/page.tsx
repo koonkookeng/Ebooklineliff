@@ -73,45 +73,54 @@ export default function UserInspectorPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen text-slate-100" style={{ background: 'radial-gradient(1100px 600px at 78% -10%, rgba(16,185,129,0.16), transparent 60%), radial-gradient(900px 500px at 8% 0%, rgba(245,196,81,0.08), transparent 55%), linear-gradient(180deg, #070d1a 0%, #060b16 100%)' }}>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <p className="text-xs text-slate-500 mb-2">Admin · 360° User Inspector</p>
+        <div className="mb-6">
+          <p className="text-[11px] font-bold tracking-[0.18em] uppercase text-emerald-400/90 mb-2">Admin · 360° User Inspector</p>
+          <h1 className="text-3xl font-bold text-white">ตรวจสอบผู้ใช้แบบ 360°</h1>
+          <p className="text-slate-400 mt-1">ดูโปรไฟล์ กิจกรรม ความเสี่ยง และดำเนินการดูแลบัญชีจากมุมมองเดียว</p>
+          <div className="mt-4 flex flex-wrap gap-2 text-xs">
+            <a href="/admin/users" className="rounded-full border border-slate-700/60 bg-slate-900/40 px-3 py-1.5 text-slate-300 hover:text-white">← กลับหน้าผู้ใช้</a>
+            <a href="/admin/kyc-queue" className="rounded-full border border-slate-700/60 bg-slate-900/40 px-3 py-1.5 text-slate-300 hover:text-white">คิว KYC</a>
+            <a href="/dashboard/audit-logs" className="rounded-full border border-slate-700/60 bg-slate-900/40 px-3 py-1.5 text-slate-300 hover:text-white">Audit Logs</a>
+          </div>
+        </div>
 
         {state === 'INSPECTOR_INIT' && (
           <div className="space-y-4 animate-pulse" aria-busy="true">
-            <div className="h-28 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800" />
-            <div className="grid grid-cols-3 gap-4">
-              {[0, 1, 2].map((i) => <div key={i} className="h-32 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800" />)}
+            <div className="h-28 rounded-xl bg-[#111e30]/80 border border-slate-700/40" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {[0, 1, 2].map((i) => <div key={i} className="h-32 rounded-xl bg-[#111e30]/80 border border-slate-700/40" />)}
             </div>
           </div>
         )}
 
         {state === 'ERROR' && !profile && (
-          <div className="rounded-xl border border-rose-300 bg-rose-50 p-6 text-sm text-rose-700" role="alert">
+          <div className="rounded-xl border border-rose-500/30 bg-rose-950/40 p-6 text-sm text-rose-200" role="alert">
             <p className="font-bold">โหลดข้อมูลไม่สำเร็จ{error ? `: ${error}` : ''}</p>
-            <p className="text-xs mt-1">Error code: INSPECTOR_FETCH_FAILED · ตรวจสอบสิทธิ์/เครือข่ายแล้วลองใหม่</p>
-            <button onClick={load} className="mt-3 px-4 py-2 rounded-lg bg-rose-600 text-white text-sm">Retry Sync</button>
+            <p className="text-xs mt-1 text-rose-200/80">Error code: INSPECTOR_FETCH_FAILED · ตรวจสอบสิทธิ์/เครือข่ายแล้วลองใหม่</p>
+            <button onClick={load} className="mt-3 px-4 py-2 rounded-lg bg-rose-600 text-white text-sm hover:bg-rose-500">ลองใหม่</button>
           </div>
         )}
 
         {profile && state !== 'INSPECTOR_INIT' && (
           <>
             {anomaly?.anomalous && (
-              <div className="mb-4 rounded-xl border border-orange-400 bg-orange-50 p-4 text-sm text-orange-800" role="alert">
-                ตรวจพบ SUSPICIOUS_CONCURRENCY — {anomaly.distinctIps.length} IPs ใน 60 วินาที · แนะนำ Revoke Sessions ทันที
+              <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-950/40 p-4 text-sm text-amber-100" role="alert">
+                ตรวจพบความเคลื่อนไหวผิดปกติ (SUSPICIOUS_CONCURRENCY) — {anomaly.distinctIps.length} IPs ใน 60 วินาที · แนะนำ Revoke Sessions ทันที
               </div>
             )}
             {toast && state === 'SUCCESS' && (
-              <div className="mb-4 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-700" role="status">{toast}</div>
+              <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-950/40 p-3 text-sm text-emerald-200" role="status">{toast}</div>
             )}
             {error && state === 'ERROR' && (
-              <div className="mb-4 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-700" role="alert">
-                {error} <button onClick={load} className="ml-2 underline">Retry</button>
+              <div className="mb-4 rounded-lg border border-rose-500/30 bg-rose-950/40 p-3 text-sm text-rose-200" role="alert">
+                {error} <button onClick={load} className="ml-2 underline">ลองใหม่</button>
               </div>
             )}
             <div className="relative">
               {state === 'LOADING' && (
-                <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/50 dark:bg-slate-950/50 rounded-xl">
+                <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#060b16]/50 rounded-xl">
                   <span className="h-8 w-8 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" aria-label="กำลังโหลด" />
                 </div>
               )}

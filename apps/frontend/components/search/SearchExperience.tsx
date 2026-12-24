@@ -20,6 +20,7 @@ const PRODUCT_TYPES: Array<{ key: string; label: string }> = [
   { key: 'ELEARNING_COURSE', label: 'คอร์สเรียน' },
   { key: 'PHYSICAL_BOOK', label: 'หนังสือ' },
   { key: 'HYBRID_BUNDLE', label: 'แพ็กเกจ' },
+  { key: 'LIVE_CLASS', label: 'Live/Session' },
 ];
 
 const SORTS: Array<{ key: string; label: string }> = [
@@ -311,7 +312,7 @@ function SearchInner({ tenantId: tenantProp }: { tenantId?: string }) {
           <span className={styles.utilityPill}>Tenant: <strong>{tenantId}</strong></span>
         </div>
         <div className={styles.utilityMeta}>
-          <span>ผลการค้นหา ราคา และสถานะสต็อกจากระบบจริง (SSOT)</span>
+          <span>ผลการค้นหา ราคา สถานะสต็อก และป้ายสิทธิ์จากระบบจริง (SSOT) · ซ่อนรายการที่ถูกระงับทันที</span>
         </div>
       </div>
 
@@ -477,10 +478,13 @@ function SearchInner({ tenantId: tenantProp }: { tenantId?: string }) {
               <div className={styles.stateCard}>
                 <div className={styles.stateIcon} data-tone="gold"><Icon name="search" /></div>
                 <h2 className={styles.stateTitle}>ไม่พบผลลัพธ์ที่ตรงกับคำค้นหา</h2>
-                <p className={styles.stateText}>ลองใช้คำอื่น หรือล้างตัวกรองเพื่อดูสินค้าทั้งหมด</p>
+                <p className={styles.stateText}>ลองตรวจคำค้นหา ใช้คำที่ใกล้เคียง หรือล้างตัวกรอง/ประเภทเพื่อดูสินค้าทั้งหมด</p>
                 <div className={styles.stateActions}>
                   <button type="button" className={styles.primaryBtn} onClick={clearQuery}>ล้างคำค้นหา</button>
+                  <button type="button" className={styles.secondaryBtn} onClick={() => { setSelectedType('ALL'); setSortBy('RELEVANCE'); setPage(1); }}>ล้างตัวกรอง</button>
                   <Link href="/catalog" className={styles.ghostBtn}>เปิดแคตตาล็อก</Link>
+                  <Link href="/flash-sale" className={styles.ghostBtn}>Flash Sale</Link>
+                  <Link href="/support" className={styles.ghostBtn}>ช่วยเหลือ</Link>
                 </div>
               </div>
             )}
@@ -535,6 +539,8 @@ function SearchInner({ tenantId: tenantProp }: { tenantId?: string }) {
                 <li><Link href="/recommendations" className={styles.railLink}>สินค้าแนะนำ <span>→</span></Link></li>
                 <li><Link href="/flash-sale" className={styles.railLink}>Flash Sale <span>→</span></Link></li>
                 <li><Link href="/campaigns" className={styles.railLink}>แคมเปญ <span>→</span></Link></li>
+                <li><Link href="/group-buy/active" className={styles.railLink}>ห้องรวมกลุ่ม <span>→</span></Link></li>
+                <li><Link href="/share/preview" className={styles.railLink}>ตัวอย่างลิงก์แชร์ <span>→</span></Link></li>
                 <li><Link href="/catalog" className={styles.railLink}>แคตตาล็อก <span>→</span></Link></li>
                 <li><Link href="/cart" className={styles.railLink}>ตะกร้าสินค้า <span>→</span></Link></li>
               </ul>

@@ -331,16 +331,18 @@ export function ReceiptClient({ orderId, accent }: ReceiptClientProps) {
                   </button>
                 )}
 
-                {detail.liffLibraryUrl ? (
-                  <a className={styles.secondaryButton} href={detail.liffLibraryUrl}>
-                    <LibraryGlyph />
-                    <span>เข้าสู่คลังหนังสือ / คอร์สเรียน</span>
-                  </a>
-                ) : null}
+                <a className={styles.secondaryButton} href={detail.liffLibraryUrl || '/library'}>
+                  <LibraryGlyph />
+                  <span>เข้าสู่คลังหนังสือ / คอร์สเรียน</span>
+                </a>
 
                 <Link className={styles.ghostButton} href="/orders">
                   <OrdersGlyph />
                   <span>ดูคำสั่งซื้อทั้งหมด</span>
+                </Link>
+                <Link className={styles.ghostButton} href="/support">
+                  <span aria-hidden="true">?</span>
+                  <span>ศูนย์ช่วยเหลือ</span>
                 </Link>
               </div>
 

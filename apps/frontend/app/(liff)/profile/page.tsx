@@ -20,6 +20,7 @@ function ProfileInner() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [actionMsg, setActionMsg] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -186,6 +187,7 @@ function ProfileInner() {
               </div>
               <Link href={`/gamification${tenantQ}`} className={`${styles.btn} ${styles.btnGhost}`}>ดู Gamification</Link>
             </div>
+            {actionMsg && <div className={`${styles.note} ${styles.noteWarn}`} role="status" style={{ marginBottom: 12 }}>{actionMsg}</div>}
             {profile && (
               <DailyAttendanceCalendar
                 currentStreak={profile.currentStreak}
@@ -195,10 +197,23 @@ function ProfileInner() {
                     .checkin()
                     .then((res) => {
                       if (res.success) {
+                        setActionMsg(null);
                         setProfile((p) =>
-                          p ? { ...p, currentStreak: res.currentStreak, hasCheckedInToday: true } : p,
+                          p
+                            ? {
+                                ...p,
+                                currentStreak: res.currentStreak,
+                                hasCheckedInToday: true,
+                                rewardPoints: p.rewardPoints + (res.pointsEarned ?? 0),
+                              }
+                            : p,
                         );
+                      } else {
+                        setActionMsg('ยังไม่สามารถเช็กอินได้ในขณะนี้');
                       }
+                    })
+                    .catch(() => {
+                      setActionMsg('เช็กอินไม่สำเร็จ กรุณาลองใหม่');
                     });
                 }}
               />
@@ -224,6 +239,14 @@ function ProfileInner() {
               <Link href={`/squads${tenantQ}`} className={styles.navCard}>
                 <span className={styles.navIcon} aria-hidden="true">👥</span>
                 <span><span className={styles.navLabel}>Study Squads</span><span className={styles.navMeta}>เรียนร่วมกลุ่มและแข่งขันลีดเดอร์บอร์ด</span></span>
+              </Link>
+              <Link href={`/orders${tenantQ}`} className={styles.navCard}>
+                <span className={styles.navIcon} aria-hidden="true">📦</span>
+                <span><span className={styles.navLabel}>คำสั่งซื้อของฉัน</span><span className={styles.navMeta}>ติดตามสถานะคำสั่งซื้อและการจัดส่ง</span></span>
+              </Link>
+              <Link href={`/library${tenantQ}`} className={styles.navCard}>
+                <span className={styles.navIcon} aria-hidden="true">📚</span>
+                <span><span className={styles.navLabel}>คลังของฉัน</span><span className={styles.navMeta}>เข้าอ่านและเรียนคอนเทนต์ที่ซื้อแล้ว</span></span>
               </Link>
             </div>
           </section>

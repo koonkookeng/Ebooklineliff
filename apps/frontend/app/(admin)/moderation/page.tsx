@@ -59,7 +59,7 @@ function ModerationStudioInner() {
     }
   }
 
-  if (state === 'MOD_INIT') return <p>กำลังโหลดศูนย์ตรวจสอบเนื้อหา…</p>;
+  if (state === 'MOD_INIT') return <SovereignFrame kicker="Trust & Safety" title="AI Content Moderation Control Center" subtitle="กำลังโหลดคิวตรวจสอบเนื้อหา…"><div className={st.panel}><div className={st.panelBody}><p className={st.hint}>กำลังโหลดศูนย์ตรวจสอบเนื้อหา…</p></div></div></SovereignFrame>;
 
   return (
     <SovereignFrame
@@ -102,7 +102,7 @@ function ModerationStudioInner() {
 
 export default function AdminModerationStudioPage() {
   return (
-    <Suspense fallback={<p>กำลังโหลดศูนย์ตรวจสอบเนื้อหา…</p>}>
+    <Suspense fallback={<div style={{ minHeight: '100dvh', background: '#060b16', color: '#93a7bf', display: 'grid', placeItems: 'center' }}>กำลังโหลดศูนย์ตรวจสอบเนื้อหา…</div>}>
       <ModerationStudioInner />
     </Suspense>
   );

@@ -151,6 +151,20 @@ function LiffReaderInner({ productId }: { productId: string }) {
         onJumpToPage={jump}
         onRemoveBookmark={(p) => useReaderStore.removeBookmarkLocal(p)}
       />
+      <div className={styles.panel} style={{ marginTop: 16 }}>
+        <div className={styles.panelPad} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+          <p className={styles.muted} style={{ margin: 0, fontSize: 12, lineHeight: 1.7 }}>
+            หากพบปัญหาไฟล์เสีย สิทธิ์เข้าใช้งาน หรือเนื้อหาไม่ตรง สามารถติดต่อทีมสนับสนุนได้ทันที
+          </p>
+          <div className={styles.linkRow} style={{ marginTop: 0 }}>
+            <Link className={styles.navLink} href="/share">แชร์</Link>
+            <Link className={styles.navLink} href="/checkout/status">สถานะคำสั่งซื้อ</Link>
+            <Link className={styles.navLink} href="/dispute">โต้แย้ง/แจ้งปัญหา</Link>
+            <Link className={styles.navLink} href="/support">ช่วยเหลือ</Link>
+            <Link className={styles.navLink} href="/consent">ความเป็นส่วนตัว</Link>
+          </div>
+        </div>
+      </div>
       <span className="sr-only">{totalPages}</span>
       </div>
     </main>

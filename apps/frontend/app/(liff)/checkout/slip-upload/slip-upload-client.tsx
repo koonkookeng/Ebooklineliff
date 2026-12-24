@@ -328,6 +328,7 @@ export function SlipUploadClient({ orderId, tenantId, tenantName, amount }: Slip
                         <p>{error}</p>
                         <div className={styles.errorActions}>
                           <button type="button" className={styles.primaryBtn} onClick={handlePickClick}>ลองอัปโหลดใหม่</button>
+                          <Link className={styles.ghostBtn} href={orderId ? `/dispute?orderId=${encodeURIComponent(orderId)}&tenant=${encodeURIComponent(tenantId)}&netAmount=${encodeURIComponent(String(amount || ''))}` : '/dispute'}>เปิดเคสโต้แย้ง</Link>
                           <Link className={styles.ghostBtn} href="/support">ติดต่อฝ่ายสนับสนุน</Link>
                         </div>
                       </div>
@@ -401,8 +402,10 @@ export function SlipUploadClient({ orderId, tenantId, tenantName, amount }: Slip
                 </ul>
                 <div className={styles.railLinks}>
                   <Link className={styles.ghostBtn} href="/checkout">กลับหน้า Checkout</Link>
+                  <Link className={styles.ghostBtn} href={orderId ? `/checkout/status?orderId=${encodeURIComponent(orderId)}&tenant=${encodeURIComponent(tenantId)}` : '/checkout/status'}>สถานะคำสั่งซื้อ</Link>
+                  <Link className={styles.ghostBtn} href={orderId ? `/dispute?orderId=${encodeURIComponent(orderId)}&tenant=${encodeURIComponent(tenantId)}&netAmount=${encodeURIComponent(String(amount || ''))}` : '/dispute'}>เปิดเคสโต้แย้ง</Link>
                   <Link className={styles.ghostBtn} href="/support">ติดต่อ Support</Link>
-                  <Link className={styles.ghostBtn} href="/orders">ดูคำสั่งซื้อของฉัน</Link>
+                  <Link className={styles.ghostBtn} href="/orders">คำสั่งซื้อของฉัน</Link>
                 </div>
               </div>
             </section>

@@ -61,7 +61,18 @@ function GiftClaimInner() {
               </div>
             )}
 
-            {(status === 'ERROR' || (!detail && status === 'IDLE')) && (
+            {!code && status !== 'LOADING' && status !== 'LIFF_INIT' && (
+              <div className={styles.stateCard}>
+                <p className={styles.stateTitle}>ไม่พบรหัสของขวัญ</p>
+                <p className={styles.stateDesc} role="alert">ลิงก์รับของขวัญไม่ครบถ้วน กรุณาตรวจสอบลิงก์ที่ได้รับอีกครั้ง</p>
+                <div className={styles.actionRow} style={{ justifyContent: 'center' }}>
+                  <Link href={`/storefront${tenantQ}`} className={`${styles.btn} ${styles.btnPrimary}`}>ไปหน้าร้าน</Link>
+                  <Link href={`/support${tenantQ}`} className={`${styles.btn} ${styles.btnGhost}`}>ติดต่อซัพพอร์ต</Link>
+                </div>
+              </div>
+            )}
+
+            {code && (status === 'ERROR' || (!detail && status === 'IDLE')) && (
               <div className={styles.stateCard}>
                 <p className={styles.stateTitle}>ไม่สามารถรับของขวัญได้</p>
                 <p className={styles.stateDesc} role="alert">{error ?? 'ของขวัญชิ้นนี้ถูกรับไปแล้วหรือไม่พร้อมใช้งาน'}</p>
@@ -98,7 +109,8 @@ function GiftClaimInner() {
             <h2 className={styles.cardTitle}>ข้อมูลความปลอดภัย</h2>
             <div className={styles.stack} style={{ marginTop: 12 }}>
               <div className={styles.note}>ของขวัญแต่ละรหัสรับได้ตามเงื่อนไขที่ผู้ส่งกำหนด และตรวจสอบสิทธิ์ผ่านระบบ</div>
-              <div className={styles.listRow}><span className={styles.listRowMain}><span className={styles.listRowTitle}>สถานะ</span><span className={styles.listRowMeta}>สถานะล่าสุดของของขวัญ</span></span><span className={styles.badge}>{detail?.status ?? status}</span></div>
+              <div className={styles.listRow}><span className={styles.listRowMain}><span className={styles.listRowTitle}>สถานะ</span><span className={styles.listRowMeta}>สถานะล่าสุดของของขวัญ</span></span><span className={styles.badge}>{detail?.status ?? (status === 'LIFF_INIT' || status === 'LOADING' ? 'กำลังตรวจสอบ' : status === 'ERROR' ? 'มีปัญหา' : 'พร้อมตรวจสอบ')}</span></div>
+              <Link href={`/library${tenantQ}`} className={styles.navCard}><span className={styles.navIcon} aria-hidden="true">📚</span><span><span className={styles.navLabel}>คลังของฉัน</span><span className={styles.navMeta}>ดูสิทธิ์และคอนเทนต์ที่ได้รับ</span></span></Link>
               <Link href={`/profile${tenantQ}`} className={styles.navCard}><span className={styles.navIcon} aria-hidden="true">👤</span><span><span className={styles.navLabel}>โปรไฟล์</span><span className={styles.navMeta}>กลับไปศูนย์บัญชี</span></span></Link>
             </div>
           </section>

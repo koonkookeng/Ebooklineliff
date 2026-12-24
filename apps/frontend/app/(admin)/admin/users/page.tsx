@@ -152,7 +152,14 @@ export default function AdminUsersPage() {
         <div className="mb-6">
           <p className="text-[11px] font-bold tracking-[0.18em] uppercase text-emerald-400/90 mb-2">Admin Operations</p>
           <h1 className="text-3xl font-bold text-white">จัดการผู้ใช้ &amp; ผู้ขาย</h1>
-          <p className="text-slate-400 mt-1">Universal User &amp; Merchant Management · รองรับ 1M+ รายการ</p>
+          <p className="text-slate-400 mt-1">Universal User &amp; Merchant Management · ตรวจสอบ KYC กระเป๋าเงิน และสิทธิ์ได้จากศูนย์เดียว</p>
+          <div className="mt-4 flex flex-wrap gap-2 text-xs">
+            <a href="/admin/users" className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-emerald-200">ผู้ใช้</a>
+            <a href="/admin/kyc-queue" className="rounded-full border border-slate-700/60 bg-slate-900/40 px-3 py-1.5 text-slate-300 hover:text-white">คิว KYC</a>
+            <a href="/admin/analytics" className="rounded-full border border-slate-700/60 bg-slate-900/40 px-3 py-1.5 text-slate-300 hover:text-white">วิเคราะห์</a>
+            <a href="/admin/finance/clearing" className="rounded-full border border-slate-700/60 bg-slate-900/40 px-3 py-1.5 text-slate-300 hover:text-white">การเงิน</a>
+            <a href="/dashboard/audit-logs" className="rounded-full border border-slate-700/60 bg-slate-900/40 px-3 py-1.5 text-slate-300 hover:text-white">Audit Logs</a>
+          </div>
         </div>
 
         {state === 'ADMIN_INIT' ? (
@@ -180,13 +187,13 @@ export default function AdminUsersPage() {
             )}
 
             {error && (
-              <div className="mb-4 p-4 rounded-lg border border-rose-300 bg-rose-50 text-rose-700 flex items-center gap-3" role="alert">
+              <div className="mb-4 p-4 rounded-lg border border-rose-500/30 bg-rose-950/40 text-rose-200 flex items-center gap-3" role="alert">
                 <span className="flex-1 text-sm">{error}</span>
-                <button onClick={() => load()} className="px-3 py-1.5 text-sm rounded bg-rose-600 text-white">Retry Fetching Data</button>
+                <button onClick={() => load()} className="px-3 py-1.5 text-sm rounded bg-rose-600 text-white hover:bg-rose-500">ลองใหม่</button>
               </div>
             )}
             {toast && state === 'SUCCESS' && (
-              <div className="mb-4 p-4 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 text-sm" role="status">{toast}</div>
+              <div className="mb-4 p-4 rounded-lg border border-emerald-500/30 bg-emerald-950/40 text-emerald-200 text-sm" role="status">{toast}</div>
             )}
 
             <div className="mb-4 flex flex-wrap gap-3 items-center rounded-xl border border-slate-700/40 bg-[#111e30]/80 backdrop-blur p-4">

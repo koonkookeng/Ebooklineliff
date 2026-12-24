@@ -265,8 +265,14 @@ export function SharePreviewLanding() {
                   >
                     กลับหน้าร้าน
                   </button>
+                  <a className={styles.secondaryCta} href="/share">
+                    กลับไปหน้าแชร์
+                  </a>
                   <a className={styles.secondaryCta} href="/support">
                     ติดต่อช่วยเหลือ
+                  </a>
+                  <a className={styles.secondaryCta} href="/dispute">
+                    แจ้งปัญหา/ข้อพิพาท
                   </a>
                 </div>
                 <div className={styles.stateMeta}>
@@ -416,9 +422,15 @@ export function SharePreviewLanding() {
                         <span className={styles.policyIcon}><ShieldIcon /></span>
                         <span>แสดงข้อมูลเท่าที่จำเป็นตาม PDPA: ไม่เปิดเผยคอมมิชชันลับหรือข้อมูลส่วนบุคคลของผู้แชร์</span>
                       </li>
+                      <li className={styles.policyItem}>
+                        <span className={styles.policyIcon}><ShieldIcon /></span>
+                        <span>สิทธิ์ดิจิทัลปลดล็อกหลังคำสั่งซื้อเคลียร์ 3 เงื่อนไขตามระบบ (ไม่คำนวณบน Client)</span>
+                      </li>
                     </ul>
                     <div className={styles.ctaRow} style={{ marginTop: 16 }}>
                       <a className={styles.secondaryCta} href="/share">กลับไปหน้าแชร์</a>
+                      <a className={styles.secondaryCta} href="/support">ช่วยเหลือ</a>
+                      <a className={styles.secondaryCta} href="/dispute">ข้อพิพาท</a>
                     </div>
                   </div>
                 </section>

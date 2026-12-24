@@ -287,9 +287,13 @@ export function ProductDetailPage(props: Props = {}) {
                       {product.productType === 'EBOOK' ? 'ทดลองอ่านตัวอย่าง' : 'ทดลองเรียนบทแรก'}
                     </button>
                   ) : null}
-                  <Link href="/share" className={styles.ghostBtn} aria-label="แชร์สินค้า">
+                  <Link href={`/share?productId=${encodeURIComponent(product.id)}`} className={styles.ghostBtn} aria-label="แชร์สินค้า">
                     <Icon name="share" />
                     แชร์
+                  </Link>
+                  <Link href={`/share/preview?productId=${encodeURIComponent(product.id)}`} className={styles.ghostBtn} aria-label="ตรวจทานตัวอย่างลิงก์แชร์">
+                    <Icon name="share" />
+                    ตัวอย่างลิงก์
                   </Link>
                   {product.productType === 'EBOOK' || product.productType === 'PHYSICAL_BOOK' ? (
                     <Link href={`/preview/${product.id}`} className={styles.ghostBtn} aria-label="ดูตัวอย่างฉบับเต็ม">
@@ -379,6 +383,7 @@ export function ProductDetailPage(props: Props = {}) {
                 {props.shareSlot ? <div className={styles.mediaActions}>{props.shareSlot}</div> : null}
 
                 <div className={styles.trustLinks}>
+                  <Link href={`/group-buy/${encodeURIComponent(product.id)}`}>รวมกลุ่มซื้อ</Link>
                   <Link href="/consent">PDPA / ความยินยอม</Link>
                   <Link href="/support">ช่วยเหลือ</Link>
                   <Link href="/dispute">ข้อพิพาท</Link>
@@ -457,8 +462,10 @@ export function ProductDetailPage(props: Props = {}) {
                 </div>
               </div>
               <div className={styles.panel}>
-                <p>ตรวจสอบใบรับรองได้ที่ /verify/cert/[id] ตามสิทธิ์การเข้าถึงของคุณ</p>
-                <p>หากพบปัญหาการสั่งซื้อหรือการเข้าถึงเนื้อหา สามารถติดต่อได้ที่ /support หรือ /dispute</p>
+                <p>ราคา/สต็อก/สิทธิ์เข้าถึงอ้างอิงจากระบบจริง (SSOT) และปลดล็อกสิทธิ์ดิจิทัลหลังคำสั่งซื้อเคลียร์ตามเงื่อนไขระบบ</p>
+                <p>เงื่อนไขการคืนเงิน/การรับประกันเป็นไปตามประเภทสินค้าและนโยบายของร้าน/ผู้สร้างที่แสดงในระบบ</p>
+                <p>ตรวจสอบใบรับรองได้ที่ <Link href="/verify/certificate/sample-certificate">/verify/certificate/[certificateNo]</Link> (เมื่อมีเลขใบรับรอง)</p>
+                <p>หากพบปัญหาการสั่งซื้อหรือการเข้าถึงเนื้อหา สามารถติดต่อได้ที่ <Link href="/support">/support</Link> หรือ <Link href="/dispute">/dispute</Link></p>
               </div>
             </section>
 

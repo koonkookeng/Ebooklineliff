@@ -97,7 +97,7 @@ function ClearinghouseInner() {
 
 export default function FinancialClearinghousePage() {
   return (
-    <Suspense fallback={<p>กำลังโหลดศูนย์เคลียริ่ง…</p>}>
+    <Suspense fallback={<div style={{ minHeight: '100dvh', background: '#060b16', color: '#93a7bf', display: 'grid', placeItems: 'center' }}>กำลังโหลดศูนย์เคลียริ่ง…</div>}>
       <ClearinghouseInner />
     </Suspense>
   );

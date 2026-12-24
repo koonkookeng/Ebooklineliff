@@ -151,6 +151,7 @@ function ProductCardView({
 function StorefrontHomeInner({ tenantId: tenantProp }: Props) {
   const params = useSearchParams();
   const tenantId = tenantProp ?? params.get('tenant') ?? 'default';
+  const platform = useCapability('platform');
   const [feed, setFeed] = useState<StorefrontFeed>(EMPTY_FEED);
   const [uiState, setUiState] = useState<StorefrontUiState>('LIFF_INIT');
   const [addingId, setAddingId] = useState<string | null>(null);
@@ -233,7 +234,9 @@ function StorefrontHomeInner({ tenantId: tenantProp }: Props) {
 
       <div className={styles.utilityRow} aria-label="บริบทการใช้งาน">
         <div className={styles.utilityMeta}>
-          <span className={styles.utilityPill}>Shell: <strong>Web / LINE LIFF</strong></span>
+          <span className={styles.utilityPill}>
+            Shell: <strong>{platform === 'LINE_LIFF' ? 'LINE Mini App' : 'Web Portal'}</strong>
+          </span>
           <span className={styles.utilityPill}>Locale: <strong>TH</strong></span>
           <span className={styles.utilityPill}>Currency: <strong>THB</strong></span>
           <span className={styles.utilityPill}>Tenant: <strong>{tenantId}</strong></span>
@@ -449,9 +452,12 @@ function StorefrontHomeInner({ tenantId: tenantProp }: Props) {
                 <li><Link href="/recommendations" className={styles.railLink}>สินค้าแนะนำสำหรับคุณ <span>→</span></Link></li>
                 <li><Link href="/campaigns" className={styles.railLink}>แคมเปญทั้งหมด <span>→</span></Link></li>
                 <li><Link href="/flash-sale" className={styles.railLink}>Flash Sale <span>→</span></Link></li>
-                <li><Link href="/share" className={styles.railLink}>แชร์สินค้า/ลิงก์ <span>→</span></Link></li>
+                <li><Link href="/share" className={styles.railLink}>แชร์สินค้า/ลิงก์สร้างรายได้ <span>→</span></Link></li>
                 <li><Link href="/catalog" className={styles.railLink}>แคตตาล็อกทั้งหมด <span>→</span></Link></li>
               </ul>
+              <p className={styles.railText} style={{ marginTop: 10 }}>
+                ห้องรวมกลุ่ม (Group Buy) จะปรากฏจากหน้าสินค้าที่เข้าร่วมแคมเปญ
+              </p>
             </div>
             <div className={styles.railCard}>
               <h2 className={styles.railTitle}>สถานะหน้าร้าน</h2>

@@ -538,8 +538,9 @@ function ShareStudioInner({ tenantId: tenantProp }: { tenantId?: string }) {
                 <Link href="/campaigns" className={styles.railLink}>แคมเปญ <span>สร้างลิงก์</span></Link>
                 <Link href="/flash-sale" className={styles.railLink}>Flash Sale <span>ดีล</span></Link>
                 <Link href="/storefront" className={styles.railLink}>หน้าร้านค้า <span>Storefront</span></Link>
+                <Link href="/verify/certificate/sample-certificate" className={styles.railLink}>ตรวจสอบใบรับรอง <span>Verify</span></Link>
                 <Link href="/support" className={styles.railLink}>ขอความช่วยเหลือ <span>Support</span></Link>
-                <Link href="/support" className={styles.railLink}>ตรวจสอบใบรับรอง <span>Verify</span></Link>
+                <Link href="/dispute" className={styles.railLink}>ข้อพิพาท <span>Dispute</span></Link>
                 <Link href="/consent" className={styles.railLink}>นโยบายความเป็นส่วนตัว <span>PDPA</span></Link>
               </div>
             </div>

@@ -40,7 +40,7 @@ export default async function QrLoginPage() {
 
         <section className={styles.stepsPane} aria-labelledby="qr-login-title">
           <h1 id="qr-login-title" className={styles.title}>
-            สแกนเพื่อเข้าสู่ระบบ QR
+            ล็อกอินด้วย QR จากมือถือ
           </h1>
           <p className={styles.subtitle}>Cross-Device QR Login</p>
 

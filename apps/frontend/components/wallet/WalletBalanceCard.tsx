@@ -1,42 +1,42 @@
-// SSOT Phase 017 §2/§6 — Wallet balance card (LIFF RAM <20MB, tenant CSS vars)
+// SSOT Phase 017 §2/§6 — Wallet balance card (Sovereign Apex / web+LIFF parity)
 // Canonical: apps/frontend/components/wallet/WalletBalanceCard.tsx
 'use client';
 
 import React from 'react';
 import type { WalletBalanceResponse } from '../../lib/wallet';
+import styles from './wallet.module.css';
 
 interface Props {
   balance: WalletBalanceResponse | null;
   blurred?: boolean;
-  accent?: string;
   onTopup?: () => void;
 }
 
-export function WalletBalanceCard({ balance, blurred = false, accent = '#059669', onTopup }: Props) {
+export function WalletBalanceCard({ balance, blurred = false, onTopup }: Props) {
+  const total = balance?.totalBalance ?? 0;
+  const main = balance?.mainBalance ?? 0;
+  const bonus = balance?.bonusBalance ?? 0;
+
   return (
-    <section
-      className="rounded-2xl p-5 text-white shadow-xl"
-      style={{ background: `linear-gradient(135deg, ${accent}, #065f46)`, ['--wallet-primary-color' as string]: accent }}
-      aria-live="polite"
-    >
-      <p className="text-xs opacity-80">Meb-Killer Credits (คงเหลือ)</p>
-      <p className={`mt-1 text-3xl font-extrabold tabular-nums ${blurred ? 'blur-sm select-none' : ''}`}>
-        {balance ? `฿${balance.totalBalance.toLocaleString('th-TH', { minimumFractionDigits: 2 })}` : '฿••.••'}
+    <section className={styles.balanceCard} aria-label="ยอดคงเหลือกระเป๋าเงิน" aria-live="polite">
+      <p className={styles.balanceLabel}>ยอดคงเหลือรวม (Meb-Killer Credits)</p>
+      <p className={styles.balanceValue} style={blurred ? { filter: 'blur(6px)', userSelect: 'none' } : undefined}>
+        {balance ? `฿${total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '฿—.—'}
       </p>
-      <div className="mt-2 flex gap-3 text-[11px] opacity-90">
-        <span>หลัก: ฿{(balance?.mainBalance ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
-        <span>โบนัส: ฿{(balance?.bonusBalance ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
+      <div className={styles.balanceMeta}>
+        <span>ยอดหลัก <strong>฿{main.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></span>
+        <span>โบนัส <strong>฿{bonus.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></span>
       </div>
-      {onTopup && (
-        <button
-          type="button"
-          onClick={onTopup}
-          className="mt-4 w-full py-2.5 bg-white/95 font-bold rounded-xl text-sm"
-          style={{ color: accent }}
-        >
-          เติมเงิน + รับโบนัส 10%
-        </button>
-      )}
+      <p className={styles.balanceNote}>
+        ยอดเงินแสดงผลตามข้อมูลล่าสุดจากระบบธุรกรรม (Thin Frontend) — ไม่ใช่การคำนวณฝั่งหน้าบ้าน
+      </p>
+      {onTopup ? (
+        <div className={styles.actions}>
+          <button type="button" onClick={onTopup} className={`${styles.btn} ${styles.btnPrimary}`}>
+            เติมเงิน
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -87,7 +87,7 @@ function TaxCenterInner() {
                 </label>
                 <label className={styles.field}>
                   <span className={styles.label}>เลขผู้เสียภาษี (13 หลัก)</span>
-                  <input name="taxId" placeholder="เลขผู้เสียภาษี 13 หลัก" required minLength={10} maxLength={13} className={styles.input} />
+                  <input name="taxId" placeholder="เลขผู้เสียภาษี 13 หลัก" required minLength={10} maxLength={13} inputMode="numeric" className={styles.input} />
                 </label>
                 <label className={styles.field}>
                   <span className={styles.label}>ชื่อ-นามสกุล / ชื่อนิติบุคคล</span>

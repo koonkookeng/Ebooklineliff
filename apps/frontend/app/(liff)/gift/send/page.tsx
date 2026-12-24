@@ -57,7 +57,10 @@ function GiftSendInner() {
             )}
             {done && (
               <div className={styles.note} role="status" style={{ marginTop: 14 }}>
-                สร้างของขวัญ <span className={styles.mono}>{done}</span> แล้ว — แชร์ให้เพื่อนเลย!
+                <p style={{ margin: 0 }}>สร้างของขวัญ <span className={styles.mono}>{done}</span> แล้ว — แชร์ให้เพื่อนเลย!</p>
+                <div className={styles.actionRow}>
+                  <Link href={`/gift/claim${tenantQ}&code=${encodeURIComponent(done)}`} className={`${styles.btn} ${styles.btnPrimary}`}>เปิดหน้ารับของขวัญ</Link>
+                </div>
               </div>
             )}
           </section>

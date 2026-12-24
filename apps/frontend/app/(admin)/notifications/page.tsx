@@ -120,7 +120,7 @@ function AdminNotificationsInner() {
 
 export default function AdminNotificationsPage() {
   return (
-    <Suspense fallback={<main className="p-6">กำลังโหลด…</main>}>
+    <Suspense fallback={<div style={{ minHeight: '100dvh', background: '#060b16', color: '#93a7bf', display: 'grid', placeItems: 'center' }}>กำลังโหลด…</div>}>
       <AdminNotificationsInner />
     </Suspense>
   );

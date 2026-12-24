@@ -280,6 +280,8 @@ function FlashSaleInner({ tenantId: tenantProp }: Props) {
                 <div className={styles.heroActions} style={{ justifyContent: 'center' }}>
                   <Link href="/storefront" className={styles.primaryBtn}>ไปหน้าร้านค้า</Link>
                   <Link href="/catalog" className={styles.secondaryBtn}>ดูแคตตาล็อก</Link>
+                  <Link href="/recommendations" className={styles.secondaryBtn}>สินค้าแนะนำ</Link>
+                  <Link href="/support" className={styles.ghostBtn}>ช่วยเหลือ</Link>
                 </div>
               </section>
             )}
@@ -442,7 +444,7 @@ function FlashSaleInner({ tenantId: tenantProp }: Props) {
               <ul className={styles.railList}>
                 <li>ราคา โควตา และสถานะ SOLD_OUT/ENDED มาจาก Server Clock และ Atomic Reservation</li>
                 <li>รองรับ 409 Conflict / Sold Out เมื่อโควตาหมดระหว่างกดซื้อ</li>
-                <li>เมื่อพร้อมชำระเงิน ดำเนินการต่อที่ /checkout และ /checkout/slip-upload</li>
+                <li>เมื่อพร้อมชำระเงิน ดำเนินการต่อที่ <Link href="/checkout">/checkout</Link> และ <Link href="/checkout/slip-upload">/checkout/slip-upload</Link> (ตรวจสลิปตามเงื่อนไขระบบ รวม HR-06 เมื่อมีการตรวจยอด)</li>
                 <li>คง Attribution (enroller / campaign) จาก /resolve โดยไม่กระทบ binary_placements</li>
               </ul>
             </div>

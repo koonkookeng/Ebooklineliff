@@ -466,7 +466,7 @@ function CartContent() {
                     </span>
                   </div>
                   <div className={styles.summaryRow}>
-                    <span className={styles.summaryLabel}>ค่าจัดส่งโดยประมาณ</span>
+                    <span className={styles.summaryLabel}>ค่าจัดส่ง/ภาษี/WHT โดยประมาณ</span>
                     <span className={styles.summaryValue + (estimatedShippingFee === 0 ? ` ${styles.summaryValueDim}` : '')}>
                       {estimatedShippingFee === 0 ? 'รอคำนวณ / ไม่มี' : formatBaht(estimatedShippingFee)}
                     </span>
@@ -480,9 +480,10 @@ function CartContent() {
                 </div>
 
                 <ul className={styles.policyList}>
-                  <li>ยอดสุทธิ ส่วนลด และค่าจัดส่งถูกคำนวณจากระบบฝั่งเซิร์ฟเวอร์</li>
-                  <li>ขั้นตอนชำระเงินรองรับการตรวจสลิป และมีกรอบความคลาดเคลื่อนตามนโยบาย HR-06 (±5%) ในหน้าตรวจสลิป</li>
-                  <li>หากราคา/สต็อก/สถานะเปลี่ยน ระบบจะแจ้งให้ยืนยันก่อนดำเนินการต่อ</li>
+                  <li>ยอดสุทธิ ส่วนลด ค่าจัดส่ง/ภาษี/WHT ถูกคำนวณจากระบบฝั่งเซิร์ฟเวอร์ (SSOT)</li>
+                  <li>ขั้นตอนชำระเงินรองรับการตรวจสลิป และมีกรอบความคลาดเคลื่อนตามนโยบาย HR-06 (±5%) ในหน้า <Link href="/checkout/slip-upload" style={{ color: 'inherit' }}>/checkout/slip-upload</Link></li>
+                  <li>หากราคา/สต็อก/สถานะเปลี่ยน หรือรายการถูกระงับ (409/Moderation) ระบบจะแจ้งให้ยืนยันก่อนดำเนินการต่อ</li>
+                  <li>คง Attribution (enroller/campaign) จากระบบ โดยไม่ทับ binary_placements</li>
                 </ul>
 
                 <div className={styles.ctaStack}>
@@ -504,6 +505,10 @@ function CartContent() {
                   <Link href="/consent" style={{ color: 'inherit' }}>ความยินยอม</Link>
                   {' · '}
                   <Link href="/support" style={{ color: 'inherit' }}>ช่วยเหลือ</Link>
+                  {' · '}
+                  <Link href="/dispute" style={{ color: 'inherit' }}>ข้อพิพาท</Link>
+                  {' · '}
+                  <Link href="/group-buy/active" style={{ color: 'inherit' }}>รวมกลุ่มซื้อ</Link>
                 </p>
 
                 <div className={styles.trustRow} aria-label="ข้อมูลความปลอดภัย">

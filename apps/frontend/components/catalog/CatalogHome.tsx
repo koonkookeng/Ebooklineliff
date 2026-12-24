@@ -78,7 +78,7 @@ function Icon({ name }: { name: string }) {
   }
 }
 
-function CatalogCard({ item }: { item: SearchCard }) {
+function CatalogCard({ item, onAdd, busy }: { item: SearchCard; onAdd: (id: string) => void; busy: boolean }) {
   return (
     <article className={styles.productCard} aria-label={item.title}>
       <Link href={`/pdp/${item.slug}`} className={styles.productMedia} aria-label={`ดูรายละเอียด ${item.title}`}>
@@ -111,13 +111,16 @@ function CatalogCard({ item }: { item: SearchCard }) {
           ) : null}
         </div>
         <div className={styles.cardActions}>
-          <Link href={`/pdp/${item.slug}`} className={styles.addCartBtn}>
-            ดูรายละเอียด
+          <button type="button" className={styles.addCartBtn} onClick={() => onAdd(item.id)} disabled={busy || !item.isAvailable} aria-label={`เพิ่ม ${item.title} ลงตะกร้า`}>
+            {busy ? 'กำลังเพิ่ม...' : 'เพิ่มลงตะกร้า'}
+          </button>
+          <Link href={`/pdp/${item.slug}`} className={styles.miniAction} aria-label={`ดูรายละเอียด ${item.title}`}>
+            <Icon name="arrow" />
           </Link>
           <Link href={`/preview/${item.id}`} className={styles.miniAction} aria-label={`ดูตัวอย่าง ${item.title}`}>
             <Icon name="eye" />
           </Link>
-          <Link href="/share" className={styles.miniAction} aria-label={`แชร์ ${item.title}`}>
+          <Link href={`/share?productId=${encodeURIComponent(item.id)}`} className={styles.miniAction} aria-label={`แชร์ ${item.title}`}>
             <Icon name="share" />
           </Link>
         </div>
@@ -136,8 +139,14 @@ function CatalogHomeInner() {
   const [facets, setFacets] = useState<FacetCount[]>([]);
   const [drawer, setDrawer] = useState(false);
   const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [addingId, setAddingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const cart = useSyncExternalStore(cartStore.subscribe, cartStore.getSnapshot, cartStore.getSnapshot);
   const cartCount = cart.digitalItems.length + cart.physicalItems.length;
+
+  useEffect(() => {
+    cartStore.hydrate();
+  }, []);
 
   const run = useCallback(async (q: string, f: CatalogFilter) => {
     setUi('LOADING');
@@ -181,6 +190,19 @@ function CatalogHomeInner() {
     void run('', DEFAULT_FILTER);
   }, [run]);
 
+  const handleAddToCart = useCallback(async (productId: string) => {
+    setAddingId(productId);
+    setNotice(null);
+    try {
+      await cartStore.add(productId, 1);
+      setNotice('เพิ่มสินค้าลงตะกร้าแล้ว');
+    } catch {
+      setNotice('ไม่สามารถเพิ่มลงตะกร้าได้ในขณะนี้');
+    } finally {
+      setAddingId(null);
+    }
+  }, []);
+
   return (
     <div className={styles.page} data-state={ui}>
       <a className={styles.skipLink} href="#catalog-main">ข้ามไปยังเนื้อหาหลัก</a>
@@ -220,7 +242,7 @@ function CatalogHomeInner() {
           <span className={styles.utilityPill}>Tenant: <strong>{tenantId}</strong></span>
         </div>
         <div className={styles.utilityMeta}>
-          <span>ราคา สต็อก และตัวกรองจากระบบจริง (SSOT)</span>
+          <span>ราคา สต็อก ตัวกรอง และสถานะการขายจากระบบจริง (SSOT) · ซ่อนรายการที่ถูกระงับทันที</span>
         </div>
       </div>
 
@@ -282,6 +304,10 @@ function CatalogHomeInner() {
                   />
                   เฉพาะสินค้าพร้อมขาย
                 </label>
+              </div>
+              <div className={styles.filterList}>
+                <p className={styles.filterLabel}>เงื่อนไขซื้อขาย</p>
+                <p className={styles.railText}>ใบกำกับภาษี/WHT และเงื่อนไขแคมเปญแสดงตามข้อมูลสินค้าจากระบบจริงที่หน้า PDP/Checkout</p>
               </div>
               <div className={styles.filterActions}>
                 <button type="button" className={styles.ghostBtn} onClick={() => setDrawer(true)}>
@@ -378,6 +404,7 @@ function CatalogHomeInner() {
               <span>
                 พบ <strong className={styles.resultsCount}>{items.length}</strong> รายการ
                 {filter.productTypes.length > 0 ? ` · ตัวกรอง ${filter.productTypes.length} หมวด` : ''}
+                {notice ? ` · ${notice}` : ''}
               </span>
               <button type="button" className={styles.clearBtn} onClick={handleClearFilters}>
                 ล้างตัวกรอง
@@ -424,18 +451,23 @@ function CatalogHomeInner() {
             ) : null}
 
             {ui === 'SUCCESS' && items.length === 0 ? (
-              <EmptyState
-                title="ไม่พบสินค้าที่ตรงกับเงื่อนไข"
-                description="ลองล้างตัวกรองหรือค้นหาด้วยคำอื่น"
-                actionLabel="ล้างตัวกรอง"
-                onAction={handleClearFilters}
-              />
+              <div className={styles.stateCard}>
+                <div className={styles.stateIcon} data-tone="gold"><Icon name="search" /></div>
+                <h3 className={styles.stateTitle}>ไม่พบสินค้าที่ตรงกับเงื่อนไข</h3>
+                <p className={styles.stateText}>ลองล้างตัวกรองหรือค้นหาด้วยคำอื่น หรือดูทางลัดด้านล่าง</p>
+                <div className={styles.stateActions}>
+                  <button type="button" className={styles.primaryBtn} onClick={handleClearFilters}>ล้างตัวกรอง</button>
+                  <Link href="/recommendations" className={styles.secondaryBtn}>สินค้าแนะนำ</Link>
+                  <Link href="/flash-sale" className={styles.ghostBtn}>Flash Sale</Link>
+                  <Link href="/support" className={styles.ghostBtn}>ช่วยเหลือ</Link>
+                </div>
+              </div>
             ) : null}
 
             {ui === 'SUCCESS' && items.length > 0 && view === 'grid' ? (
               <div className={styles.productGrid}>
                 {items.map((it) => (
-                  <CatalogCard key={it.id} item={it} />
+                  <CatalogCard key={it.id} item={it} onAdd={(id) => void handleAddToCart(id)} busy={addingId === it.id} />
                 ))}
               </div>
             ) : null}
@@ -462,8 +494,17 @@ function CatalogHomeInner() {
                       </div>
                     </div>
                     <div className={styles.listActions}>
+                      <button type="button" className={styles.addCartBtn} onClick={() => void handleAddToCart(it.id)} disabled={addingId === it.id || !it.isAvailable}>
+                        {addingId === it.id ? 'กำลังเพิ่ม...' : 'เพิ่มลงตะกร้า'}
+                      </button>
                       <Link href={`/pdp/${it.slug}`} className={styles.miniAction} aria-label={`ดูรายละเอียด ${it.title}`}>
                         <Icon name="arrow" />
+                      </Link>
+                      <Link href={`/preview/${it.id}`} className={styles.miniAction} aria-label={`ดูตัวอย่าง ${it.title}`}>
+                        <Icon name="eye" />
+                      </Link>
+                      <Link href={`/share?productId=${encodeURIComponent(it.id)}`} className={styles.miniAction} aria-label={`แชร์ ${it.title}`}>
+                        <Icon name="share" />
                       </Link>
                     </div>
                   </article>
@@ -473,9 +514,9 @@ function CatalogHomeInner() {
 
             {ui === 'SUCCESS' && items.length > 0 ? (
               <nav className={styles.pagination} aria-label="การแบ่งหน้า">
-                <button type="button" className={styles.pageBtn} disabled>ก่อนหน้า</button>
-                <span className={styles.pageInfo}>หน้า 1</span>
-                <button type="button" className={styles.pageBtn}>ถัดไป</button>
+                <button type="button" className={styles.pageBtn} disabled aria-disabled="true">ก่อนหน้า</button>
+                <span className={styles.pageInfo}>หน้า 1 · แสดง {items.length} รายการ</span>
+                <button type="button" className={styles.pageBtn} disabled aria-disabled="true">ถัดไป</button>
               </nav>
             ) : null}
           </div>

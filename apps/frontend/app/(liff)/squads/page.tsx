@@ -19,15 +19,19 @@ function SquadsInner() {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [invite, setInvite] = useState<{ flexMessageJson: string; inviteUrl: string } | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   async function create() {
     if (busy || name.trim().length < 3) return;
     setBusy(true);
+    setActionError(null);
     try {
       const created = await squadApi().create({ name: name.trim(), maxMembers: 5 });
       setInvite({ flexMessageJson: created.flexMessageJson, inviteUrl: created.inviteUrl });
       setName('');
       await load();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'สร้างกลุ่มไม่สำเร็จ');
     } finally {
       setBusy(false);
     }
@@ -50,6 +54,14 @@ function SquadsInner() {
 
         {(status === 'LIFF_INIT' || status === 'LOADING') && !detail && (
           <div className={styles.note} aria-busy="true">กำลังโหลดกลุ่ม…</div>
+        )}
+        {actionError && (
+          <div className={`${styles.note} ${styles.noteDanger}`} role="alert">{actionError}</div>
+        )}
+        {invite && !actionError && (
+          <div className={styles.note} role="status">
+            สร้างกลุ่มสำเร็จแล้ว — แชร์ลิงก์เชิญเพื่อน: <span className={styles.mono} style={{ wordBreak: 'break-all' }}>{invite.inviteUrl}</span>
+          </div>
         )}
         {status === 'ERROR' && (
           <div className={`${styles.note} ${styles.noteDanger}`} role="alert">

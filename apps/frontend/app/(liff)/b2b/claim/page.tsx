@@ -38,8 +38,14 @@ function B2bClaimInner() {
               </div>
             </div>
             {!code ? (
-              <div className={`${styles.note} ${styles.noteDanger}`} role="alert">
-                ลิงก์รับสิทธิ์ไม่ถูกต้องหรือไม่มีรหัส (code) — กรุณาตรวจสอบลิงก์จากองค์กรอีกครั้ง
+              <div className={styles.stack}>
+                <div className={`${styles.note} ${styles.noteDanger}`} role="alert">
+                  ลิงก์รับสิทธิ์ไม่ถูกต้องหรือไม่มีรหัส (code) — กรุณาตรวจสอบลิงก์จากองค์กรอีกครั้ง
+                </div>
+                <div className={styles.actionRow}>
+                  <Link href={`/support${tenantQ}`} className={`${styles.btn} ${styles.btnPrimary}`}>ติดต่อซัพพอร์ต</Link>
+                  <Link href={`/profile${tenantQ}`} className={`${styles.btn} ${styles.btnGhost}`}>กลับโปรไฟล์</Link>
+                </div>
               </div>
             ) : (
               <CorporateClaimCard code={code} />

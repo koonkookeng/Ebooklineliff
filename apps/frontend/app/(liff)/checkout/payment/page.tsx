@@ -1,54 +1,30 @@
-// SSOT Phase 015 §6 — LIFF payment page (dynamic QR + slip dropzone, 5 states)
-// Canonical: apps/frontend/app/(liff)/checkout/payment/page.tsx
-// Takes ?orderId=&tenant=&amount= ; QR via PromptPayQRWidget (fractional +
-// TTL + regenerate), slip via SlipUploadZone (compressed atomic verify).
-'use client';
+// SSOT Phase 166 — /checkout/payment (Sovereign Apex redesign)
+// Thin server entry: reads query context and mounts the client island.
+// Real wiring (QR generation/status + slip verification) lives in PaymentClient.
+import { PaymentClient } from './payment-client';
 
-import React, { Suspense, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { PromptPayQRWidget } from '../../../../components/checkout/PromptPayQRWidget';
-import { SlipUploadZone } from '../../../../components/checkout/slip-upload-zone';
-import { ErrorState, Skeleton } from '../../../../components/ui';
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-type UiState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
-
-function LiffPaymentInner() {
-  const params = useSearchParams();
-  const orderId = params.get('orderId') ?? '';
-  const tenantId = params.get('tenant') ?? 'default';
-  const amount = Number(params.get('amount') ?? '0');
-  const [uiState] = useState<UiState>(orderId ? 'IDLE' : 'ERROR');
-
-  if (!orderId) {
-    return (
-      <main className="mx-auto max-w-md px-4 py-6">
-        <ErrorState
-          title="ไม่พบคำสั่งซื้อ"
-          description="กรุณากลับไปหน้า checkout เพื่อสร้างคำสั่งซื้อใหม่"
-          supportHref="/checkout"
-          supportLabel="กลับไปหน้า checkout"
-        />
-      </main>
-    );
-  }
-
-  return (
-    <main className="mx-auto max-w-md px-4 py-6 space-y-4" data-ui-state={uiState}>
-      <PromptPayQRWidget orderId={orderId} />
-      <SlipUploadZone
-        orderId={orderId}
-        tenantId={tenantId}
-        expectedAmount={Number.isFinite(amount) ? amount : 0}
-        onSuccessNavigateUrl="/library"
-      />
-    </main>
-  );
+function pick(v: string | string[] | undefined): string {
+  return Array.isArray(v) ? v[0] ?? '' : v ?? '';
 }
 
-export default function LiffPaymentPage() {
+export default async function CheckoutPaymentPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const params = await searchParams;
+  const orderId = pick(params.orderId).trim();
+  const tenantId = (pick(params.tenantId) || pick(params.tenant) || 'default').trim();
+  const amountRaw = pick(params.amount).trim();
+  const amount = Number(amountRaw);
+
   return (
-    <Suspense fallback={<main className="mx-auto max-w-md px-4 py-6" aria-busy="true"><Skeleton variant="card" count={2} /></main>}>
-      <LiffPaymentInner />
-    </Suspense>
+    <PaymentClient
+      orderId={orderId}
+      tenantId={tenantId}
+      amount={Number.isFinite(amount) ? amount : 0}
+    />
   );
 }

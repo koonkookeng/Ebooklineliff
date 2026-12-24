@@ -42,7 +42,7 @@ function ClearingInner() {
 
 export default function AdminClearingPage() {
   return (
-    <Suspense fallback={<p>กำลังโหลดคิวเคลียร์…</p>}>
+    <Suspense fallback={<div style={{ minHeight: '100dvh', background: '#060b16', color: '#93a7bf', display: 'grid', placeItems: 'center' }}>กำลังโหลดคิวเคลียร์…</div>}>
       <ClearingInner />
     </Suspense>
   );

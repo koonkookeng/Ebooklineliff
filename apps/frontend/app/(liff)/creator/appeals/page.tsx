@@ -77,6 +77,23 @@ function CreatorAppealsInner() {
     );
   }
 
+  if (!productId) {
+    return (
+      <main className={styles.page}>
+        <div className={styles.shell}>
+          <div className={styles.stateCard}>
+            <p className={styles.stateTitle}>ไม่พบรายการที่ต้องการอุทธรณ์</p>
+            <p className={styles.stateDesc}>ลิงก์นี้ไม่มี productId กรุณาเข้าจากหน้าที่แจ้งสถานะการโมเดอเรชันอีกครั้ง</p>
+            <div className={styles.actionRow} style={{ justifyContent: 'center' }}>
+              <Link href={`/profile${tenantQ}`} className={`${styles.btn} ${styles.btnPrimary}`}>กลับโปรไฟล์</Link>
+              <Link href={`/support${tenantQ}`} className={`${styles.btn} ${styles.btnGhost}`}>ติดต่อซัพพอร์ต</Link>
+            </div>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   if (state === 'SUCCESS') {
     return (
       <main className={styles.page}>
@@ -117,6 +134,7 @@ function CreatorAppealsInner() {
           </div>
         )}
         {state === 'LOADING' && !current && <div className={styles.note}>กำลังโหลด…</div>}
+        {state === 'LOADING' && current && <div className={styles.note} role="status">กำลังส่งคำอุทธรณ์ กรุณารอสักครู่…</div>}
 
         <div className={styles.grid2}>
           <section className={styles.card}>

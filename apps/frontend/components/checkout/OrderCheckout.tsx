@@ -508,7 +508,9 @@ export function OrderCheckout() {
                 </div>
 
                 <div className={`${styles.actionRow} ${styles.safeBottom}`}>
-                  <a className={`${styles.btn} ${styles.btnGhost}`} href="/orders">ดูคำสั่งซื้อของฉัน</a>
+                  <a className={`${styles.btn} ${styles.btnGhost}`} href={`/checkout/status?orderId=${encodeURIComponent(orderId)}&tenant=${encodeURIComponent(tenantId)}`}>ติดตามสถานะ</a>
+                  <a className={`${styles.btn} ${styles.btnGhost}`} href={`/dispute?orderId=${encodeURIComponent(orderId)}&tenant=${encodeURIComponent(tenantId)}&netAmount=${encodeURIComponent(String(netAmount || ''))}`}>เปิดข้อพิพาท</a>
+                  <a className={`${styles.btn} ${styles.btnGhost}`} href="/orders">คำสั่งซื้อของฉัน</a>
                   <a className={`${styles.btn} ${styles.btnGhost}`} href="/support">ติดต่อฝ่ายสนับสนุน</a>
                 </div>
               </div>

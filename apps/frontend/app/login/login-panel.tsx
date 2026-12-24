@@ -147,7 +147,7 @@ export function LoginPanel({ tenant, next, error }: LoginPanelProps) {
               </a>
             </div>
 
-            <div className={styles.divider}>หรือใช้อีเมล / OTP</div>
+            <div className={styles.divider}>หรือใช้อีเมล / ลิงก์ OTP</div>
 
             <form className={styles.form} onSubmit={requestMagicLink} noValidate>
               <label className={styles.label} htmlFor="login-email">
