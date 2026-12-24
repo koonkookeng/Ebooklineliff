@@ -215,7 +215,8 @@ function sectionParity(): void {
     assert.ok(client.includes(t), `client missing: ${t}`);
   }
   const page = readFileSync('apps/frontend/app/(liff)/course/[courseId]/lesson/[lessonId]/page.tsx', 'utf8');
-  assert.ok(page.includes('VideoScrubbingBar'));
+  const pageClient = readFileSync('apps/frontend/components/learning/CourseLessonClient.tsx', 'utf8');
+  assert.ok((page + pageClient).includes('VideoScrubbingBar'));
   for (const p of ['apps/frontend/app/api/v1/stream/scrubbing-manifest/route.ts', 'apps/frontend/app/api/v1/stream/scrubbing-analytics/route.ts']) {
     const src = readFileSync(p, 'utf8');
     assert.ok(src.includes('/api/v1/stream/scrubbing'), `${p} missing backend forward`);

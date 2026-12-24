@@ -16,7 +16,13 @@ function SlipReviewInner() {
       kicker="Admin Finance"
       title="ตรวจสอบสลิปโอนเงิน"
       subtitle="คอนโซลตรวจสลิปเพื่อลดความผิดพลาดก่อนเคลียร์ยอด พร้อมหลักฐานและสถานะที่ตรวจสอบได้"
-      nav={[{href:`/finance/slip-review?tenant=${encodeURIComponent(tenant)}`,label:'ตรวจสลิป'},{href:`/admin/finance/clearing?tenant=${encodeURIComponent(tenant)}`,label:'คิวเคลียร์'},{href:`/admin/reconciliation?tenant=${encodeURIComponent(tenant)}`,label:'กระทบยอดธนาคาร'}]}
+      nav={[
+        { href: `/finance/slip-review?tenant=${encodeURIComponent(tenant)}`, label: 'ตรวจสลิป' },
+        { href: `/finance/receiving-banks?tenant=${encodeURIComponent(tenant)}`, label: 'บัญชีรับเงิน' },
+        { href: `/admin/finance/clearing?tenant=${encodeURIComponent(tenant)}`, label: 'คิวเคลียร์' },
+        { href: `/financial-clearinghouse?tenant=${encodeURIComponent(tenant)}`, label: 'Clearinghouse' },
+        { href: `/admin/reconciliation?tenant=${encodeURIComponent(tenant)}`, label: 'กระทบยอดธนาคาร' },
+      ]}
     >
       <section className={st.panel}>
         <div className={st.panelHeader}><div><h2 className={st.panelTitle}>Slip Audit Workbench</h2><p className={st.panelSub}>Tenant: <span className={st.mono}>{tenant}</span></p></div></div>

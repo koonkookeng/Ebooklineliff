@@ -235,7 +235,8 @@ function sectionStaticParity(): void {
   const proxy = readFileSync('apps/frontend/app/api/reader/chunk-compressed/route.ts', 'utf8');
   assert.ok(proxy.includes('chunk-compressed'));
   const page = readFileSync('apps/frontend/app/(liff)/reader/[productId]/page.tsx', 'utf8');
-  assert.ok(page.includes('CanvasReaderEngine'));
+  const pageClient = readFileSync('apps/frontend/components/reader/ReaderPageClient.tsx', 'utf8');
+  assert.ok(page.includes('CanvasReaderEngine') || pageClient.includes('CanvasReaderEngine'));
   const e2e = readFileSync('e2e/low-network-throttling.spec.ts', 'utf8');
   for (const t of ['emulateNetworkConditions', 'JSHeapUsedSize', 'cellular3g']) {
     assert.ok(e2e.includes(t), `e2e missing: ${t}`);

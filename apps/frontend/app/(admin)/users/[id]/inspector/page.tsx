@@ -77,11 +77,23 @@ export default function UserInspectorPage() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-6">
           <p className="text-[11px] font-bold tracking-[0.18em] uppercase text-emerald-400/90 mb-2">Admin · 360° User Inspector</p>
-          <h1 className="text-3xl font-bold text-white">ตรวจสอบผู้ใช้แบบ 360°</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-bold text-white">ตรวจสอบผู้ใช้แบบ 360°</h1>
+            <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+              state === 'ERROR' ? 'border-rose-500/30 bg-rose-500/10 text-rose-200'
+              : state === 'SUCCESS' ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+              : state === 'LOADING' || state === 'INSPECTOR_INIT' ? 'border-amber-500/30 bg-amber-500/10 text-amber-100'
+              : 'border-slate-600/50 bg-slate-800/50 text-slate-300'
+            }`}>
+              สถานะ: {{ INSPECTOR_INIT: 'กำลังเริ่มต้น', IDLE: 'พร้อมใช้งาน', LOADING: 'กำลังโหลด', SUCCESS: 'สำเร็จ', ERROR: 'ผิดพลาด' }[state]}
+            </span>
+          </div>
           <p className="text-slate-400 mt-1">ดูโปรไฟล์ กิจกรรม ความเสี่ยง และดำเนินการดูแลบัญชีจากมุมมองเดียว</p>
           <div className="mt-4 flex flex-wrap gap-2 text-xs">
             <a href="/admin/users" className="rounded-full border border-slate-700/60 bg-slate-900/40 px-3 py-1.5 text-slate-300 hover:text-white">← กลับหน้าผู้ใช้</a>
             <a href="/admin/kyc-queue" className="rounded-full border border-slate-700/60 bg-slate-900/40 px-3 py-1.5 text-slate-300 hover:text-white">คิว KYC</a>
+            <a href="/moderation" className="rounded-full border border-slate-700/60 bg-slate-900/40 px-3 py-1.5 text-slate-300 hover:text-white">Moderation</a>
+            <a href="/notifications" className="rounded-full border border-slate-700/60 bg-slate-900/40 px-3 py-1.5 text-slate-300 hover:text-white">แจ้งเตือน</a>
             <a href="/dashboard/audit-logs" className="rounded-full border border-slate-700/60 bg-slate-900/40 px-3 py-1.5 text-slate-300 hover:text-white">Audit Logs</a>
           </div>
         </div>

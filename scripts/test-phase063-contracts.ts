@@ -189,7 +189,9 @@ function sectionParity(): void {
   const player = readFileSync('apps/frontend/components/player/OfflineHlsPlayer.tsx', 'utf8');
   assert.ok(player.includes('OfflineHlsPlayer') && player.includes('hls-offline-stream'));
   const page = readFileSync('apps/frontend/app/(liff)/reader/[productId]/page.tsx', 'utf8');
-  assert.ok(page.includes('OfflineCanvasReader') && page.includes('offline'));
+  const pageClient = readFileSync('apps/frontend/components/reader/ReaderPageClient.tsx', 'utf8');
+  const hay = page + pageClient;
+  assert.ok(hay.includes('OfflineCanvasReader') && hay.includes('offline'));
   for (const p of ['apps/frontend/app/api/v1/offline/lease/issue/route.ts', 'apps/frontend/app/api/v1/offline/lease/sync/route.ts']) {
     assert.ok(readFileSync(p, 'utf8').includes('/api/v1/offline/lease'), `${p} missing forward`);
   }

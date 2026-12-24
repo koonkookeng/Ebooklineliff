@@ -75,12 +75,19 @@ function ClearinghouseInner() {
       kicker="Admin Finance"
       title="Global Financial Clearinghouse"
       subtitle="ตรวจสอบกระแสเงินสดแบบเรียลไทม์ บัญชีคู่ และการปิดรอบรายได้อย่างโปร่งใส"
-      actions={<button type="button" className={st.btnPrimary} onClick={() => void reconcile()} disabled={busy || state === 'DISPUTE_HOLD'}>{state === 'RECONCILING' ? 'กำลัง reconciling…' : 'Run Reconciliation'}</button>}
+      nav={[
+        { href: `/financial-clearinghouse?tenant=${encodeURIComponent(tenant)}`, label: 'Clearinghouse' },
+        { href: `/admin/finance/clearing?tenant=${encodeURIComponent(tenant)}`, label: 'คิวเคลียร์' },
+        { href: `/finance/slip-review?tenant=${encodeURIComponent(tenant)}`, label: 'ตรวจสลิป' },
+        { href: `/finance/receiving-banks?tenant=${encodeURIComponent(tenant)}`, label: 'บัญชีรับเงิน' },
+        { href: `/admin/reconciliation?tenant=${encodeURIComponent(tenant)}`, label: 'กระทบยอดธนาคาร' },
+      ]}
+      actions={<button type="button" className={st.btnPrimary} onClick={() => void reconcile()} disabled={busy || state === 'DISPUTE_HOLD'}>{state === 'RECONCILING' ? 'กำลังกระทบยอด…' : 'รันกระทบยอด'}</button>}
     >
       {state === 'DISPUTE_HOLD' && <div className={st.messageError} role="alert" data-testid="dispute-hold-banner">พบยอดไม่ตรง — ล็อกปุ่มอนุมัติโอนเงิน เปิด Dispute Ticket แล้ว</div>}
       {state === 'SETTLED' && <div className={st.messageOk} role="status" data-testid="settled-badge">SETTLED · เคลียริ่งสำเร็จ</div>}
       {state === 'ERROR' && <div className={st.messageError} role="alert">{error ?? 'เกิดข้อผิดพลาด'} <button type="button" className={st.bannerRetry} onClick={() => void load()} style={{ marginLeft: 8 }}>ลองใหม่</button></div>}
-      {lastRun && <div className={st.messageInfo} role="status">matched {lastRun.matched} · discrepancies {lastRun.discrepancies}</div>}
+      {lastRun && <div className={st.messageInfo} role="status">จับคู่แล้ว {lastRun.matched} · รายการไม่ตรง {lastRun.discrepancies}</div>}
 
       <section className={st.panel}>
         <div className={st.panelHeader}><div><h2 className={st.panelTitle}>สรุปภาพรวมการเงิน</h2><p className={st.panelSub}>Gross cashflow, escrow, รายได้แพลตฟอร์ม และยอดค้างจ่าย</p></div></div>

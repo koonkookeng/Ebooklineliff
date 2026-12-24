@@ -253,9 +253,12 @@ async function main(): Promise<void> {
     const myProxy = readFileSync('apps/frontend/app/api/certificate/my/route.ts', 'utf8');
     assert.ok(myProxy.includes('/api/v1/certificate/my') && myProxy.includes('authorization'));
     const verifyPage = readFileSync('apps/frontend/app/(liff)/verify/cert/[id]/page.tsx', 'utf8');
-    for (const t of ['LIFF_INIT', 'fetchCertData', 'CertificateVerifyPage', 'isValid', 'digitalSignatureHash']) {
-      assert.ok(verifyPage.includes(t), `verify page missing ${t}`);
+    const verifyClient = readFileSync('apps/frontend/components/learning/VerifyCertClient.tsx', 'utf8');
+    const hay = verifyPage + verifyClient;
+    for (const t of ['LIFF_INIT', 'fetchCertData', 'isValid', 'digitalSignatureHash']) {
+      assert.ok(hay.includes(t), `verify page missing ${t}`);
     }
+    assert.ok(hay.includes('CertificateVerifyPage') || hay.includes('VerifyCertClient'), 'verify page missing certificate view');
     const certPage = readFileSync('apps/frontend/components/certificate/CertificateViewCard.tsx', 'utf8');
     assert.ok(certPage.includes('CertificateViewCard') && certPage.includes('qrCodeUrl'));
     const badge = readFileSync('apps/frontend/components/certificate/CertificateVerificationBadge.tsx', 'utf8');

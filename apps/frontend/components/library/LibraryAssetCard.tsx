@@ -29,7 +29,7 @@ export function LibraryAssetCard({ asset, accent = '#10b981' }: Props) {
         : 'เปิดดู';
   const done = asset.progressPercentage >= 100;
   return (
-    <article className={styles.panel} style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+    <article className={styles.panel} style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }} data-library-card={asset.id}>
       <a href={href} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
         <div style={{ position: 'relative', width: '100%', aspectRatio: '3 / 4', background: '#0b1424' }}>
           <img

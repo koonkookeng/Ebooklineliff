@@ -243,7 +243,8 @@ function sectionFrontendParity(): void {
   // The LIFF route must keep both surfaces: adaptive low-data canvas for
   // ebooks and the viewport router for video sessions.
   const liffPage = readFileSync('apps/frontend/app/(liff)/reader/[productId]/page.tsx', 'utf8');
-  assert.ok(liffPage.includes('UniversalViewportRouter') && liffPage.includes('CanvasReaderEngine'));
+  const liffClient = readFileSync('apps/frontend/components/reader/ReaderPageClient.tsx', 'utf8');
+  assert.ok((liffPage.includes('UniversalViewportRouter') || liffClient.includes('UniversalViewportRouter')) && (liffPage.includes('CanvasReaderEngine') || liffClient.includes('CanvasReaderEngine') || liffClient.includes('OfflineCanvasReader')));
   for (const p of ['apps/frontend/app/api/v1/viewport/config/route.ts', 'apps/frontend/app/api/v1/viewport/sync/route.ts', 'apps/frontend/app/api/v1/viewport/stream/route.ts']) {
     const src = readFileSync(p, 'utf8');
     assert.ok(src.includes('/api/v1/viewport') || src.includes('/api/v1/stream'), `${p} missing backend forward`);

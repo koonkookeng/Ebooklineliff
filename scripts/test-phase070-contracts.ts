@@ -275,7 +275,9 @@ function sectionParity(): void {
   const client = readFileSync('apps/frontend/lib/cross-device/handshake-client.ts', 'utf8');
   assert.ok(client.includes('issueHandshakeQr') && client.includes('authorizeHandshake'));
   const liff = readFileSync('apps/frontend/app/(liff)/reader/[productId]/page.tsx', 'utf8');
-  assert.ok(liff.includes('CrossDeviceHandoff') && liff.includes('HandshakeQrButton'));
+  const liffClient = readFileSync('apps/frontend/components/reader/ReaderPageClient.tsx', 'utf8');
+  const hay = liff + liffClient;
+  assert.ok(hay.includes('CrossDeviceHandoff') && hay.includes('HandshakeQrButton'));
   for (const p of [
     'apps/frontend/app/api/v1/sync/position/route.ts',
     'apps/frontend/app/api/v1/sync/cross-device-stream/route.ts',

@@ -304,8 +304,10 @@ async function main(): Promise<void> {
       assert.ok(player.includes(t), `quiz player missing ${t}`);
     }
     const page = readFileSync('apps/frontend/app/(liff)/course/[courseId]/lesson/[lessonId]/page.tsx', 'utf8');
+    const pageClient = readFileSync('apps/frontend/components/learning/CourseLessonClient.tsx', 'utf8');
+    const hay = page + pageClient;
     for (const t of ['HlsQuizPlayer', 'fetchCheckpoints', 'quizzes.length']) {
-      assert.ok(page.includes(t), `lesson page missing ${t}`);
+      assert.ok(hay.includes(t), `lesson page missing ${t}`);
     }
     const client = readFileSync('apps/frontend/lib/quiz/quiz-client.ts', 'utf8');
     assert.ok(client.includes('fetchCheckpoints') && client.includes('submitQuizAnswer'));

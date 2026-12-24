@@ -81,8 +81,19 @@ function AdminNotificationsInner() {
   }
 
   return (
-    <SovereignFrame kicker="Admin Ops" title="Service Message Dispatch" subtitle={`ติดตามสถานะการส่งข้อความของ tenant ${tenantId} และพรีวิวเทมเพลต`}>
-      <div className={st.kpiGrid} style={{ gridTemplateColumns: 'repeat(5, minmax(0,1fr))' }}>
+    <SovereignFrame
+      kicker="Admin Ops"
+      title="Service Message Dispatch"
+      subtitle={`ติดตามสถานะการส่งข้อความของ tenant ${tenantId} และพรีวิวเทมเพลต`}
+      nav={[
+        { href: `/notifications?tenant=${encodeURIComponent(tenantId)}`, label: 'แจ้งเตือน' },
+        { href: `/moderation?tenant=${encodeURIComponent(tenantId)}`, label: 'Moderation' },
+        { href: `/admin/users`, label: 'ผู้ใช้' },
+        { href: `/dashboard/audit-logs?tenant=${encodeURIComponent(tenantId)}`, label: 'Audit Logs' },
+      ]}
+      actions={<button type="button" className={st.btnSecondary} onClick={() => void load()}>รีเฟรช</button>}
+    >
+      <div className={st.kpiGrid} style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' }}>
         {STATUSES.map((sname) => (
           <div key={sname} className={st.kpiCard}>
             <span className={st.kpiLabel}>{sname}</span>

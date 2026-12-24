@@ -66,9 +66,15 @@ function ModerationStudioInner() {
       kicker="Trust & Safety"
       title="AI Content Moderation Control Center"
       subtitle="ตรวจสอบคอนเทนต์ที่ถูกกักกันหรือแจ้งเตือน จัดการอุทธรณ์ และบันทึกการตัดสินใจอย่างโปร่งใส"
+      nav={[
+        { href: `/moderation?tenant=${encodeURIComponent(tenant)}`, label: 'Moderation' },
+        { href: `/notifications?tenant=${encodeURIComponent(tenant)}`, label: 'แจ้งเตือน' },
+        { href: `/admin/users`, label: 'ผู้ใช้' },
+        { href: `/dashboard/audit-logs?tenant=${encodeURIComponent(tenant)}`, label: 'Audit Logs' },
+      ]}
       actions={<button type="button" className={st.btnSecondary} onClick={() => void load()}>รีเฟรชคิว</button>}
     >
-      <div className={st.kpiGrid} style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
+      <div className={st.kpiGrid} style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
         <div className={st.kpiCard}><span className={st.kpiLabel}>ทั้งหมด</span><div className={st.kpiValue}>{queue.totalCount}</div></div>
         <div className={st.kpiCard}><span className={st.kpiLabel}>กักกัน</span><div className={`${st.kpiValue} ${st.kpiValueGold}`}>{queue.quarantinedCount}</div></div>
         <div className={st.kpiCard}><span className={st.kpiLabel}>รออุทธรณ์</span><div className={st.kpiValue} style={{ color: '#fca5a5' }}>{queue.appealPendingCount}</div></div>

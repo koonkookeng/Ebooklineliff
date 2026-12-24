@@ -363,9 +363,11 @@ function sectionStaticParity(): void {
     assert.ok(viewer.includes(t), `viewer missing: ${t}`);
   }
   const reader = readFileSync('apps/frontend/app/(liff)/reader/[productId]/page.tsx', 'utf8');
-  assert.ok(reader.includes('useReadWatchTracker'));
+  const readerClient = readFileSync('apps/frontend/components/reader/ReaderPageClient.tsx', 'utf8');
+  assert.ok(reader.includes('useReadWatchTracker') || readerClient.includes('useReadWatchTracker'));
   const lesson = readFileSync('apps/frontend/app/(liff)/course/[courseId]/lesson/[lessonId]/page.tsx', 'utf8');
-  assert.ok(lesson.includes('trackVideoPulse'));
+  const lessonClient = readFileSync('apps/frontend/components/learning/CourseLessonClient.tsx', 'utf8');
+  assert.ok((lesson + lessonClient).includes('trackVideoPulse'));
   ok('Static parity: gateway + module + aliases + GQL/SDL + proxy + hook + viewer + page wiring');
 }
 

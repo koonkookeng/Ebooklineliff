@@ -63,6 +63,12 @@ function PayoutCenterInner() {
       kicker="Creator Finance"
       title="Creator Payout Center"
       subtitle="ศูนย์รวมรายได้และการถอนเงินสำหรับครีเอเตอร์ พร้อมสรุปยอดสุทธิและภาษีหัก ณ ที่จ่าย"
+      nav={[
+        { href: `/payout-center?tenant=${encodeURIComponent(tenant)}&sellerId=${encodeURIComponent(sellerId)}`, label: 'ถอนเงิน' },
+        { href: `/seller/finance?tenant=${encodeURIComponent(tenant)}`, label: 'การเงินผู้ขาย' },
+        { href: `/seller/payout?tenant=${encodeURIComponent(tenant)}`, label: 'ประวัติถอน' },
+        { href: `/merchant`, label: 'Merchant' },
+      ]}
     >
       {state === 'FIN_INIT' || state === 'LOADING' ? (
         <div className={s.panel}><div className={s.panelBody}><p className={s.hint}>กำลังโหลดศูนย์รับรายได้…</p></div></div>

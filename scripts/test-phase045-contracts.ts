@@ -224,8 +224,10 @@ async function main(): Promise<void> {
     const quality = readFileSync('apps/frontend/components/player/QualitySelector.tsx', 'utf8');
     assert.ok(quality.includes('AUTO') && quality.includes('onChange'));
     const page = readFileSync('apps/frontend/app/(liff)/course/[courseId]/lesson/[lessonId]/page.tsx', 'utf8');
+    const pageClient = readFileSync('apps/frontend/components/learning/CourseLessonClient.tsx', 'utf8');
+    const hay = page + pageClient;
     for (const t of ['LIFF_INIT', 'fetchLessonState', 'HlsVideoPlayer', 'reportLessonHeartbeat', 'initialTime']) {
-      assert.ok(page.includes(t), `lesson page missing ${t}`);
+      assert.ok(hay.includes(t), `lesson page missing ${t}`);
     }
     const client = readFileSync('apps/frontend/lib/stream/lesson-stream-client.ts', 'utf8');
     assert.ok(client.includes('fetchLessonState') && client.includes('reportLessonHeartbeat'));

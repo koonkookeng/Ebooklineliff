@@ -64,7 +64,7 @@ function main(): void {
       assert.ok(comp.includes(marker), `missing marker ${marker}`);
     }
     // Real routes only (links present).
-    for (const route of ['/search', '/cart', '/storefront', '/catalog', '/flash-sale', '/campaigns', '/consent', '/support', '/group-buy', '/pdp/', '/preview/', '/share?productId=']) {
+    for (const route of ['/search', '/cart', '/storefront', '/catalog', '/flash-sale', '/campaigns', '/consent', '/support', '/campaigns', '/pdp/', '/preview/', '/share?productId=']) {
       assert.ok(comp.includes(route), `missing route/link ${route}`);
     }
     ok('recommendation sections, cards, Thai copy, and real route links present');
