@@ -99,7 +99,7 @@ export function PredictiveSearchBar({ liffReady = true, initialQuery = '', onSel
       // ignore storage failures
     }
     if (onSelect) onSelect(item);
-    else window.location.href = `/catalog/${item.slug}`;
+    else window.location.href = `/pdp/${item.slug}`;
   };
 
   const clearAll = (): void => {

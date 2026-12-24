@@ -427,7 +427,7 @@ export function RecommendationsExperience({ tenant = 'default' }: { tenant?: str
               <Link className={styles.contextLink} href="/storefront">หน้าร้านหลัก</Link>
               <Link className={styles.contextLink} href="/catalog">แค็ตตาล็อก</Link>
               <Link className={styles.contextLink} href="/flash-sale">แฟลชเซลล์</Link>
-              <Link className={styles.contextLink} href="/group-buy">Group Buy</Link>
+              <Link className={styles.contextLink} href="/campaigns">แคมเปญ/Group Buy</Link>
             </div>
           </article>
 
