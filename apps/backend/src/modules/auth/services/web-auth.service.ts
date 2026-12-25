@@ -16,8 +16,7 @@ import {
   OAuthStateRecordSchema,
   WebAuthCallbackInputSchema,
   WebAuthStartInputSchema,
-  sanitizeNextPath,
-  PERSONA_HOME,
+  resolvePersonaNext,
   roleAllowedForPersona,
   type OAuthStateRecord,
   type WebAuthStartResponse,
@@ -77,7 +76,7 @@ export class WebAuthService {
       redirectUri: input.redirectUri,
       codeVerifier,
       nonce,
-      next: sanitizeNextPath(input.next, input.persona ? PERSONA_HOME[input.persona] : undefined),
+      next: resolvePersonaNext(input.persona, input.next),
       persona: input.persona,
       createdAt: Date.now(),
     };
@@ -145,7 +144,7 @@ export class WebAuthService {
       expiresIn: session.expiresIn,
       sessionId: session.sessionId,
       isNewUser: provisioned.isNew,
-      next: sanitizeNextPath(record.next, record.persona ? PERSONA_HOME[record.persona] : undefined),
+      next: resolvePersonaNext(record.persona, record.next),
       user: {
         id: session.user.id,
         displayName: session.user.displayName,

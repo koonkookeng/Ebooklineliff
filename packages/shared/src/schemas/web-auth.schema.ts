@@ -6,7 +6,7 @@
 // The `Account.provider` column is a free-form String, so new providers can be added
 // without a database enum migration.
 import { z } from 'zod';
-import { PersonaEnum } from './persona-auth.schema';
+import { PersonaEnum, PERSONA_HOME, type Persona } from './persona-auth.schema';
 
 /** Interactive browser providers that redirect through an authorization-code flow. */
 export const WebAuthProviderEnum = z.enum(['LINE_WEB', 'GOOGLE']);
@@ -44,6 +44,62 @@ export function sanitizeNextPath(next: unknown, fallback = '/'): string {
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(value)) return fallback;
   return value;
+}
+
+/**
+ * Which persona frontend owns a path (mirrors the edge persona-routes SSOT).
+ * Public/immersive paths (storefront, catalog, reader, checkout, verify, …)
+ * return null — they are persona-neutral destinations.
+ */
+export function personaRouteOwnerForNext(pathname: string): Persona | null {
+  const path = pathname.split('?')[0] ?? pathname;
+  if (
+    path === '/' ||
+    path === '/storefront' ||
+    path.startsWith('/login') ||
+    path.startsWith('/signup') ||
+    path.startsWith('/auth') ||
+    path.startsWith('/scan-login') ||
+    path === '/consent' ||
+    path === '/maintenance' ||
+    path.startsWith('/maintenance/') ||
+    path.startsWith('/pdp/') ||
+    path.startsWith('/catalog') ||
+    path.startsWith('/search') ||
+    path.startsWith('/share') ||
+    path.startsWith('/verify/') ||
+    path.startsWith('/resolve') ||
+    path.startsWith('/reader/') ||
+    path.startsWith('/player/') ||
+    path.startsWith('/course/') ||
+    path.startsWith('/quiz/') ||
+    path.startsWith('/ai-chat/') ||
+    path.startsWith('/live/') ||
+    path.startsWith('/preview/')
+  ) {
+    return null;
+  }
+  const ADMIN_EXACT = ['/admin', '/sandbox', '/financial-clearinghouse', '/fulfillment/batch-print', '/moderation', '/notifications', '/hr-dashboard'];
+  const ADMIN_PREFIXES = ['/admin/', '/dashboard/audit-logs', '/dashboard/storage-management', '/finance/', '/super-admin/', '/users/'];
+  if (ADMIN_EXACT.includes(path) || ADMIN_PREFIXES.some((p) => path.startsWith(p))) return 'ADMIN';
+  const CREATOR_PREFIXES = ['/merchant', '/inventory', '/seller', '/payout-center', '/corporate', '/creator', '/builder', '/courses', '/fulfillment'];
+  if (CREATOR_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))) return 'CREATOR';
+  return 'CLIENT';
+}
+
+/**
+ * Persona-scoped post-login destination. An explicit `next` is honored only
+ * when it belongs to the same persona frontend (or is persona-neutral);
+ * a `next` leaked from another persona's login page (e.g. /admin carried
+ * into the Creator tab) falls back to that persona's home. This keeps the
+ * CLIENT, CREATOR and ADMIN frontends strictly separated at sign-in.
+ */
+export function resolvePersonaNext(persona: Persona | undefined, next: unknown): string {
+  if (!persona) return sanitizeNextPath(next);
+  const home = PERSONA_HOME[persona];
+  const clean = sanitizeNextPath(next, home);
+  const owner = personaRouteOwnerForNext(clean);
+  return owner === null || owner === persona ? clean : home;
 }
 
 export const WebAuthStartInputSchema = z.object({

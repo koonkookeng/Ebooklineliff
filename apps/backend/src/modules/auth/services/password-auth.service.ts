@@ -15,9 +15,8 @@ import { promisify } from 'node:util';
 import {
   PasswordLoginInputSchema,
   PasswordRegisterInputSchema,
-  PERSONA_HOME,
   PERSONA_ROLE_MAP,
-  sanitizeNextPath,
+  resolvePersonaNext,
   personaForRole,
   roleAllowedForPersona,
   type Persona,
@@ -233,7 +232,7 @@ export class PasswordAuthService {
       expiresIn: session.expiresIn,
       sessionId: session.sessionId,
       isNewUser,
-      next: sanitizeNextPath(next, PERSONA_HOME[persona]),
+      next: resolvePersonaNext(persona, next),
       user: {
         id: session.user.id,
         displayName: session.user.displayName,

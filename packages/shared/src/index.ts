@@ -21,6 +21,8 @@ export {
   EmailMagicLinkAcceptedSchema,
   sanitizeNextPath,
   pkceChallengeFromVerifier,
+  personaRouteOwnerForNext,
+  resolvePersonaNext,
 } from './schemas/web-auth.schema';
 export type {
   WebAuthProvider,

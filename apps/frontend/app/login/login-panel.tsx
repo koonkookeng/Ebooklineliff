@@ -17,6 +17,7 @@ import {
   normalizePersona,
   personaHomePath,
   personaLoginPath,
+  personaRouteOwner,
   personaSignupPath,
 } from '../../lib/personas';
 
@@ -157,7 +158,14 @@ export function LoginPanel({ tenant, next, error, persona: personaProp = 'CLIENT
               {PERSONA_LIST.map((item) => (
                 <Link
                   key={item.id}
-                  href={withQuery(personaLoginPath(item.id), { tenant, ...(next && next !== personaHomePath(item.id) ? { next } : {}) })}
+                  href={withQuery(personaLoginPath(item.id), {
+                    tenant,
+                    // Preserve `next` only when it belongs to that tab's own
+                    // frontend — never leak e.g. /admin into a Creator login.
+                    ...(next && (personaRouteOwner(next) === null || personaRouteOwner(next) === item.id)
+                      ? { next }
+                      : {}),
+                  })}
                   className={`${styles.personaTab} ${item.id === persona ? styles.personaTabActive : ''}`}
                   aria-current={item.id === persona ? 'page' : undefined}
                 >

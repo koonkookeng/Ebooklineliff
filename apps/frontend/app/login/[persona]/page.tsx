@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { sanitizeNextPath } from '@repo/shared';
 import { LoginPanel } from '../login-panel';
 import styles from '../login.module.css';
-import { PERSONA_DEFINITIONS, PERSONA_LIST, personaHomePath, type PersonaId } from '../../../lib/personas';
+import { PERSONA_DEFINITIONS, PERSONA_LIST, personaHomePath, personaRouteOwner, type PersonaId } from '../../../lib/personas';
 
 export const metadata = {
   title: 'Sign in',
@@ -30,7 +30,9 @@ export default async function PersonaLoginPage({
   const query = (await searchParams) ?? {};
   const headerStore = await headers();
   const tenant = query.tenant ?? headerStore.get('x-tenant-identifier') ?? 'default';
-  const next = sanitizeNextPath(query.next, personaHomePath(persona));
+  const requestedNext = sanitizeNextPath(query.next, personaHomePath(persona));
+  const nextOwner = personaRouteOwner(requestedNext);
+  const next = nextOwner === null || nextOwner === persona ? requestedNext : personaHomePath(persona);
   const def = PERSONA_DEFINITIONS[persona];
 
   return (

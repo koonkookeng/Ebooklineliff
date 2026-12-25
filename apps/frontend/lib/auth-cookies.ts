@@ -257,14 +257,24 @@ export function resolvePostLoginDestination(
 ): string {
   const candidate = safeNextPath(backendNext);
   const home = persona ? personaHomePath(persona) : null;
-  if (candidate !== '/' && candidate !== home) return candidate;
+  // Persona separation: a destination owned by another frontend (e.g.
+  // /admin carried into a Creator sign-in) is never honored — fall back to
+  // this persona's home. Last-page return likewise stays within the persona
+  // (admins use the Admin HQ frontend after an Admin sign-in, not a Creator
+  // page they happened to visit).
+  const candidateOwner = persona ? personaRouteOwner(candidate) : null;
+  const candidateUsable =
+    candidate !== '/' &&
+    (!persona || candidateOwner === null || candidateOwner === persona);
+  if (candidateUsable && candidate !== home) return candidate;
   const last = readLastPath(req);
-  if (last) {
+  if (last && persona) {
     const owner = personaRouteOwner(last);
-    if (!persona || owner === persona || owner === null) return last;
-    if (persona === 'ADMIN') return last; // admins govern every route
+    if (owner === persona || owner === null) return last;
+  } else if (last && candidate === '/') {
+    return last;
   }
-  return candidate !== '/' ? candidate : (home ?? '/');
+  return candidateUsable ? candidate : (home ?? '/');
 }
 
 /** Forwards client metadata so backend rate limiting and audit logs see the real IP. */

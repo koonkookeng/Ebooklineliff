@@ -6,7 +6,7 @@ import { headers } from 'next/headers';
 import { sanitizeNextPath } from '@repo/shared';
 import { LoginPanel } from './login-panel';
 import styles from './login.module.css';
-import { normalizePersona, personaHomePath } from '../../lib/personas';
+import { normalizePersona, personaHomePath, personaRouteOwner } from '../../lib/personas';
 
 export const metadata = {
   title: 'Sign in',
@@ -23,7 +23,10 @@ export default async function LoginPage({
   const tenant = params.tenant ?? headerStore.get('x-tenant-identifier') ?? 'default';
   const persona = normalizePersona(params.persona);
   const defaultNext = params.persona ? personaHomePath(persona) : '/';
-  const next = sanitizeNextPath(params.next, defaultNext);
+  const requestedNext = sanitizeNextPath(params.next, defaultNext);
+  const nextOwner = personaRouteOwner(requestedNext);
+  const next =
+    params.persona && nextOwner !== null && nextOwner !== persona ? defaultNext : requestedNext;
   const error = params.error;
 
   return (
