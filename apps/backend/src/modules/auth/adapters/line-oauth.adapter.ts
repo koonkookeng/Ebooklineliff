@@ -13,10 +13,15 @@ const VERIFY_URL = 'https://api.line.me/oauth2/v2.1/verify';
 
 @Injectable()
 export class LineOAuthAdapter {
-  // Read from env at construction time. Note: a constructor parameter typed
-  // `string` would be emitted as design:paramtypes=String and Nest would try
-  // to inject a "String" provider (UnknownDependenciesException).
-  private readonly channelId: string = process.env.LINE_LOGIN_CHANNEL_ID ?? '';
+  // LIFF ID tokens are minted by the LINE MINI App channel (the LIFF app's
+  // channel), NOT by the separate LINE Login channel used for browser web
+  // OAuth. Keep these channel ids distinct: web OAuth uses
+  // `LINE_LOGIN_CHANNEL_ID`, LIFF auto-login uses `LINE_LIFF_CHANNEL_ID`.
+  private readonly channelId: string =
+    process.env.LINE_LIFF_CHANNEL_ID ??
+    process.env.LINE_MINI_APP_CHANNEL_ID_DEVELOPING ??
+    process.env.LINE_LOGIN_CHANNEL_ID ??
+    '';
 
   async verifyIdToken(idToken: string): Promise<LineProfile> {
     if (!idToken || idToken.length < 10) {
