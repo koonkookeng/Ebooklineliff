@@ -1,39 +1,42 @@
-// SSOT Phase 094 Task 5 — Creator Co-Pilot dashboard page
-// Canonical: apps/frontend/app/(dashboard)/creator/co-pilot/page.tsx
 'use client';
 
+// SSOT — Creator Co-Pilot page using MainTemplate with persistent sidebar.
+// Canonical: apps/frontend/app/(dashboard)/creator/co-pilot/page.tsx
 import React, { Suspense } from 'react';
-import { OutlineStudio } from '../../../../components/co-pilot/OutlineStudio';
-import { SovereignFrame } from '../../../../components/dashboard/SovereignFrame';
-import s from '../../../../components/dashboard/dashboard.module.css';
+import { useSearchParams } from 'next/navigation';
+import MainTemplate from '../../../../components/main-template/MainTemplate';
 
-function CoPilotInner() {
+function CreatorCoPilotInner() {
+  const params = useSearchParams();
+  const slug = params.get('tenant') ?? 'default';
+
   return (
-    <SovereignFrame
-      kicker="Creator Studio"
-      title="AI Creator Co-Pilot"
-      subtitle="ช่วยร่างโครงสร้างคอร์สและเนื้อหาด้วย AI ในพื้นที่ทำงานที่ปลอดภัยและควบคุมได้"
+    <MainTemplate
+      title="AI Co-Pilot"
+      pageTitle="AI Co-Pilot"
+      kicker="ผู้สร้าง"
+      navItems={[
+        { href: '/storefront', label: 'ร้านค้า', hint: 'ดูสินค้าและคอร์สทั้งหมด' },
+        { href: '/dashboard', label: 'ดashboard', hint: 'ภาพรวมระบบ' },
+        { href: '/merchant', label: 'โมดูลผู้ขาย', hint: 'จัดการร้านค้าและออเดอร์' },
+        { href: '/creator', label: 'Creator', hint: 'จัดการคอนเทนต์และคอร์ส' },
+        { href: '/admin', label: 'Admin', hint: 'การจัดการระบบ' },
+      ]}
     >
-      <section className={s.panel}>
-        <div className={s.panelHeader}>
-          <div>
-            <h2 className={s.panelTitle}>Outline Studio</h2>
-            <p className={s.panelSub}>สร้างโครงร่างบทเรียนและหัวข้ออย่างรวดเร็ว</p>
-          </div>
-          <span className={`${s.badge} ${s.badgeInfo}`}>AI Assisted</span>
-        </div>
-        <div className={s.panelBody}>
-          <OutlineStudio />
-        </div>
-      </section>
-    </SovereignFrame>
+      <div className="p-4">
+        <h2 className="text-xl font-bold text-gray-800 mb-4">AI Co-Pilot</h2>
+        <p className="text-gray-600">
+          ช่วยร่างบทเรียน แคปชัน และเนื้อหาคอร์สเรียน
+        </p>
+      </div>
+    </MainTemplate>
   );
 }
 
 export default function CreatorCoPilotPage() {
   return (
     <Suspense fallback={null}>
-      <CoPilotInner />
+      <CreatorCoPilotInner />
     </Suspense>
   );
 }

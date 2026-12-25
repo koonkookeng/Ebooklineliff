@@ -1,12 +1,11 @@
-// Admin / Tenant HQ dashboard landing.
-// Canonical: apps/frontend/app/(admin)/admin/page.tsx
 'use client';
 
+// SSOT — Admin home page using MainTemplate with persistent sidebar.
+// Canonical: apps/frontend/app/(admin)/admin/page.tsx
 import React, { Suspense } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { SovereignFrame } from '../../../components/dashboard/SovereignFrame';
-import s from '../../../components/dashboard/dashboard.module.css';
+import MainTemplate from '../../../../components/main-template/MainTemplate';
+import Link from 'next/link';
 
 const HQ_LINKS = [
   { href: '/admin/users', label: 'ผู้ใช้ทั้งหมด', desc: 'RBAC, freeze, impersonation audit' },
@@ -34,94 +33,50 @@ function AdminHomeInner() {
   const q = `?tenant=${encodeURIComponent(tenant)}`;
 
   return (
-    <SovereignFrame
-      kicker="Tenant HQ"
+    <MainTemplate
       title="Admin Command Center"
-      subtitle="ควบคุม GMV, clearing, slip review, KYC, moderation และ audit trail ข้าม tenant"
-      nav={[
-        { href: `/admin${q}`, label: 'HQ Dashboard' },
-        { href: `/admin/users${q}`, label: 'ผู้ใช้' },
-        { href: `/admin/kyc-queue${q}`, label: 'คิว KYC' },
-        { href: `/finance/slip-review${q}`, label: 'ตรวจสลิป' },
-        { href: `/dashboard/audit-logs${q}`, label: 'Audit' },
+      kicker="Tenant HQ"
+      navItems={[
+        { href: '/storefront', label: 'ร้านค้า', hint: 'ดูสินค้าและคอร์สทั้งหมด' },
+        { href: '/dashboard', label: 'ดashboard', hint: 'ภาพรวมระบบ' },
+        { href: '/merchant', label: 'โมดูลผู้ขาย', hint: 'จัดการร้านค้าและออเดอร์' },
+        { href: '/creator', label: 'Creator', hint: 'จัดการคอนเทนต์และคอร์ส' },
+        { href: '/admin', label: 'Admin', hint: 'การจัดการระบบ' },
       ]}
-      actions={
-        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12 }}>
-          <span>Tenant</span>
-          <select
-            aria-label="เลือก tenant"
-            defaultValue={tenant}
-            onChange={(e) => {
-              const url = new URL(window.location.href);
-              url.searchParams.set('tenant', e.target.value);
-              window.location.assign(url.toString());
-            }}
-            style={{ minHeight: 36, borderRadius: 8, padding: '0 10px' }}
-          >
-            {[tenant, 'default'].filter((v, i, a) => a.indexOf(v) === i).map((v) => (
-              <option key={v} value={v}>{v}</option>
-            ))}
-          </select>
-        </label>
-      }
     >
-      <div className={s.kpiGrid} style={{ gridTemplateColumns: 'repeat(4, minmax(0,1fr))' }}>
-        <Link href={`/admin/finance/clearing${q}`} className={s.kpiCard} style={{ textDecoration: 'none', color: 'inherit' }}>
-          <span className={s.kpiLabel}>ยอดรอเคลียร์</span>
-          <div className={`${s.kpiValue} ${s.kpiValueGold}`}>ดูคิว</div>
-          <span className={s.kpiLabel}>Clearing queue</span>
-        </Link>
-        <Link href={`/finance/slip-review${q}`} className={s.kpiCard} style={{ textDecoration: 'none', color: 'inherit' }}>
-          <span className={s.kpiLabel}>สลิปรอตรวจ</span>
-          <div className={s.kpiValue}>Layer 1/2</div>
-          <span className={s.kpiLabel}>HR-06 ±5%</span>
-        </Link>
-        <Link href={`/dispute${q}`} className={s.kpiCard} style={{ textDecoration: 'none', color: 'inherit' }}>
-          <span className={s.kpiLabel}>ข้อพิพาท</span>
-          <div className={s.kpiValue}>ตรวจเคส</div>
-          <span className={s.kpiLabel}>Dispute / chargeback risk</span>
-        </Link>
-        <Link href={`/admin/kyc-queue${q}`} className={s.kpiCard} style={{ textDecoration: 'none', color: 'inherit' }}>
-          <span className={s.kpiLabel}>KYC ค้างอนุมัติ</span>
-          <div className={s.kpiValue}>คิวตรวจ</div>
-          <span className={s.kpiLabel}>PDPA-aware review</span>
-        </Link>
-      </div>
-
-      <section className={s.panel}>
-        <div className={s.panelHeader}>
-          <div>
-            <h2 className={s.panelTitle}>โมดูลควบคุมหลัก</h2>
-            <p className={s.panelSub}>ทุกลิงก์เชื่อมไปยังหน้าปฏิบัติการจริงของ Tenant HQ</p>
-          </div>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+      <div className="px-6 py-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {HQ_LINKS.map((item) => (
-            <Link key={item.href} href={`${item.href}${q}`} className={s.kpiCard} style={{ textDecoration: 'none', color: 'inherit', minHeight: 88 }}>
-              <div style={{ fontWeight: 700 }}>{item.label}</div>
+            <Link
+              key={item.href}
+              href={`${item.href}${q}`}
+              className="p-4 border rounded hover:bg-gray-800/50 transition-colors"
+              style={{ minHeight: 88, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+            >
+              <div style={{ fontWeight: 700, color: 'inherit' }>{item.label}</div>
               <div style={{ fontSize: 12, opacity: 0.78, marginTop: 6 }}>{item.desc}</div>
               <div style={{ fontSize: 12, marginTop: 10, color: 'var(--sv-emerald, #10b981)' }}>{item.href}</div>
             </Link>
           ))}
         </div>
-      </section>
+      </div>
 
-      <section className={s.panel}>
-        <div className={s.panelHeader}>
+      <section className="mt-6">
+        <div className="panelHeader">
           <div>
-            <h2 className={s.panelTitle}>Governance Journey</h2>
-            <p className={s.panelSub}>KYC/Moderation → Slip Review/Clearinghouse → Audit Logs</p>
+            <h2 className="panelTitle">Governance Journey</h2>
+            <p className="panelSub">KYC/Moderation → Slip Review/Clearinghouse → Audit Logs</p>
           </div>
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-          <Link href={`/admin/kyc-queue${q}`} className={s.btnSecondary}>1. KYC Queue</Link>
-          <Link href={`/moderation${q}`} className={s.btnSecondary}>2. Moderation</Link>
-          <Link href={`/finance/slip-review${q}`} className={s.btnSecondary}>3. Slip Review</Link>
-          <Link href={`/financial-clearinghouse${q}`} className={s.btnSecondary}>4. Clearinghouse</Link>
-          <Link href={`/dashboard/audit-logs${q}`} className={s.btnSecondary}>5. Audit Logs</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/admin/kyc-queue${q}`} className="btnSecondary">1. KYC Queue</Link>
+          <Link href={`/moderation${q}`} className="btnSecondary">2. Moderation</Link>
+          <Link href={`/finance/slip-review${q}`} className="btnSecondary">3. Slip Review</Link>
+          <Link href={`/financial-clearinghouse${q}`} className="btnSecondary">4. Clearinghouse</Link>
+          <Link href={`/dashboard/audit-logs${q}`} className="btnSecondary">5. Audit Logs</Link>
         </div>
       </section>
-    </SovereignFrame>
+    </MainTemplate>
   );
 }
 

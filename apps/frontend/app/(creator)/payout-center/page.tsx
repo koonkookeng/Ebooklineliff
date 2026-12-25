@@ -1,13 +1,12 @@
-// SSOT Phase 091 §5.5 — Creator Payout Center (5-state, 3% WHT preview)
-// Canonical: apps/frontend/app/(creator)/payout-center/page.tsx
 'use client';
 
+// SSOT Phase 091 §5.5 — Creator Payout Center using MainTemplate with persistent sidebar.
+// Canonical: apps/frontend/app/(creator)/payout-center/page.tsx
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import MainTemplate from '../../../../components/main-template/MainTemplate';
 import { PayoutRequestForm } from '../../../components/payout/PayoutRequestForm';
 import { clearingApi, type SellerBalanceView, type PayoutResultView } from '../../../lib/clearing/clearing-client';
-import { SovereignFrame } from '../../../components/dashboard/SovereignFrame';
-import s from '../../../components/dashboard/dashboard.module.css';
 
 type PageState = 'FIN_INIT' | 'IDLE' | 'LOADING' | 'SETTLED' | 'ERROR';
 
@@ -59,55 +58,58 @@ function PayoutCenterInner() {
   }
 
   return (
-    <SovereignFrame
-      kicker="Creator Finance"
+    <MainTemplate
       title="Creator Payout Center"
-      subtitle="ศูนย์รวมรายได้และการถอนเงินสำหรับครีเอเตอร์ พร้อมสรุปยอดสุทธิและภาษีหัก ณ ที่จ่าย"
-      nav={[
-        { href: `/payout-center?tenant=${encodeURIComponent(tenant)}&sellerId=${encodeURIComponent(sellerId)}`, label: 'ถอนเงิน' },
-        { href: `/seller/finance?tenant=${encodeURIComponent(tenant)}`, label: 'การเงินผู้ขาย' },
-        { href: `/seller/payout?tenant=${encodeURIComponent(tenant)}`, label: 'ประวัติถอน' },
-        { href: `/merchant`, label: 'Merchant' },
+      kicker="Creator Finance"
+      navItems={[
+        { href: '/storefront', label: 'ร้านค้า', hint: 'ดูสินค้าและคอร์สทั้งหมด' },
+        { href: '/dashboard', label: 'ดashboard', hint: 'ภาพรวมระบบ' },
+        { href: '/merchant', label: 'โมดูลผู้ขาย', hint: 'จัดการร้านค้าและออเดอร์' },
+        { href: '/creator', label: 'Creator', hint: 'จัดการคอนเทนต์และคอร์ส' },
+        { href: '/admin', label: 'Admin', hint: 'การจัดการระบบ' },
       ]}
     >
-      {state === 'FIN_INIT' || state === 'LOADING' ? (
-        <div className={s.panel}><div className={s.panelBody}><p className={s.hint}>กำลังโหลดศูนย์รับรายได้…</p></div></div>
-      ) : (
-        <>
-          <div className={s.kpiGrid}>
-            <div className={s.kpiCard}><span className={s.kpiLabel}>ยอดสะสมสุทธิ</span><div className={`${s.kpiValue} ${s.kpiValueEmerald}`}>{formatThb(balance.releasedNet)}</div></div>
-            <div className={s.kpiCard}><span className={s.kpiLabel}>รอดำเนินการ</span><div className={`${s.kpiValue} ${s.kpiValueGold}`}>{formatThb(balance.openPayouts)}</div></div>
-            <div className={s.kpiCard}><span className={s.kpiLabel}>ถอนได้ตอนนี้</span><div className={s.kpiValue}>{formatThb(balance.available)}</div></div>
-            <div className={s.kpiCard}><span className={s.kpiLabel}>ยอดถอนสำเร็จ</span><div className={s.kpiValue} style={{ fontSize: 22 }}>{formatThb(balance.completedPayouts)}</div></div>
+      <div className="p-4">
+        <h2 className="text-xl font-bold text-gray-800 mb-4">Creator Payout Center</h2>
+        <p className="text-gray-600">
+          ศูนย์รวมรายได้และการถอนเงินสำหรับครีเอเตอร์ พร้อมสรุปยอดสุทธิและภาษีหัก ณ ที่จ่าย
+        </p>
+      </div>
+
+      <div className="space-y-4">
+        <div className="kpiGrid">
+          <div className="kpiCard"><span className="kpiLabel">ยอดสะสมสุทธิ</span><div className={`${s.kpiValue} ${s.kpiValueEmerald}`}>{formatThb(balance.releasedNet)}</div></div>
+          <div className="kpiCard"><span className="kpiLabel">รอดำเนินการ</span><div className={`${s.kpiValue} ${s.kpiValueGold}`}>{formatThb(balance.openPayouts)}</div></div>
+          <div className="kpiCard"><span className="kpiLabel">ถอนได้ตอนนี้</span><div className={s.kpiValue}>{formatThb(balance.available)}</div></div>
+          <div className="kpiCard"><span className="kpiLabel">ยอดถอนสำเร็จ</span><div className={s.kpiValue} style={{ fontSize: 22 }}>{formatThb(balance.completedPayouts)}</div></div>
+        </div>
+
+        {state === 'SETTLED' && last && (
+          <div className="messageOk" role="status" data-testid="payout-settled">
+            ตัดจ่าย {formatThb(last.netPayoutAmount)} แล้ว (หักภาษี {formatThb(last.taxAmount)}) · ref {last.payoutId.slice(0, 8)}
+            {last.taxCertificateUrl && <a href={last.taxCertificateUrl} style={{ marginLeft: 10, color: '#86efac', fontWeight: 700 }}>ดาวน์โหลด 50 ทวิ</a>}
           </div>
+        )}
+        {state === 'ERROR' && (
+          <div className="messageError" role="alert">
+            {error ?? 'เกิดข้อผิดพลาด'}
+            <button type="button" className="bannerRetry" onClick={() => void load()} style={{ marginLeft: 8 }}>ลองใหม่</button>
+          </div>
+        )}
 
-          {state === 'SETTLED' && last && (
-            <div className={s.messageOk} role="status" data-testid="payout-settled">
-              ตัดจ่าย {formatThb(last.netPayoutAmount)} แล้ว (หักภาษี {formatThb(last.taxAmount)}) · ref {last.payoutId.slice(0, 8)}
-              {last.taxCertificateUrl && <a href={last.taxCertificateUrl} style={{ marginLeft: 10, color: '#86efac', fontWeight: 700 }}>ดาวน์โหลด 50 ทวิ</a>}
+        <section className="panel">
+          <div className="panelHeader">
+            <div>
+              <h2 className="panelTitle">ส่งคำขอถอนเงิน</h2>
+              <p className="panelSub">คำนวณภาษีหัก ณ ที่จ่าย 3% ก่อนยืนยัน</p>
             </div>
-          )}
-          {state === 'ERROR' && (
-            <div className={s.messageError} role="alert">
-              {error ?? 'เกิดข้อผิดพลาด'}{' '}
-              <button type="button" className={s.bannerRetry} onClick={() => void load()} style={{ marginLeft: 8 }}>ลองใหม่</button>
-            </div>
-          )}
-
-          <section className={s.panel}>
-            <div className={s.panelHeader}>
-              <div>
-                <h2 className={s.panelTitle}>ส่งคำขอถอนเงิน</h2>
-                <p className={s.panelSub}>คำนวณภาษีหัก ณ ที่จ่าย 3% ก่อนยืนยัน</p>
-              </div>
-            </div>
-            <div className={s.panelBody}>
-              <PayoutRequestForm availableBalance={balance.available} kycVerified={true} onRequestSubmit={submit} />
-            </div>
-          </section>
-        </>
-      )}
-    </SovereignFrame>
+          </div>
+          <div className="panelBody">
+            <PayoutRequestForm availableBalance={balance.available} kycVerified={true} onRequestSubmit={submit} />
+          </div>
+        </section>
+      </div>
+    </MainTemplate>
   );
 }
 

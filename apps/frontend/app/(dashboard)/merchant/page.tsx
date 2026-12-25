@@ -1,10 +1,11 @@
 'use client';
 
-// SSOT Phase 073 §6 — Merchant overview (GMV / orders / students cards)
+// SSOT Phase 073 §6 — Merchant overview using MainTemplate with persistent sidebar.
 // Canonical: apps/frontend/app/(dashboard)/merchant/page.tsx
 import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useMerchantDashboard } from '../../../hooks/useMerchantDashboard';
+import MainTemplate from '../../../../components/main-template/MainTemplate';
 import s from '../../../components/dashboard/dashboard.module.css';
 
 function OverviewInner() {
@@ -112,7 +113,21 @@ function OverviewInner() {
 export default function MerchantOverviewPage() {
   return (
     <Suspense fallback={null}>
-      <OverviewInner />
+      <MainTemplate
+        title="ภาพรวมร้านค้า"
+        pageTitle="ภาพรวมร้าน {slug}"
+        kicker="ร้านค้า"
+        pageSubtitle="ติดตาม GMV ออเดอร์ และนักเรียนใหม่แบบเรียลไทม์ พร้อมสัญญาณยอดขายรายวันเพื่อช่วยตัดสินใจได้เร็วขึ้น"
+        navItems={[
+          { href: '/storefront', label: 'ร้านค้า', hint: 'ดูสินค้าและคอร์สทั้งหมด' },
+          { href: '/dashboard', label: 'ดashboard', hint: 'ภาพรวมระบบ' },
+          { href: '/merchant', label: 'โมดูลผู้ขาย', hint: 'จัดการร้านค้าและออเดอร์' },
+          { href: '/creator', label: 'Creator', hint: 'จัดการคอนเทนต์และคอร์ส' },
+          { href: '/admin', label: 'Admin', hint: 'การจัดการระบบ' },
+        ]}
+      >
+        <OverviewInner />
+      </MainTemplate>
     </Suspense>
   );
 }

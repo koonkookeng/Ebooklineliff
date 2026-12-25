@@ -1,14 +1,14 @@
-// SSOT Phase 081 Task 7 — Seller finance workspace (5-state)
-// Canonical: apps/frontend/app/(dashboard)/seller/finance/page.tsx
 'use client';
 
+// SSOT Phase 081 Task 7 — Seller finance workspace using MainTemplate with persistent sidebar.
+// Canonical: apps/frontend/app/(dashboard)/seller/finance/page.tsx
 import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useFinanceWallet } from '../../../../hooks/useFinanceWallet';
 import { RealTimeWalletCard } from '../../../../components/finance/RealTimeWalletCard';
 import { LedgerHistory } from '../../../../components/finance/LedgerHistory';
+import MainTemplate from '../../../../components/main-template/MainTemplate';
 import { SovereignFrame } from '../../../../components/dashboard/SovereignFrame';
-import s from '../../../../components/dashboard/dashboard.module.css';
 
 function SellerFinanceInner() {
   const params = useSearchParams();
@@ -16,13 +16,17 @@ function SellerFinanceInner() {
   const { status, error, overview, retry } = useFinanceWallet(slug);
 
   return (
-    <SovereignFrame
-      kicker="Seller Finance"
+    <MainTemplate
       title="การเงินผู้ขาย"
-      subtitle="ภาพรวมกระเป๋าเงิน รายการเดินบัญชี และสถานะยอดที่ถอนได้แบบเรียลไทม์"
-      nav={[
-        { href: `/seller/finance?tenant=${encodeURIComponent(slug)}`, label: 'ภาพรวมการเงิน' },
-        { href: `/seller/payout?tenant=${encodeURIComponent(slug)}`, label: 'ถอนเงิน' },
+      pageTitle="การเงินผู้ขาย"
+      kicker="ผู้ขาย"
+      pageSubtitle="ภาพรวมกระเป๋าเงิน รายการเดินบัญชี และสถานะยอดที่ถอนได้แบบเรียลไทม์"
+      navItems={[
+        { href: '/storefront', label: 'ร้านค้า', hint: 'ดูสินค้าและคอร์สทั้งหมด' },
+        { href: '/dashboard', label: 'ดashboard', hint: 'ภาพรวมระบบ' },
+        { href: '/merchant', label: 'โมดูลผู้ขาย', hint: 'จัดการร้านค้าและออเดอร์' },
+        { href: '/creator', label: 'Creator', hint: 'จัดการคอนเทนต์และคอร์ส' },
+        { href: '/admin', label: 'Admin', hint: 'การจัดการระบบ' },
       ]}
     >
       {(status === 'LIFF_INIT' || status === 'LOADING') && (
@@ -61,7 +65,7 @@ function SellerFinanceInner() {
           </section>
         </>
       )}
-    </SovereignFrame>
+    </MainTemplate>
   );
 }
 

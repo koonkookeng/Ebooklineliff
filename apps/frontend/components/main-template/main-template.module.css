@@ -1,0 +1,121 @@
+.mainShell {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 100vh;
+  width: 100%;
+  font-family: 'Kanit', 'Prompt', sans-serif;
+}
+
+.sidebar {
+  background: var(--sidebar-bg, #0a1221);
+  color: var(--sidebar-fg, #e8eef7);
+  padding: 24px 20px 40px;
+  height: 100vh;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.sidebar .brand {
+  margin-bottom: 32px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sidebar .brandMark {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, #11998e 0%, #38bdf8 100%);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  color: white;
+  flex-shrink: 0;
+}
+
+.sidebar .brandText strong {
+  font-size: 18px;
+}
+
+.sidebar .brandText small {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.sidebar .nav {
+  margin-top: 24px;
+}
+
+.sidebar .navTitle {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #8892b4;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(148,163,184,0.16);
+}
+
+.sidebar .navLink {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  color: #a3adb8;
+  text-decoration: none;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  font-size: 14px;
+  transition: background 0.2s, color 0.2s;
+}
+
+.sidebar .navLink:hover {
+  background: rgba(148,163,184,0.12);
+  color: #e8eef7;
+}
+
+.sidebar .navLinkActive {
+  background: rgba(148,163,184,0.24);
+  color: #e8eef7;
+  font-weight: 500;
+}
+
+.sidebar .navLinkActive .navDot {
+  background: #e8eef7;
+}
+
+.sidebar .viewSwitch {
+  margin-top: 24px;
+  display: flex;
+  gap: 8px;
+}
+
+.sidebar .viewBtn {
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid rgba(148,163,184,0.3);
+  border-radius: 4px;
+  color: #8892b4;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.sidebar .viewBtnActive {
+  background: rgba(148,163,184,0.24);
+  border-color: #8892b4;
+  color: #e8eef7;
+}
+
+.content {
+  overflow: hidden;
+  width: 100%;
+}
+
+/* SovereignFrame overlay adjustments */
+.sovereign-frame-overlay {
+  margin-left: 240px;
+  padding: 24px;
+}
