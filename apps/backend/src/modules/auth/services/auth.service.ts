@@ -440,6 +440,7 @@ export class AuthService {
   ): Promise<WebProvisionResult> {
     try {
       const result = await this.provisionWebIdentityTx(identity, tenantId, ctx, persona);
+      result.user = await this.applyConfiguredSuperAdmin(result.user, tenantId);
       if (persona === 'CREATOR' && result.user.role === 'SELLER') {
         try {
           await this.prisma.userTenantMapping?.upsert({
@@ -472,14 +473,55 @@ export class AuthService {
         : null;
       const row = (existing as { user?: unknown } | null)?.user;
       if (row) {
+        const racedUser = await this.applyConfiguredSuperAdmin(
+          toLinkedUser(row as unknown as Parameters<typeof toLinkedUser>[0]),
+          tenantId,
+        );
         return {
-          user: toLinkedUser(row as unknown as Parameters<typeof toLinkedUser>[0]),
+          user: racedUser,
           isNew: false,
           linked: false,
         };
       }
       throw err;
     }
+  }
+
+  /**
+   * Env-configured super admin (`.env`: ADMIN_LOGIN_EMAIL / ADMIN_EMAIL +
+   * ADMIN_LOGIN_ROLE=SUPER_ADMIN). When a provisioned identity's email matches
+   * the configured operator mailbox, promote the account to SUPER_ADMIN so the
+   * same Google/LINE/email identity can enter all three frontends
+   * (CLIENT/CREATOR/ADMIN) after a single sign-in. No-op for everyone else.
+   */
+  private async applyConfiguredSuperAdmin(user: LinkedUser, tenantId: string): Promise<LinkedUser> {
+    const configuredEmail = (process.env.ADMIN_LOGIN_EMAIL ?? process.env.ADMIN_EMAIL ?? '')
+      .trim()
+      .toLowerCase();
+    const configuredRole = (process.env.ADMIN_LOGIN_ROLE ?? 'SUPER_ADMIN').trim().toUpperCase();
+    if (
+      !configuredEmail ||
+      configuredRole !== 'SUPER_ADMIN' ||
+      !user.email ||
+      user.email.toLowerCase() !== configuredEmail
+    ) {
+      return user;
+    }
+    if (user.role !== 'SUPER_ADMIN') {
+      await this.prisma.user
+        .update({ where: { id: user.id }, data: { role: 'SUPER_ADMIN' } })
+        .catch(() => undefined);
+    }
+    try {
+      await this.prisma.userTenantMapping?.upsert({
+        where: { userId_tenantId: { userId: user.id, tenantId } },
+        update: { role: 'SUPER_ADMIN' },
+        create: { userId: user.id, tenantId, role: 'SUPER_ADMIN' },
+      });
+    } catch {
+      // Mapping is best-effort (User.role is authoritative for the JWT).
+    }
+    return user.role === 'SUPER_ADMIN' ? user : { ...user, role: 'SUPER_ADMIN' };
   }
 
   private async provisionWebIdentityTx(

@@ -150,6 +150,30 @@ export class PasswordAuthService {
     if (user.tenantId && user.tenantId !== tenantId) {
       throw new UnauthorizedException('Account does not belong to this tenant');
     }
+    // Env-configured super admin (.env ADMIN_LOGIN_EMAIL): promote on sign-in
+    // so the operator mailbox enters CLIENT/CREATOR/ADMIN with one identity.
+    const configuredAdminEmail = (process.env.ADMIN_LOGIN_EMAIL ?? process.env.ADMIN_EMAIL ?? '')
+      .trim()
+      .toLowerCase();
+    const configuredAdminRole = (process.env.ADMIN_LOGIN_ROLE ?? 'SUPER_ADMIN').trim().toUpperCase();
+    if (
+      configuredAdminEmail &&
+      configuredAdminRole === 'SUPER_ADMIN' &&
+      user.email?.toLowerCase() === configuredAdminEmail &&
+      user.role !== 'SUPER_ADMIN'
+    ) {
+      user.role = 'SUPER_ADMIN';
+      await this.prisma.user
+        .update({ where: { id: user.id }, data: { role: 'SUPER_ADMIN' } })
+        .catch(() => undefined);
+      await this.prisma.userTenantMapping
+        .upsert({
+          where: { userId_tenantId: { userId: user.id, tenantId } },
+          update: { role: 'SUPER_ADMIN' },
+          create: { userId: user.id, tenantId, role: 'SUPER_ADMIN' },
+        })
+        .catch(() => undefined);
+    }
     const session = await this.auth.createSessionForUser(
       toSessionUser(user),
       tenantId,
