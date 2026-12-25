@@ -499,12 +499,13 @@ export class AuthService {
       .trim()
       .toLowerCase();
     const configuredRole = (process.env.ADMIN_LOGIN_ROLE ?? 'SUPER_ADMIN').trim().toUpperCase();
-    if (
-      !configuredEmail ||
-      configuredRole !== 'SUPER_ADMIN' ||
-      !user.email ||
-      user.email.toLowerCase() !== configuredEmail
-    ) {
+    const configuredLineUserId = (process.env.ADMIN_LINE_USER_ID ?? '').trim();
+    if (configuredRole !== 'SUPER_ADMIN') return user;
+    const matchesEmail =
+      !!configuredEmail && !!user.email && user.email.toLowerCase() === configuredEmail;
+    const matchesLine =
+      !!configuredLineUserId && !!user.lineUserId && user.lineUserId === configuredLineUserId;
+    if (!matchesEmail && !matchesLine) {
       return user;
     }
     if (user.role !== 'SUPER_ADMIN') {
@@ -553,6 +554,7 @@ export class AuthService {
       if (existingAccount?.user) {
         let row = existingAccount.user as unknown as {
           id: string;
+          lineUserId?: string | null;
           avatarUrl: string | null;
           email: string | null;
           tenantId?: string | null;
@@ -563,6 +565,12 @@ export class AuthService {
         if (!row.email && identity.email && identity.emailVerified) patch.email = identity.email;
         if (!row.tenantId) patch.tenantId = tenantId;
         if (upgradeToSeller && (row.role ?? 'MEMBER') === 'MEMBER') patch.role = 'SELLER';
+        if (
+          (identity.provider === 'LINE_WEB' || identity.provider === 'LINE_LIFF') &&
+          !row.lineUserId
+        ) {
+          patch.lineUserId = identity.providerAccountId;
+        }
         if (Object.keys(patch).length > 0) {
           row = await tx.user.update({ where: { id: row.id }, data: patch });
         }
@@ -571,10 +579,20 @@ export class AuthService {
 
       let linked = false;
       let createdNewUser = false;
-      let existingUser: { id: string; avatarUrl: string | null; email: string | null; tenantId?: string | null; role?: string | null } | null =
-        null;
+      let existingUser: {
+        id: string;
+        lineUserId?: string | null;
+        avatarUrl: string | null;
+        email: string | null;
+        tenantId?: string | null;
+        role?: string | null;
+      } | null = null;
 
-      // (2) Legacy LINE rows predate the Account table.
+      // (2) Legacy LINE rows (User.lineUserId) and the same LINE account
+      // previously linked through the other LINE provider (LINE_WEB ↔
+      // LINE_LIFF share the LINE Login `sub`). One LINE account must never
+      // fork into two User rows depending on whether the user entered via
+      // the web login page or the LIFF rich-menu auto-login.
       if (identity.provider === 'LINE_WEB' || identity.provider === 'LINE_LIFF') {
         existingUser = await tx.user.findUnique({
           where: { lineUserId: identity.providerAccountId },
@@ -593,6 +611,43 @@ export class AuthService {
               },
             })
             .catch(() => undefined);
+        } else if (delegate) {
+          const otherProvider = identity.provider === 'LINE_WEB' ? 'LINE_LIFF' : 'LINE_WEB';
+          const sibling = await delegate
+            .findUnique({
+              where: {
+                provider_providerAccountId: {
+                  provider: otherProvider,
+                  providerAccountId: identity.providerAccountId,
+                },
+              },
+              include: { user: true },
+            })
+            .catch(() => null);
+          const siblingUser = sibling?.user as {
+            id: string;
+            lineUserId?: string | null;
+            avatarUrl: string | null;
+            email: string | null;
+            tenantId?: string | null;
+            role?: string | null;
+          } | null;
+          if (siblingUser) {
+            existingUser = siblingUser;
+            linked = true;
+            await tx.authAuditLog
+              .create({
+                data: {
+                  userId: siblingUser.id,
+                  tenantId,
+                  event: 'ACCOUNT_LINKED',
+                  ipAddress: ctx.clientIp,
+                  userAgent: ctx.userAgent,
+                  metadata: { provider: identity.provider, reason: 'line_account_convergence' },
+                },
+              })
+              .catch(() => undefined);
+          }
         }
       }
 
@@ -622,6 +677,12 @@ export class AuthService {
         if (!existingUser.email && identity.email && identity.emailVerified) patch.email = identity.email;
         if (!existingUser.tenantId) patch.tenantId = tenantId;
         if (upgradeToSeller && (existingUser.role ?? 'MEMBER') === 'MEMBER') patch.role = 'SELLER';
+        if (
+          (identity.provider === 'LINE_WEB' || identity.provider === 'LINE_LIFF') &&
+          !existingUser.lineUserId
+        ) {
+          patch.lineUserId = identity.providerAccountId;
+        }
         if (Object.keys(patch).length > 0) {
           existingUser = await tx.user.update({ where: { id: existingUser.id }, data: patch });
         }
@@ -632,9 +693,11 @@ export class AuthService {
           const taken = await tx.user.findUnique({ where: { email } });
           if (taken) email = null;
         }
+        const isLineProvider = identity.provider === 'LINE_WEB' || identity.provider === 'LINE_LIFF';
         existingUser = await tx.user.create({
           data: {
             email,
+            ...(isLineProvider ? { lineUserId: identity.providerAccountId } : {}),
             displayName: identity.displayName ?? defaultDisplayName(identity),
             avatarUrl: identity.avatarUrl,
             role: newUserRole,

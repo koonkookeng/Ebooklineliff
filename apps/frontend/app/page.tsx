@@ -3,6 +3,7 @@
 // Server entry: metadata only; the interactive storefront is a thin client island.
 import type { Metadata } from 'next';
 import { StorefrontHomepage } from '../components/home/StorefrontHomepage';
+import { LiffEntry } from '../components/auth/LiffEntry';
 
 export const metadata: Metadata = {
   title: 'Omni-Apex Storefront — E-Book & Online Courses',
@@ -11,5 +12,15 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <StorefrontHomepage />;
+  const liffId =
+    process.env.NEXT_PUBLIC_LINE_LIFF_ID ??
+    process.env.NEXT_PUBLIC_LIFF_ID ??
+    process.env.NEXT_PUBLIC_DEFAULT_LIFF_ID ??
+    '';
+  return (
+    <>
+      <LiffEntry liffId={liffId} />
+      <StorefrontHomepage />
+    </>
+  );
 }

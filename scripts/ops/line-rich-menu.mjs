@@ -3,11 +3,13 @@
 // Canonical: scripts/ops/line-rich-menu.mjs
 //
 // Creates (idempotently, by menu name) the default rich menu on the LINE
-// Official Account (@zlw8043k) whose tap areas open the client frontend:
-//   [เข้าสู่ระบบ LOGIN] [หน้าร้าน STORE] [คลังของฉัน LIBRARY] [เปิดมินิแอป MINI APP]
-// Areas 1-3 open the public web origin (WEB_APP_URL) client routes; area 4
-// opens the LINE MINI App (LIFF) directly. Set as the default rich menu for
-// all OA users so the login entry is always visible in the chat screen.
+// Official Account (@zlw8043k) whose tap areas auto-login the user through the
+// LINE MINI App (LIFF) and land on the client frontend:
+//   [เข้าสู่ระบบอัตโนมัติ] [หน้าร้าน] [คลังของฉัน] [มินิแอป]
+// Every panel opens the LIFF URL at `/auth/line?next=<client route>`: inside
+// LINE the LIFF app is already authenticated, exchanges the LINE ID token for
+// a platform session cookie and redirects to the requested client route.
+// When no LIFF id is configured it falls back to the public web origin.
 //
 // Usage:
 //   node scripts/ops/line-rich-menu.mjs [--dry-run] [--image path.jpg]
@@ -64,18 +66,21 @@ const area = (index, uri, label) => ({
   action: { type: 'uri', label, uri },
 });
 
+const liffUrl = (next) =>
+  liffId
+    ? `https://miniapp.line.me/${liffId}/auth/line?next=${encodeURIComponent(next)}`
+    : `${base}${next}`;
+
 const richMenu = {
   size: { width: 2500, height: 843 },
   selected: true,
   name: MENU_NAME,
   chatBarText: 'เข้าสู่ระบบ',
   areas: [
-    area(0, `${base}/login/client`, 'เข้าสู่ระบบ'),
-    area(1, `${base}/storefront`, 'หน้าร้าน'),
-    area(2, `${base}/library`, 'คลังของฉัน'),
-    ...(liffId
-      ? [area(3, `https://miniapp.line.me/${liffId}`, 'เปิด Mini App')]
-      : [area(3, `${base}/login/client`, 'เข้าสู่ระบบ')]),
+    area(0, liffUrl('/storefront'), 'เข้าสู่ระบบอัตโนมัติ'),
+    area(1, liffUrl('/storefront'), 'หน้าร้าน'),
+    area(2, liffUrl('/library'), 'คลังของฉัน'),
+    area(3, liffUrl('/storefront'), 'มินิแอป'),
   ],
 };
 

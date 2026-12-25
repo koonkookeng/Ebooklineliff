@@ -1,0 +1,170 @@
+.page {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 82% 12%, rgba(16, 185, 129, 0.22), transparent 42%),
+    radial-gradient(circle at 12% 88%, rgba(245, 196, 81, 0.12), transparent 46%),
+    #070d1a;
+  color: #e8eef7;
+}
+
+.card {
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 34px 28px 30px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, rgba(15, 27, 45, 0.96), rgba(9, 18, 32, 0.98));
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  text-align: center;
+}
+
+.brandRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.lineBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #06c755;
+  color: #04240f;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.brandCrest {
+  display: inline-flex;
+  color: #f5c451;
+}
+
+.brandName {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f5c451;
+}
+
+.spinnerWrap {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  display: grid;
+  place-items: center;
+  margin: 8px 0 4px;
+}
+
+.spinner {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 4px solid rgba(16, 185, 129, 0.16);
+  border-top-color: #10b981;
+  border-right-color: rgba(245, 196, 81, 0.75);
+  animation: spin 0.95s linear infinite;
+}
+
+.spinnerCore {
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, rgba(16, 185, 129, 0.55), rgba(6, 199, 85, 0.1));
+  border: 1px solid rgba(16, 185, 129, 0.45);
+}
+
+.errorMark {
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+  margin: 8px 0 4px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  color: #fca5a5;
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.title {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: #f1f5fb;
+}
+
+.detail {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #9db0c8;
+}
+
+.secure {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  color: #6b7f9a;
+}
+
+.actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.primaryBtn,
+.ghostBtn,
+.linkBtn {
+  width: 100%;
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.primaryBtn {
+  border: 0;
+  background: linear-gradient(135deg, #10b981, #06c755);
+  color: #04240f;
+}
+
+.ghostBtn {
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(156, 178, 209, 0.08);
+  color: #dbe6f5;
+}
+
+.linkBtn {
+  border: 0;
+  background: transparent;
+  color: #7dd3fc;
+  font-weight: 600;
+}
+
+.primaryBtn:hover,
+.ghostBtn:hover {
+  transform: translateY(-1px);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
