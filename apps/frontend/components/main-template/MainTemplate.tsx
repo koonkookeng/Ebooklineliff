@@ -1,150 +1,49 @@
 'use client';
 
-// SSOT — Main template with persistent sidebar + topbar for all dashboard/merchant modules.
-// Ensures the main navigation menu is always present, regardless of sub-page.
+// SSOT — Backward-compatible MainTemplate shim.
+// Canonical: apps/frontend/components/main-template/MainTemplate.tsx
+// The persistent persona shell (Client / Creator / Admin) now lives in the
+// route-group layouts via PersonaMainTemplate, so this component only renders
+// the per-page header + children. This fixes the previous missing default
+// export (pages imported `MainTemplate` by default and failed to compile)
+// and prevents a nested second sidebar. New pages should NOT wrap content in
+// MainTemplate — the group layout already provides the persona main template.
 
-import React, { useEffect, useState } from 'react';
-import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect as useRefEffect } from 'react';
+import React from 'react';
+import type { PersonaId } from '../../lib/personas';
+import s from './persona-templates.module.css';
 
-import s from './main-template.module.css';
+export type MainTemplateNavItem = { href: string; label: string; hint?: string; icon?: string };
 
-import { MerchantSidebar } from '../dashboard/MerchantSidebar';
-import { SovereignFrame } from '../dashboard/SovereignFrame';
-
-type MainTemplateNavItem = {
-  href: string;
-  label: string;
-  hint?: string;
-  icon?: string;
-};
-
-type MainTemplateProps = {
-  /** Children page content */
+export type MainTemplateProps = {
   children: React.ReactNode;
-  /** Main sidebar navigation items */
+  /** @deprecated nav is owned by the persona layout shell; kept for compat. */
   navItems?: MainTemplateNavItem[];
-  /** Topbar left brand/text */
-  title: string;
-  /** Topbar subtitle (optional) */
+  title?: string;
   subtitle?: string;
-  /** Topbar right actions */
   actions?: React.ReactNode;
-  /** Current active nav item href (optional, auto-detected) */
   activeHref?: string;
-  /** Page kicker label (e.g., "ผู้ขาย", "คอร์สเรียน") */
   kicker?: string;
-  /** Page header title */
-  pageTitle: string;
-  /** Page header subtitle (optional) */
+  pageTitle?: string;
   pageSubtitle?: string;
+  persona?: PersonaId;
 };
 
-/** Default main navigation across all modules */
-const DEFAULT_NAV_ITEMS: MainTemplateNavItem[] = [
-  { href: '/storefront', label: 'ร้านค้า', hint: 'ดูสินค้าและคอร์สทั้งหมด' },
-  { href: '/dashboard', label: 'ดashboard', hint: 'ภาพรวมระบบ' },
-  { href: '/creator', label: 'Creator', hint: 'จัดการคอนเทนต์และคอร์ส' },
-  { href: '/merchant', label: 'โมดูลผู้ขาย', hint: 'จัดการร้านค้าและออเดอร์' },
-  { href: '/admin', label: 'Admin', hint: 'การจัดการระบบ' },
-];
-
-export function MainTemplate({
-  children,
-  navItems = DEFAULT_NAV_ITEMS,
-  title,
-  subtitle,
-  actions,
-  activeHref,
-  kicker,
-  pageTitle,
-  pageSubtitle,
-}: MainTemplateProps) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-
-  // Set active state based on pathname
-  useEffect(() => {
-    // Find and store active state - can be extended with localStorage persistence
-    const activeItem = navItems.find((item) => {
-      if (item.href === '/storefront') return pathname === '/storefront';
-      if (item.href === '/dashboard') return pathname.startsWith('/dashboard');
-      if (item.href === '/creator') return pathname.startsWith('/creator');
-      if (item.href === '/merchant') return pathname.startsWith('/merchant');
-      if (item.href === '/admin') return pathname.startsWith('/admin');
-      return pathname === item.href;
-    });
-    // Could persist to localStorage here if needed
-  }, [pathname, navItems]);
-
+export function MainTemplate({ children, title, subtitle, actions, kicker, pageTitle, pageSubtitle }: MainTemplateProps) {
+  const heading = pageTitle ?? title;
   return (
-    <div className={s.mainShell}>
-      {/* Sidebar */}
-      <aside className={s.sidebar}>
-        <div className={s.brand}>
-          <div className={s.brandMark} aria-hidden="true">S</div>
-          <div className={s.brandText}>
-            <strong>Sovereign Apex</strong>
-            <small>Multi-Tenant Platform</small>
-          </div>
+    <>
+      {heading ? (
+        <div className={s.pageHead}>
+          {kicker ? <span className={s.kicker}>{kicker}</span> : null}
+          <h1>{heading}</h1>
+          {(pageSubtitle ?? subtitle) ? <p>{pageSubtitle ?? subtitle}</p> : null}
+          {actions}
         </div>
-
-        <nav className={s.nav} aria-label="เมนูหลัก">
-          <p className={s.navTitle}>เมนูหลัก</p>
-          {navItems.map((m) => {
-            const isActive =
-              activeHref
-                ? pathname === activeHref || pathname.startsWith(activeHref + '/')
-                : pathname === m.href || pathname.startsWith(m.href + '/');
-            return (
-              <a
-                key={m.href}
-                href={m.href}
-                className={`${s.navLink} ${isActive ? s.navLinkActive : ''}`}
-                aria-current={isActive ? 'page' : undefined}
-                title={m.hint}
-              >
-                {m.icon ? (
-                  <span className={s.navIcon} aria-hidden="true">
-                    {m.icon}
-                  </span>
-                ) : null}
-                <span>{m.label}</span>
-              </a>
-            );
-          })}
-        </nav>
-
-        {/* View switcher (like DashboardShell) */}
-        <div className={s.viewSwitch} aria-label="โหมดมุมมอง">
-          {/* Could add view switching if needed */}
-        </div>
-      </aside>
-
-      {/* Main content area */}
-      <div className={s.content}>
-        <SovereignFrame
-          kicker={kicker || ''}
-          title={title}
-          subtitle={subtitle}
-          actions={actions}
-          // Provide a simple nav for the topbar if needed
-          nav={navItems.map((m) => ({ href: m.href, label: m.label }))}
-        >
-          <div className={s.page}>
-            <div className={s.pageHeader}>
-              <div className={s.pageHeaderText}>
-                {kicker && <span className={s.kicker}>{kicker}</span>}
-                <h1 className={s.title}>{pageTitle}</h1>
-                {pageSubtitle && <p className={s.subtitle}>{pageSubtitle}</p>}
-              </div>
-              {/* Topbar right actions */}
-              {actions}
-            </div>
-            {children}
-          </div>
-        </SovereignFrame>
-      </div>
-    </div>
+      ) : null}
+      {children}
+    </>
   );
 }
+
+export default MainTemplate;

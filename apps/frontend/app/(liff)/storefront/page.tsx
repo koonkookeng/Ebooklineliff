@@ -3,7 +3,6 @@
 // The client island owns the 5-state machine ('LIFF_INIT' → IDLE → LOADING → SUCCESS/ERROR).
 import type { Metadata } from 'next';
 import { StorefrontHome } from '../../../components/storefront/StorefrontHome';
-import { BottomTabNav } from '../../../components/navigation/BottomTabNav';
 
 export const metadata: Metadata = {
   title: 'Sovereign Apex — หน้าร้านค้า',
@@ -14,7 +13,6 @@ export default function LiffStorefrontPage() {
   return (
     <>
       <StorefrontHome />
-      <BottomTabNav />
     </>
   );
 }

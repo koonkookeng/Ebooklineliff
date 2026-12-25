@@ -2,7 +2,6 @@
 // Thin server entry: metadata + client island + LIFF bottom nav.
 import type { Metadata } from 'next';
 import { CatalogHome } from '../../../components/catalog/CatalogHome';
-import { BottomTabNav } from '../../../components/navigation/BottomTabNav';
 
 export const metadata: Metadata = {
   title: 'Sovereign Apex — แคตตาล็อกสินค้า',
@@ -13,7 +12,6 @@ export default function LiffCatalogPage() {
   return (
     <>
       <CatalogHome />
-      <BottomTabNav />
     </>
   );
 }

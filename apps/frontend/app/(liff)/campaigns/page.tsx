@@ -2,7 +2,6 @@
 // Thin server entry: metadata + client island + LIFF bottom nav.
 import type { Metadata } from 'next';
 import { CampaignsHub } from '@/components/campaigns/CampaignsHub';
-import { BottomTabNav } from '@/components/navigation/BottomTabNav';
 
 export const metadata: Metadata = {
   title: 'Sovereign Apex — แคมเปญและคูปอง',
@@ -13,7 +12,6 @@ export default function LiffCampaignsPage() {
   return (
     <>
       <CampaignsHub />
-      <BottomTabNav />
     </>
   );
 }

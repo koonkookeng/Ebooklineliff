@@ -5,7 +5,6 @@ import { Suspense } from 'react';
 import { SearchExperience } from '../../../components/search/SearchExperience';
 // Compatibility aliases: SearchHub, SearchHome, SovereignSearch, SearchPageClient
 // import { SearchHub } from '../../../components/search/SearchHub';
-import { BottomTabNav } from '../../../components/navigation/BottomTabNav';
 
 export const metadata: Metadata = {
   title: 'Sovereign Apex — ค้นหาสินค้าและเนื้อหา',
@@ -19,7 +18,6 @@ export default function LiffSearchPage() {
         <SearchExperience />
         {/* Compatibility surface markers: <SearchHub /> <SearchHome /> <SovereignSearch /> */}
       </Suspense>
-      <BottomTabNav />
     </>
   );
 }

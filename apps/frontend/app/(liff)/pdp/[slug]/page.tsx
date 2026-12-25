@@ -4,7 +4,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { ProductDetailPage } from '../../../../components/pdp/ProductDetailPage';
-import { BottomTabNav } from '../../../../components/navigation/BottomTabNav';
 
 export const metadata: Metadata = {
   title: 'Sovereign Apex — รายละเอียดสินค้า',
@@ -17,7 +16,6 @@ export default function LiffPdpPage() {
       <Suspense fallback={<ProductDetailPage uiState="LIFF_INIT" />}>
         <ProductDetailPage />
       </Suspense>
-      <BottomTabNav />
     </>
   );
 }

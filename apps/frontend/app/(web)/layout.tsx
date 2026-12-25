@@ -7,11 +7,16 @@
 import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { WebShell } from '../../platform/presentation/web-shell';
+import { PersonaMainTemplate } from '../../components/main-template/PersonaMainTemplates';
 
 function WebThemeInner({ children }: { children: React.ReactNode }) {
   const params = useSearchParams();
   const slug = params.get('tenant') ?? 'default';
-  return <WebShell slug={slug}>{children}</WebShell>;
+  return (
+    <WebShell slug={slug}>
+      <PersonaMainTemplate>{children}</PersonaMainTemplate>
+    </WebShell>
+  );
 }
 
 export default function WebSegmentLayout({ children }: { children: React.ReactNode }) {

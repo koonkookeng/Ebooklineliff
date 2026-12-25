@@ -4,7 +4,8 @@
 // Canonical: apps/frontend/app/(creator)/payout-center/page.tsx
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import MainTemplate from '../../../../components/main-template/MainTemplate';
+import MainTemplate from '../../../components/main-template/MainTemplate';
+import s from '../../../components/dashboard/dashboard.module.css';
 import { PayoutRequestForm } from '../../../components/payout/PayoutRequestForm';
 import { clearingApi, type SellerBalanceView, type PayoutResultView } from '../../../lib/clearing/clearing-client';
 

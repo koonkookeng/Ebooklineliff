@@ -4,7 +4,7 @@
 // Canonical: apps/frontend/app/(dashboard)/inventory/page.tsx
 import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import MainTemplate from '../../../../components/main-template/MainTemplate';
+import MainTemplate from '../../../components/main-template/MainTemplate';
 
 function InventoryInner() {
   const params = useSearchParams();

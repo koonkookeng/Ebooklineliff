@@ -4,7 +4,7 @@
 // Canonical: apps/frontend/app/(web)/hr-dashboard/page.tsx
 import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import MainTemplate from '../../../../components/main-template/MainTemplate';
+import MainTemplate from '../../../components/main-template/MainTemplate';
 import { HrDashboard } from '../../../components/hr/HrDashboard';
 
 function HrDashboardInner() {
@@ -32,7 +32,7 @@ function HrDashboardInner() {
         )}
 
         <div className="space-y-4">
-          <HrDashboard organizationId={orgId} />
+          <HrDashboard organizationId={orgId ?? ''} />
         </div>
       </div>
     </MainTemplate>

@@ -8,6 +8,7 @@ import { useFinanceWallet } from '../../../../hooks/useFinanceWallet';
 import { RealTimeWalletCard } from '../../../../components/finance/RealTimeWalletCard';
 import { LedgerHistory } from '../../../../components/finance/LedgerHistory';
 import MainTemplate from '../../../../components/main-template/MainTemplate';
+import s from '../../../../components/dashboard/dashboard.module.css';
 import { SovereignFrame } from '../../../../components/dashboard/SovereignFrame';
 
 function SellerFinanceInner() {

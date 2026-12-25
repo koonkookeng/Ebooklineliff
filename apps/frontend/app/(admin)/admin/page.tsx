@@ -4,7 +4,7 @@
 // Canonical: apps/frontend/app/(admin)/admin/page.tsx
 import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import MainTemplate from '../../../../components/main-template/MainTemplate';
+import MainTemplate from '../../../components/main-template/MainTemplate';
 import Link from 'next/link';
 
 const HQ_LINKS = [
@@ -44,6 +44,7 @@ function AdminHomeInner() {
         { href: '/admin', label: 'Admin', hint: 'การจัดการระบบ' },
       ]}
     >
+      <>
       <div className="px-6 py-4">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {HQ_LINKS.map((item) => (
@@ -53,7 +54,7 @@ function AdminHomeInner() {
               className="p-4 border rounded hover:bg-gray-800/50 transition-colors"
               style={{ minHeight: 88, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
             >
-              <div style={{ fontWeight: 700, color: 'inherit' }>{item.label}</div>
+              <div style={{ fontWeight: 700, color: 'inherit' }}>{item.label}</div>
               <div style={{ fontSize: 12, opacity: 0.78, marginTop: 6 }}>{item.desc}</div>
               <div style={{ fontSize: 12, marginTop: 10, color: 'var(--sv-emerald, #10b981)' }}>{item.href}</div>
             </Link>
@@ -76,6 +77,7 @@ function AdminHomeInner() {
           <Link href={`/dashboard/audit-logs${q}`} className="btnSecondary">5. Audit Logs</Link>
         </div>
       </section>
+      </>
     </MainTemplate>
   );
 }

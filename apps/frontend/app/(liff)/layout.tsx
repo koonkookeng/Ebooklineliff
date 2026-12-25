@@ -13,6 +13,7 @@ import { useSearchParams } from 'next/navigation';
 import { LiffShell } from '../../platform/presentation/liff-shell';
 import { WebShell } from '../../platform/presentation/web-shell';
 import { useShell } from '../../platform/application/use-shell';
+import { PersonaMainTemplate } from '../../components/main-template/PersonaMainTemplates';
 
 /**
  * Tenant → LIFF ID from the middleware-written `tenant-theme` cookie (the same
@@ -54,12 +55,16 @@ function LiffSegmentInner({ children }: { children: React.ReactNode }) {
   // lightweight Web shell is the neutral choice: it never mounts LIFF
   // providers in a normal browser, and LINE users swap to LiffShell one frame
   // later (LiffShell shows its own splash while liff.init() runs).
+  // Client main template (mobile-first LINE Mini App shell + desktop
+  // workspace) wraps every non-immersive client route; immersive
+  // reader/player/quiz/live/checkout routes render bare inside it.
+  const templated = <PersonaMainTemplate persona="CLIENT">{children}</PersonaMainTemplate>;
   if (shell !== 'LINE_LIFF') {
-    return <WebShell slug={tenantId}>{children}</WebShell>;
+    return <WebShell slug={tenantId}>{templated}</WebShell>;
   }
   return (
     <LiffShell liffId={liffId} tenantId={tenantId}>
-      {children}
+      {templated}
     </LiffShell>
   );
 }

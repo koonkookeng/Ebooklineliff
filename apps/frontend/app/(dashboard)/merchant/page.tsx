@@ -5,7 +5,7 @@
 import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useMerchantDashboard } from '../../../hooks/useMerchantDashboard';
-import MainTemplate from '../../../../components/main-template/MainTemplate';
+import MainTemplate from '../../../components/main-template/MainTemplate';
 import s from '../../../components/dashboard/dashboard.module.css';
 
 function OverviewInner() {

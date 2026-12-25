@@ -1,0 +1,75 @@
+/* SSOT — Main templates for the 3 persona frontends.
+   Canonical: apps/frontend/components/main-template/persona-templates.module.css
+   Design references (layout patterns only, no copied assets):
+   - CLIENT  ~ Amazon/Kindle storefront + Udemy mobile learning (mobile-first,
+               sticky bottom bar, 48px touch targets, desktop multi-column).
+   - CREATOR ~ Shopify Seller Center + Teachable Studio (desktop-first,
+               tenant switcher, media queue / payout quick actions).
+   - ADMIN   ~ Stripe Dashboard / enterprise HQ console (dark sidebar,
+               tenant context + SLA/circuit-breaker pills, KPI strip). */
+
+.shell { min-height: 100vh; width: 100%; background: var(--background, #f6f7f9); color: var(--foreground, #101828); font-family: 'Prompt', 'Kanit', sans-serif; }
+.shellDark { --pt-bg: #0a1221; --pt-fg: #e8eef7; --pt-muted: #8892b4; --pt-line: rgba(148,163,184,.18); --pt-accent: #10b981; }
+.shellLight { --pt-bg: #fff; --pt-fg: #101828; --pt-muted: #667085; --pt-line: rgba(16,24,40,.1); --pt-accent: #16a34a; }
+
+.topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px; background: var(--pt-bg); color: var(--pt-fg); border-bottom: 1px solid var(--pt-line); padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; min-height: 44px; }
+.brandMark { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; color: #fff; background: linear-gradient(135deg, #11998e, #38bdf8); flex: none; }
+.brandText small { display: block; font-size: 11px; color: var(--pt-muted); }
+.topActions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--pt-line); font-size: 12px; text-decoration: none; color: inherit; background: transparent; }
+.pillOk { color: var(--pt-accent); font-weight: 700; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pt-accent); flex: none; }
+.tenantSwitch { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--pt-muted); }
+.tenantSwitch select, .tenantSwitch input { min-height: 36px; max-width: 180px; border-radius: 8px; border: 1px solid var(--pt-line); background: transparent; color: inherit; padding: 4px 8px; font: inherit; }
+
+.layout { display: grid; grid-template-columns: 1fr; align-items: start; }
+.main { min-width: 0; width: 100%; }
+.content { padding: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+.clientContent { max-width: 1440px; margin: 0 auto; }
+
+.sidebar { display: none; }
+.navGroupTitle { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--pt-muted); margin: 18px 12px 6px; }
+.navLink { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 12px; margin: 0 8px 2px; border-radius: 10px; color: var(--pt-muted); text-decoration: none; font-size: 14px; }
+.navLink:hover { background: rgba(148,163,184,.12); color: var(--pt-fg); }
+.navLinkActive { background: rgba(16,185,129,.16); color: var(--pt-fg); font-weight: 700; }
+.navDot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.sidebarFoot { margin-top: 24px; padding: 12px; border-top: 1px solid var(--pt-line); font-size: 12px; color: var(--pt-muted); display: grid; gap: 6px; }
+.sidebarFoot a { color: inherit; min-height: 32px; display: flex; align-items: center; }
+
+/* Client mobile sticky bottom bar (LINE Mini App parity) */
+.bottomBar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--pt-bg); border-top: 1px solid var(--pt-line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.bottomBarList { display: grid; grid-template-columns: repeat(5, 1fr); list-style: none; margin: 0; padding: 0; }
+.bottomLink { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; text-decoration: none; color: var(--pt-muted); font-size: 11px; }
+.bottomLinkActive { color: var(--pt-accent); font-weight: 800; }
+.bottomIcon { font-size: 18px; line-height: 1; }
+.clientBottomSpacer { height: calc(64px + env(safe-area-inset-bottom, 0px)); }
+
+/* Admin HQ strip */
+.hqStrip { display: grid; gap: 12px; padding: 16px 16px 0; }
+.hqCards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.hqCard { display: block; text-decoration: none; color: var(--pt-fg); background: var(--pt-bg); border: 1px solid var(--pt-line); border-radius: 14px; padding: 14px; min-height: 88px; }
+.hqCard:hover { border-color: var(--pt-accent); }
+.hqCard small { color: var(--pt-muted); }
+.hqCard strong { display: block; margin-top: 6px; font-size: 15px; }
+.hqSplit { display: grid; gap: 12px; }
+.pageHead { display: grid; gap: 2px; margin-bottom: 12px; }
+.pageHead h1 { font-size: 20px; margin: 0; }
+.pageHead p { margin: 0; color: var(--pt-muted); font-size: 13px; }
+.kicker { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--pt-accent); font-weight: 700; }
+
+@media (min-width: 1024px) {
+  .layoutStudio { grid-template-columns: 264px minmax(0, 1fr); }
+  .sidebar { display: block; position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--pt-bg); color: var(--pt-fg); border-right: 1px solid var(--pt-line); padding: 16px 8px 24px; }
+  .bottomBar, .clientBottomSpacer { display: none; }
+  .content { padding: 24px; }
+  .hqCards { grid-template-columns: repeat(4, 1fr); }
+  .hqSplit { grid-template-columns: 1fr 1fr; }
+  .hqStrip { padding: 20px 24px 0; }
+}
+@media (max-width: 1023px) {
+  .layoutStudio .main { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .mobileNav { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; background: var(--pt-bg); border-bottom: 1px solid var(--pt-line); }
+  .mobileNav a { flex: none; min-height: 40px; display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--pt-line); color: var(--pt-fg); text-decoration: none; font-size: 13px; }
+}
+@media (min-width: 1024px) { .mobileNav { display: none; } }
