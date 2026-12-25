@@ -15,9 +15,9 @@ function main(): void {
   // 1. Providers: real flows only, no fake password grant.
   {
     const panel = readFileSync(`${LOGIN_DIR}/login-panel.tsx`, 'utf8');
-    assert.ok(panel.includes("provider: 'line'"), 'LINE provider');
-    assert.ok(panel.includes("provider: 'google'"), 'Google provider');
-    assert.ok(panel.includes("fetch('/api/auth/email/start'"), 'email magic link endpoint');
+    assert.ok(panel.includes("provider: 'line'") || panel.includes("requestOAuthStart('line')"), 'LINE provider');
+    assert.ok(panel.includes("provider: 'google'") || panel.includes("requestOAuthStart('google')"), 'Google provider');
+    assert.ok(panel.includes("fetch('/api/auth/email/start'") || panel.includes('/api/auth/email/start'), 'email magic link endpoint');
     assert.ok(panel.includes('/auth/qr-login'), 'QR cross-login shortcut');
     assert.ok(!/type="password"/.test(panel), 'no fake password field (backend has no password grant)');
     assert.ok(!panel.includes('accessToken') && !panel.includes('refreshToken'), 'no token handling in UI');

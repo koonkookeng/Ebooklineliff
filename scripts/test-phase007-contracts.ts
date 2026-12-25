@@ -327,8 +327,10 @@ async function main(): Promise<void> {
   // Production must never sign QR envelopes/PINs with the public dev constant.
   {
     const savedEnv = process.env.NODE_ENV;
+    const savedSecret = process.env.QR_NONCE_HMAC_SECRET;
     try {
       process.env.NODE_ENV = 'production';
+      delete process.env.QR_NONCE_HMAC_SECRET;
       assert.throws(() => sealEnvelope({
         qrToken: generateQrToken(),
         nonce: generateNonce(),
@@ -337,6 +339,8 @@ async function main(): Promise<void> {
     } finally {
       if (savedEnv === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = savedEnv;
+      if (savedSecret === undefined) delete process.env.QR_NONCE_HMAC_SECRET;
+      else process.env.QR_NONCE_HMAC_SECRET = savedSecret;
     }
     ok('production refuses the development QR signing secret');
   }

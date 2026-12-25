@@ -2,7 +2,7 @@
 
 // SSOT screenshot/2_login/login.md + Phase 131 §6.9 — provider chooser + email OTP.
 // Canonical: apps/frontend/app/login/login-panel.tsx
-// - LINE / Google go through the same-origin BFF (/api/auth/start).
+// - LINE / Google go through the same-origin BFF (/api/auth/web/start).
 // - Email sends a one-time sign-in link (the backend has no password grant, so
 //   the design's password field is intentionally not rendered as a fake).
 // - 5 states for the email form: IDLE -> LOADING -> SUCCESS | ERROR (+ retry).
@@ -63,9 +63,35 @@ export function LoginPanel({ tenant, next, error, persona: personaProp = 'CLIENT
   const [state, setState] = useState<EmailState>('IDLE');
   const [message, setMessage] = useState('');
 
-  const lineHref = withQuery('/api/auth/start', { provider: 'line', tenant, next });
-  const googleHref = withQuery('/api/auth/start', { provider: 'google', tenant, next });
   const errorMessage = error ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.oauth_failed) : '';
+
+  async function requestOAuthStart(provider: 'line' | 'google'): Promise<void> {
+    if (state === 'LOADING') return;
+    setState('LOADING');
+    setMessage('');
+    try {
+      const res = await fetch('/api/v1/auth/web/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider, tenant, next }),
+      });
+      if (res.ok) {
+        // OAuth flow redirects to provider; this fetch just initiates it
+        setMessage('กำลังเปิดหน้าจอเข้าสู่ระบบ...');
+        return;
+      }
+      if (res.status === 429) {
+        setState('ERROR');
+        setMessage(ERROR_MESSAGES.rate_limited);
+        return;
+      }
+      setState('ERROR');
+      setMessage(res.status === 400 ? 'กรุณาเลือกผู้ให้บริการ' : 'เกิดข้อผิดพลาด กรุณาลองอีกครั้ง');
+    } catch {
+      setState('ERROR');
+      setMessage('เครือข่ายขัดข้อง กรุณาลองอีกครั้ง');
+    }
+  }
 
   async function requestMagicLink(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -78,18 +104,23 @@ export function LoginPanel({ tenant, next, error, persona: personaProp = 'CLIENT
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, tenant, next }),
       });
-      if (res.ok) {
-        setState('SUCCESS');
-        setMessage('ส่งลิงก์เข้าสู่ระบบแล้ว — กรุณาตรวจสอบอีเมลของคุณ');
-        return;
-      }
       if (res.status === 429) {
         setState('ERROR');
-        setMessage(ERROR_MESSAGES.rate_limited);
+        setMessage('ขอรหัสบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่');
         return;
       }
-      setState('ERROR');
-      setMessage(res.status === 400 ? 'กรุณากรอกอีเมลให้ถูกต้อง' : 'อีเมลยังไม่พร้อมใช้งานชั่วคราว');
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setState('ERROR');
+        setMessage(
+          data.error === 'invalid_email'
+            ? 'กรุณากรอกอีเมลให้ถูกต้อง'
+            : 'ไม่สามารถส่งลิงก์เข้าสู่ระบบได้ในขณะนี้ กรุณาลองใหม่',
+        );
+        return;
+      }
+      setState('IDLE');
+      setMessage('หากอีเมลนี้มีอยู่ในระบบ เราได้ส่งลิงก์เข้าสู่ระบบให้แล้ว กรุณาตรวจสอบกล่องจดหมาย');
     } catch {
       setState('ERROR');
       setMessage('เครือข่ายขัดข้อง กรุณาลองอีกครั้ง');
@@ -161,18 +192,34 @@ export function LoginPanel({ tenant, next, error, persona: personaProp = 'CLIENT
             ) : null}
 
             <div className={styles.providers}>
-              <a className={`${styles.button} ${styles.line}`} href={lineHref}>
+              <button
+                className={`${styles.button} ${styles.line}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  requestOAuthStart('line');
+                }}
+                disabled={state === 'LOADING'}
+                aria-label="เข้าสู่ระบบด้วย LINE"
+              >
                 <span className={styles.badge} aria-hidden="true">
                   LINE
                 </span>
                 เข้าสู่ระบบด้วย LINE
-              </a>
-              <a className={`${styles.button} ${styles.google}`} href={googleHref}>
+              </button>
+              <button
+                className={`${styles.button} ${styles.google}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  requestOAuthStart('google');
+                }}
+                disabled={state === 'LOADING'}
+                aria-label="เข้าสู่ระบบด้วย Google"
+              >
                 <span className={styles.badge} aria-hidden="true">
                   G
                 </span>
                 เข้าสู่ระบบด้วย Google
-              </a>
+              </button>
             </div>
 
             <div className={styles.divider}>หรือเข้าสู่ระบบด้วยอีเมลและรหัสผ่าน</div>

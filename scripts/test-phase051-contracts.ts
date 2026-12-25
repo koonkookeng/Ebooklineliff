@@ -351,8 +351,17 @@ function sectionStaticParity(): void {
     assert.ok(paywall.includes(t), `paywall missing: ${t}`);
   }
   const page = readFileSync('apps/frontend/app/(liff)/preview/[productId]/page.tsx', 'utf8');
-  for (const t of ['CanvasPreviewReader', 'Suspense', 'productId']) {
+  const previewClient = readFileSync('apps/frontend/components/preview/PreviewVaultClient.tsx', 'utf8');
+  for (const t of ['Suspense', 'productId']) {
     assert.ok(page.includes(t), `liff page missing: ${t}`);
+  }
+  assert.ok(
+    page.includes('CanvasPreviewReader') || page.includes('PreviewVaultClient'),
+    'liff page missing: preview component mount',
+  );
+  // The redesigned Preview Vault keeps the real preview/canvas/paywall wiring in the client island.
+  for (const t of ['fetch(', '/api/v1/preview/ebook/chunk', 'PaywallModal', 'canvas']) {
+    assert.ok(previewClient.includes(t), `preview client missing: ${t}`);
   }
   ok('Static parity: REST + module + aliases + GQL/SDL + 6 proxies + reader/player/paywall/page');
 }

@@ -27,8 +27,8 @@ function normalizeSlug(raw: string): string {
 
 /** Dev tunnel hosts (ngrok/cloudflared/localtunnel) are not custom domains. */
 export const DEV_TUNNEL_SUFFIXES = [
-  '.ngrok-free.dev',
   '.ngrok-free.app',
+  '.ngrok-free.dev',
   '.ngrok.io',
   '.trycloudflare.com',
   '.loca.lt',
