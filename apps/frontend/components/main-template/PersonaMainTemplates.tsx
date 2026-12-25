@@ -11,11 +11,12 @@
 //   reader, player, lesson, quiz, ai-chat, live, preview, builder, checkout,
 //   verify, login/signup/auth entry points.
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { PERSONA_DEFINITIONS, personaHomePath, type PersonaId } from '../../lib/personas';
 import { personaRouteOwner } from '../../lib/persona-routes';
+import { useCartStore } from '../../stores/useCartStore';
 import s from './persona-templates.module.css';
 
 const IMMERSIVE_PREFIXES = [
@@ -108,35 +109,279 @@ const CLIENT_BOTTOM = [
   { href: '/profile', label: 'โปรไฟล์', icon: '👤' },
 ];
 
-export function ClientMainTemplate({ children }: { children: React.ReactNode }) {
+const BUYER_NAV: Array<{ title: string; links: Array<{ href: string; label: string; icon: string }> }> = [
+  {
+    title: 'หมวดสินค้า',
+    links: [
+      { href: '/storefront', label: 'หน้าแรก / Hub', icon: '⌂' },
+      { href: '/catalog', label: 'E-Books ทั้งหมด', icon: '📚' },
+      { href: '/search', label: 'คอร์สออนไลน์', icon: '🎓' },
+      { href: '/campaigns', label: 'Bundles & Specials', icon: '🎁' },
+      { href: '/flash-sale', label: 'Flash Sale', icon: '⚡' },
+    ],
+  },
+  {
+    title: 'คลังส่วนตัว',
+    links: [
+      { href: '/library', label: 'My Library & Courses', icon: '📖' },
+      { href: '/library', label: 'Wishlist / รายการโปรด', icon: '❤️' },
+      { href: '/orders', label: 'Order History', icon: '🧾' },
+      { href: '/wallet', label: 'กระเป๋าเงิน', icon: '👛' },
+    ],
+  },
+  {
+    title: 'ช่วยเหลือและตรวจสอบ',
+    links: [
+      { href: '/support', label: 'ศูนย์ช่วยเหลือ', icon: '🛟' },
+      { href: '/dispute', label: 'ข้อพิพาท / โต้แย้ง', icon: '⚖️' },
+      { href: '/profile', label: 'โปรไฟล์และความปลอดภัย', icon: '👤' },
+    ],
+  },
+];
+
+const HUB_CATEGORIES = [
+  { title: 'Bestselling E-Books', sub: 'อีบุ๊กขายดี', badge: '1P_PLATFORM', icon: '📚', ratio: '3:4', href: '/catalog' },
+  { title: 'Featured Courses', sub: 'คอร์สแนะนำ', badge: '3P_CREATOR', icon: '🎓', ratio: '16:9', href: '/catalog' },
+  { title: 'Value Bundles', sub: 'ชุดสุดคุ้ม', badge: '1P_PLATFORM', icon: '🎁', ratio: '16:9', href: '/campaigns' },
+  { title: 'Tech & Coding', sub: 'เทคโนโลยี & โปรแกรม', badge: '3P_CREATOR', icon: '💻', ratio: '16:9', href: '/catalog' },
+  { title: 'Business & Strategy', sub: 'ธุรกิจและกลยุทธ์', badge: '3P_BRAND', icon: '📈', ratio: '3:4', href: '/catalog' },
+  { title: 'AI & Prompt Engineering', sub: 'เอไอและพรอมต์', badge: '3P_CREATOR', icon: '🤖', ratio: '16:9', href: '/catalog' },
+  { title: 'New Releases', sub: 'ออกใหม่ล่าสุด', badge: '1P_PLATFORM', icon: '✨', ratio: '3:4', href: '/catalog' },
+  { title: 'Free Previews & Guides', sub: 'อ่านตัวอย่างฟรี', badge: '1P_PLATFORM', icon: '🆓', ratio: '16:9', href: '/catalog' },
+];
+
+const FILTER_PILLS = [
+  { label: 'ทั้งหมด', href: '/catalog' },
+  { label: 'E-Book', href: '/catalog' },
+  { label: 'คอร์สออนไลน์', href: '/search' },
+  { label: 'ชุดสุดคุ้ม', href: '/campaigns' },
+  { label: 'ขายดี', href: '/catalog' },
+  { label: 'ทดลองอ่านฟรี', href: '/catalog' },
+];
+
+function BuyerSidebar() {
   const pathname = usePathname() ?? '/';
   return (
-    <div className={`${s.shell} ${s.shellLight}`} data-persona-template="CLIENT">
+    <aside className={s.sidebar} aria-label="เมนูผู้ซื้อ">
+      <nav aria-label="kookoobook shop">
+        {BUYER_NAV.map((group) => (
+          <div key={group.title}>
+            <p className={s.navGroupTitle}>{group.title}</p>
+            {group.links.map((l) => {
+              const active = pathname === l.href || (l.href === '/storefront' && pathname === '/');
+              return (
+                <Link key={`${group.title}-${l.label}`} href={l.href} className={`${s.navLink} ${active ? s.navLinkActive : ''}`} aria-current={active ? 'page' : undefined} title={l.label}>
+                  <span className={s.navIcon} aria-hidden="true">{l.icon}</span>
+                  <span className={s.navLinkLabel}>{l.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+      <div className={s.sidebarFoot}>
+        <span>เข้า Creator / Admin ต้องใช้สิทธิ์ของบัญชีนั้น</span>
+        <Link href="/login/creator">Creator Studio →</Link>
+        <Link href="/login/admin">Admin HQ →</Link>
+      </div>
+    </aside>
+  );
+}
+
+function TrustPanel() {
+  return (
+    <div className={s.trustStack}>
+      <section className={s.trustCard} aria-label="Live Compliance">
+        <h3>🛡️ Live Compliance</h3>
+        <ul className={s.trustList}>
+          <li><span className={s.dot} aria-hidden="true" /> PDPA Consent &amp; Masking — เปิดใช้งาน</li>
+          <li><span className={s.dot} aria-hidden="true" /> Slip Verification Layer 1/2 — ออนไลน์</li>
+          <li><span className={s.dot} aria-hidden="true" /> HR-06 Grace Monitoring — ±5%</li>
+        </ul>
+      </section>
+      <section className={s.trustCard} aria-label="Slip Approval Statistics">
+        <h3>🧾 Slip Approval Stats</h3>
+        <p className={s.trustNote}>กรอบยอมรับ HR-06 ±5% ระหว่างยอดสลิปกับยอดคำสั่งซื้อ</p>
+        <div className={s.hr06Track} role="img" aria-label="แถบมาตรวัด HR-06 บวกห้าถึงลบห้าเปอร์เซ็นต์">
+          <span className={s.hr06Band} />
+          <span className={s.hr06Needle} />
+        </div>
+        <div className={s.hr06Labels}><span>-5%</span><span>±5% กรอบปลอดภัย</span><span>+5%</span></div>
+        <Link className={s.trustBtn} href="/checkout/slip-upload">แนบสลิป / ตรวจสลิปของฉัน</Link>
+      </section>
+      <section className={s.trustCard} aria-label="Receiving Bank Whitelist">
+        <h3>🏦 Receiving Bank Whitelist</h3>
+        <ul className={s.trustList}>
+          <li>บัญชีรับเงินหลัก <span className={s.masked}>••••</span><span>4821</span> <span className={s.pillOk}>Active</span></li>
+          <li>บัญชีรับเงินสำรอง <span className={s.masked}>••••</span><span>9073</span> <span className={s.pillOk}>Active</span></li>
+        </ul>
+        <p className={s.trustNote}>เลขบัญชีถูกปิดบังตาม PDPA — แสดงเฉพาะ 4 หลักท้าย</p>
+        <Link className={s.trustBtn} href="/support">Verify Bank Account</Link>
+      </section>
+    </div>
+  );
+}
+
+function HubShowcase() {
+  return (
+    <section className={s.hub} aria-label="kookoobook Hub 8 หมวดหลัก">
+      <div className={s.hubHero}>
+        <h1>kookoobook Hub</h1>
+        <p>E-Book · คอร์สออนไลน์ · ชุดสุดคุ้ม — เลือกหมวดแล้วชำระเงินด้วย PromptPay / ตรวจสลิป และอ่านต่อข้ามอุปกรณ์ในคลังของคุณ</p>
+        <div className={s.hubHeroPills}>
+          <span className={s.pill}>X-Locale: th-TH</span>
+          <span className={s.pill}>X-Currency: THB</span>
+          <span className={s.pill}>X-Country: TH</span>
+        </div>
+      </div>
+      <div className={s.hubGrid}>
+        {HUB_CATEGORIES.map((c) => (
+          <article key={c.title} className={s.catCard}>
+            <div className={s.catCover} style={{ aspectRatio: c.ratio.replace(':', ' / ') }} aria-hidden="true">
+              <span className={s.catIcon}>{c.icon}</span>
+              <span className={s.sellerBadge}>{c.badge}</span>
+            </div>
+            <div className={s.catBody}>
+              <h2>{c.title}</h2>
+              <p>{c.sub}</p>
+              <div className={s.catActions}>
+                <Link href={c.href}>Preview</Link>
+                <Link href={c.href} className={s.catBuy}>Buy Now / Enroll</Link>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function CommandSearch() {
+  const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        inputRef.current?.focus();
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  return (
+    <form
+      className={s.searchBox}
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const q = inputRef.current?.value.trim() ?? '';
+        router.push(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
+      }}
+    >
+      <span aria-hidden="true">🔍</span>
+      <input ref={inputRef} type="search" placeholder="ค้นหา E-Book / คอร์ส…" aria-label="ค้นหาสินค้า (Command K)" />
+      <kbd className={s.kbd}>⌘K</kbd>
+    </form>
+  );
+}
+
+function ShellSwitcher() {
+  const [shell, setShell] = useState<'web' | 'line'>('web');
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('kookoobook-shell');
+      if (saved === 'line' || saved === 'web') setShell(saved);
+    } catch { /* private mode: stay web */ }
+  }, []);
+  function choose(next: 'web' | 'line') {
+    setShell(next);
+    try { window.localStorage.setItem('kookoobook-shell', next); } catch { /* ignore */ }
+  }
+  return (
+    <div className={s.shellSwitch} role="group" aria-label="Shell Switcher: Web Portal หรือ LINE Mini App">
+      <button type="button" aria-pressed={shell === 'web'} onClick={() => choose('web')} className={shell === 'web' ? s.shellSwitchActive : ''}>Web Portal</button>
+      <button type="button" aria-pressed={shell === 'line'} onClick={() => choose('line')} className={shell === 'line' ? s.shellSwitchActive : ''}>LINE Mini App</button>
+    </div>
+  );
+}
+
+export function ClientMainTemplate({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() ?? '/';
+  const cart = useCartStore();
+  const cartCount = [...cart.digitalItems, ...cart.physicalItems].reduce((sum, i) => sum + (i.quantity || 0), 0);
+  const [trustOpen, setTrustOpen] = useState(false);
+  const isHub = pathname === '/' || pathname === '/storefront';
+  return (
+    <div className={`${s.shell} ${s.shellDark}`} data-persona-template="CLIENT">
       <header className={s.topbar}>
         <Link className={s.brand} href="/storefront">
-          <span className={s.brandMark} aria-hidden="true">S</span>
-          <span className={s.brandText}><strong>Sovereign Apex</strong><small>นักอ่าน / ผู้เรียน · Ebook · Course · Ecommerce</small></span>
+          <span className={s.brandMark} aria-hidden="true">k</span>
+          <span className={s.brandText}><strong>kookoobook</strong><small>นักอ่าน / ผู้เรียน · Ebook · Course · Ecommerce</small></span>
         </Link>
+        <CommandSearch />
         <div className={s.topActions}>
-          <Link className={s.pill} href="/flash-sale">⚡ Flash Sale</Link>
-          <Link className={s.pill} href="/library">📚 คลังของฉัน</Link>
-          <Link className={s.pill} href="/login/client">เข้าสู่ระบบ</Link>
+          <span className={s.ctxPills} aria-label="บริบทภูมิภาค">
+            <span className={s.pill}>th-TH</span>
+            <span className={s.pill}>THB</span>
+            <span className={s.pill}>TH</span>
+          </span>
+          <ShellSwitcher />
+          <button type="button" className={`${s.iconBtn} ${s.trustToggle}`} aria-expanded={trustOpen} aria-label="Trust & Safety: ตรวจความปลอดภัยและบัญชีรับเงิน" onClick={() => setTrustOpen((v) => !v)}>🛡️</button>
+          <Link className={s.iconBtn} href="/support" aria-label="แจ้งเตือนและช่วยเหลือ">🔔</Link>
+          <Link className={s.iconBtn} href="/cart" aria-label={`ตะกร้าสินค้า ${cartCount} รายการ`}>
+            🛒
+            {cartCount > 0 ? <span className={s.cartBadge}>{cartCount}</span> : null}
+          </Link>
+          <Link className={s.avatar} href="/profile" aria-label="โปรไฟล์ของฉัน" title="X-2FA-Verified">
+            <span aria-hidden="true">👤</span>
+            <span className={s.twoFA} aria-hidden="true" />
+          </Link>
         </div>
       </header>
-      <div className={`${s.layout} ${s.layoutStudio}`}>
-        <SidebarNav persona="CLIENT" tenant={useTenantParamSafe()} />
+      {isHub ? (
+        <nav className={s.filterPills} aria-label="กรองหมวดสินค้าด่วน">
+          {FILTER_PILLS.map((f, i) => (
+            <Link key={f.label} href={f.href} className={i === 0 ? s.filterPillActive : undefined}>{f.label}</Link>
+          ))}
+        </nav>
+      ) : null}
+      <div className={`${s.layout} ${isHub ? s.layoutHub : s.layoutStudio}`}>
+        <BuyerSidebar />
         <div className={s.main}>
-          <MobileNav persona="CLIENT" tenant={useTenantParamSafe()} />
+          {isHub ? <HubShowcase /> : null}
           <main className={`${s.content} ${s.clientContent}`}>{children}</main>
           <div className={s.clientBottomSpacer} aria-hidden="true" />
         </div>
+        {isHub ? (
+          <aside className={s.rightPanel} aria-label="Trust & Safety">
+            <TrustPanel />
+          </aside>
+        ) : null}
       </div>
+      {trustOpen ? (
+        <div className={s.sheetBackdrop} role="presentation" onClick={() => setTrustOpen(false)}>
+          <div className={s.trustSheet} role="dialog" aria-modal="true" aria-label="Trust & Safety" onClick={(e) => e.stopPropagation()}>
+            <div className={s.sheetHead}>
+              <strong>🛡️ Trust &amp; Safety</strong>
+              <button type="button" className={s.iconBtn} aria-label="ปิด Trust & Safety" onClick={() => setTrustOpen(false)}>✕</button>
+            </div>
+            <TrustPanel />
+          </div>
+        </div>
+      ) : null}
       <nav className={s.bottomBar} aria-label="เมนูหลักมือถือ">
         <ul className={s.bottomBarList}>
           {CLIENT_BOTTOM.map((t) => {
             const active = pathname === t.href || pathname.startsWith(`${t.href}/`) || (t.href === '/storefront' && pathname === '/');
             return (
-              <li key={t.href}><Link href={t.href} className={`${s.bottomLink} ${active ? s.bottomLinkActive : ''}`} aria-current={active ? 'page' : undefined}><span className={s.bottomIcon} aria-hidden="true">{t.icon}</span>{t.label}</Link></li>
+              <li key={t.href}>
+                <Link href={t.href} className={`${s.bottomLink} ${active ? s.bottomLinkActive : ''}`} aria-current={active ? 'page' : undefined}>
+                  <span className={s.bottomIcon} aria-hidden="true">{t.icon}</span>
+                  {t.label}
+                  {t.href === '/cart' && cartCount > 0 ? <span className={s.cartBadgeInline}>{cartCount}</span> : null}
+                </Link>
+              </li>
             );
           })}
         </ul>
@@ -156,11 +401,11 @@ export function CreatorMainTemplate({ children }: { children: React.ReactNode })
   const tenant = useTenantParamSafe();
   const q = tenant && tenant !== 'default' ? `?tenant=${encodeURIComponent(tenant)}` : '';
   return (
-    <div className={`${s.shell} ${s.shellLight}`} data-persona-template="CREATOR">
+    <div className={`${s.shell} ${s.shellDark}`} data-persona-template="CREATOR">
       <header className={s.topbar}>
         <Link className={s.brand} href="/merchant">
-          <span className={s.brandMark} aria-hidden="true">S</span>
-          <span className={s.brandText}><strong>Creator Studio</strong><small>ผู้สร้าง / ผู้ขาย / Merchant · Multi-Company</small></span>
+          <span className={s.brandMark} aria-hidden="true">k</span>
+          <span className={s.brandText}><strong>kookoobook</strong><small>Creator Studio · ผู้สร้าง / ผู้ขาย · Multi-Company</small></span>
         </Link>
         <div className={s.topActions}>
           <TenantSwitcher label="Tenant:" />
@@ -196,8 +441,8 @@ export function AdminMainTemplate({ children }: { children: React.ReactNode }) {
     <div className={`${s.shell} ${s.shellDark}`} data-persona-template="ADMIN">
       <header className={s.topbar}>
         <Link className={s.brand} href="/admin">
-          <span className={s.brandMark} aria-hidden="true">S</span>
-          <span className={s.brandText}><strong>Admin HQ</strong><small>Tenant HQ · Enterprise Control Panel</small></span>
+          <span className={s.brandMark} aria-hidden="true">k</span>
+          <span className={s.brandText}><strong>kookoobook</strong><small>Admin HQ · Tenant HQ · Enterprise Control Panel</small></span>
         </Link>
         <div className={s.topActions}>
           <TenantSwitcher label="Tenant Context:" />

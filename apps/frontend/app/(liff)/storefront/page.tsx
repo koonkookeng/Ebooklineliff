@@ -5,8 +5,8 @@ import type { Metadata } from 'next';
 import { StorefrontHome } from '../../../components/storefront/StorefrontHome';
 
 export const metadata: Metadata = {
-  title: 'Sovereign Apex — หน้าร้านค้า',
-  description: 'หน้าร้านค้าหลักสำหรับค้นหาหนังสือ คอร์สเรียน แพ็กเกจ และแคมเปญบน Sovereign Apex',
+  title: 'kookoobook — หน้าร้านค้า',
+  description: 'หน้าร้านค้าหลักสำหรับค้นหาหนังสือ คอร์สเรียน แพ็กเกจ และแคมเปญบน kookoobook',
 };
 
 export default function LiffStorefrontPage() {

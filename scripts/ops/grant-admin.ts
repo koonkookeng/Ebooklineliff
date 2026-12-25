@@ -76,7 +76,7 @@ async function main(): Promise<void> {
   try {
     const user = await prisma.user.findFirst({
       where: { email: { equals: args.email, mode: 'insensitive' } },
-      select: { id: true, email: true, role: true, displayName: true },
+      select: { id: true, email: true, role: true, displayName: true, tenantId: true },
     });
     if (!user) {
       throw new Error(
@@ -89,6 +89,17 @@ async function main(): Promise<void> {
       console.log(`[grant-admin] DRY RUN: ${args.email} ${user.role} -> ${args.role} (userId ${user.id})`);
     } else {
       await prisma.user.update({ where: { id: user.id }, data: { role: args.role } });
+      // Keep the tenant-scoped mapping in sync so tenant-role checks agree
+      // with the JWT role (User.role).
+      if (user.tenantId) {
+        await prisma.userTenantMapping
+          .upsert({
+            where: { userId_tenantId: { userId: user.id, tenantId: user.tenantId } },
+            update: { role: args.role },
+            create: { userId: user.id, tenantId: user.tenantId, role: args.role },
+          })
+          .catch(() => undefined);
+      }
       console.log(`[grant-admin] ${args.email} ${user.role} -> ${args.role} (userId ${user.id})`);
     }
     console.log(

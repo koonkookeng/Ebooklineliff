@@ -52,7 +52,7 @@ function AdminHomeInner() {
               key={item.href}
               href={`${item.href}${q}`}
               className="p-4 border rounded hover:bg-gray-800/50 transition-colors"
-              style={{ minHeight: 88, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+              style={{ minHeight: 88, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 16, border: '1px solid rgba(148,163,184,0.32)', borderRadius: 14, background: 'linear-gradient(180deg, rgba(22,38,60,0.72), rgba(13,24,41,0.88))', textDecoration: 'none' }}
             >
               <div style={{ fontWeight: 700, color: 'inherit' }}>{item.label}</div>
               <div style={{ fontSize: 12, opacity: 0.78, marginTop: 6 }}>{item.desc}</div>

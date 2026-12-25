@@ -115,7 +115,7 @@ export default function MerchantOverviewPage() {
     <Suspense fallback={null}>
       <MainTemplate
         title="ภาพรวมร้านค้า"
-        pageTitle="ภาพรวมร้าน {slug}"
+        pageTitle="ภาพรวมร้านค้า"
         kicker="ร้านค้า"
         pageSubtitle="ติดตาม GMV ออเดอร์ และนักเรียนใหม่แบบเรียลไทม์ พร้อมสัญญาณยอดขายรายวันเพื่อช่วยตัดสินใจได้เร็วขึ้น"
         navItems={[

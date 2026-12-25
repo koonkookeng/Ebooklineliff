@@ -8,8 +8,8 @@ import { PlatformProvider } from '../platform/presentation/platform-provider';
 import { PwaOfflineHost } from '@/components/pwa/PwaOfflineHost';
 
 export const metadata: Metadata = {
-  title: 'Omni-Channel E-Book & Social Commerce Platform',
-  description: 'Next-Gen Multi-Tenant Platform powered by LINE LIFF',
+  title: 'kookoobook — E-Book, Course & Social Commerce Platform',
+  description: 'kookoobook — Next-Gen Multi-Tenant Platform powered by LINE LIFF',
 };
 
 // The edge CSP is nonce-based (`strict-dynamic`): Next can only stamp the
