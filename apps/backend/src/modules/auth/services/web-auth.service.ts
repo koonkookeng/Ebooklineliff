@@ -180,12 +180,25 @@ export class WebAuthService {
     const isLocalDev = loopback && process.env.NODE_ENV !== 'production';
     if (configured && !isLocalDev) {
       let allowedOrigin: string;
+      let configuredHost: string;
       try {
-        allowedOrigin = new URL(configured).origin;
+        const configuredUrl = new URL(configured);
+        allowedOrigin = configuredUrl.origin;
+        configuredHost = configuredUrl.hostname;
       } catch {
         throw new BadRequestException('WEB_APP_URL is misconfigured');
       }
-      if (url.origin !== allowedOrigin) throw new BadRequestException('Invalid redirectUri origin');
+      // localhost and 127.0.0.1 are the same loopback machine for OAuth
+      // purposes (exact-origin equality rejected 127.0.0.1 starts even though
+      // WEB_APP_URL itself is a loopback URL). Both-loopback is allowed;
+      // any public origin must still match WEB_APP_URL byte-for-byte.
+      const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '::1'];
+      const bothLoopback =
+        LOOPBACK_HOSTS.includes(url.hostname.toLowerCase()) &&
+        LOOPBACK_HOSTS.includes(configuredHost.toLowerCase());
+      if (!bothLoopback && url.origin !== allowedOrigin) {
+        throw new BadRequestException('Invalid redirectUri origin');
+      }
     }
   }
 

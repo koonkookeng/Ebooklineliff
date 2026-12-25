@@ -2,13 +2,13 @@
 // Canonical: apps/frontend/app/api/auth/logout/route.ts
 import { NextResponse, type NextRequest } from 'next/server';
 import {
-  SESSION_COOKIE,
   backendBaseUrl,
   clearSessionCookies,
+  readSessionCookie,
 } from '../../../../lib/auth-cookies';
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const token = req.cookies.get(SESSION_COOKIE)?.value;
+  const token = readSessionCookie(req);
   if (token) {
     await fetch(`${backendBaseUrl()}/api/v1/auth/web/logout`, {
       method: 'POST',
@@ -18,6 +18,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }).catch(() => undefined);
   }
   const res = NextResponse.json({ ok: true });
-  clearSessionCookies(res);
+  clearSessionCookies(res, req);
   return res;
 }

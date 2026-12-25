@@ -5,7 +5,7 @@ import {
   applySessionCookies,
   postToBackend,
   publicAppOrigin,
-  safeNextPath,
+  resolvePostLoginDestination,
 } from '../../../../../lib/auth-cookies';
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
@@ -28,13 +28,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     if (typeof session.accessToken !== 'string' || typeof session.refreshToken !== 'string') {
       return NextResponse.redirect(new URL('/login?error=magic_link_invalid', origin));
     }
-    const destination = safeNextPath(session.next);
+    const destination = resolvePostLoginDestination(req, session.next, null);
     const out = NextResponse.redirect(new URL(destination, origin));
     applySessionCookies(out, {
       accessToken: session.accessToken,
       refreshToken: session.refreshToken,
       expiresIn: typeof session.expiresIn === 'number' ? session.expiresIn : undefined,
-    });
+    }, req);
     return out;
   } catch {
     return NextResponse.redirect(new URL('/login?error=magic_link_invalid', origin));

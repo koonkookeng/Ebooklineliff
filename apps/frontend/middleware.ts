@@ -24,6 +24,10 @@ const TENANTS: Record<string, { primary: string; logo: string; font: string; bra
 };
 
 const SESSION_COOKIE = '__Host-next-auth.session-token';
+// Plain (non-Secure) twin used on http origins where browsers reject
+// Secure/__Host- cookies; BFF sets exactly one of the two by protocol.
+const SESSION_COOKIE_PLAIN = 'next-auth.session-token';
+const LAST_PATH_COOKIE = 'kookoobook-last-path';
 
 function b64urlToBytes(input: string): Uint8Array<ArrayBuffer> {
   const pad = input.length % 4 === 0 ? '' : '='.repeat(4 - (input.length % 4));
@@ -287,6 +291,7 @@ export async function middleware(req: NextRequest) {
 
   const token =
     req.cookies.get(SESSION_COOKIE)?.value ??
+    req.cookies.get(SESSION_COOKIE_PLAIN)?.value ??
     req.headers.get('authorization')?.replace(/^Bearer /, '');
   if (!token) {
     if (pathname.startsWith('/api/')) {
@@ -361,6 +366,24 @@ export async function middleware(req: NextRequest) {
 
   const res = NextResponse.next({ request: { headers } });
   applyTenantBranding(res, claims.tenantId ?? tenantHint);
+  // Remember the last authenticated page so post-login flows can return the
+  // user to where they actually work (fallback: persona home).
+  if (
+    req.method === 'GET' &&
+    !pathname.startsWith('/api/') &&
+    !pathname.startsWith('/login') &&
+    !pathname.startsWith('/signup') &&
+    !pathname.startsWith('/auth') &&
+    !pathname.startsWith('/_next')
+  ) {
+    res.cookies.set(LAST_PATH_COOKIE, pathname, {
+      httpOnly: true,
+      secure: isHttps,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 7,
+    });
+  }
   return applyCsp(res, nonce, isDev, allowInsecure, liffFramed);
 }
 

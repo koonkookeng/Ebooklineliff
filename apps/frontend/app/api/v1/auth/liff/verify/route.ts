@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { SESSION_COOKIE, backendBaseUrl } from '../../../../../../lib/auth-cookies';
+import { backendBaseUrl, isSecureRequest, sessionCookieNameFor } from '../../../../../../lib/auth-cookies';
 
 const ACCESS_MAX_AGE_SEC = 15 * 60;
 
@@ -21,9 +21,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       try {
         const parsed = JSON.parse(data) as { accessToken?: string; expiresIn?: number };
         if (typeof parsed.accessToken === 'string') {
-          out.cookies.set(SESSION_COOKIE, parsed.accessToken, {
+          out.cookies.set(sessionCookieNameFor(req), parsed.accessToken, {
             httpOnly: true,
-            secure: true,
+            secure: isSecureRequest(req),
             sameSite: 'strict',
             path: '/',
             maxAge: typeof parsed.expiresIn === 'number' ? parsed.expiresIn : ACCESS_MAX_AGE_SEC,

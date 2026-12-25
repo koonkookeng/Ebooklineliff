@@ -2,7 +2,7 @@
 // OAuth / magic-link flows; the UI never touches tokens.
 import { NextResponse, type NextRequest } from 'next/server';
 import { buildContextHeaders } from '../../../../../lib/context-headers';
-import { applySessionCookies, postToBackend } from '../../../../../lib/auth-cookies';
+import { applySessionCookies, normalizePersonaCookie, postToBackend, resolvePostLoginDestination } from '../../../../../lib/auth-cookies';
 
 interface LoginBody {
   persona?: unknown;
@@ -64,14 +64,18 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ error: 'login_unavailable' }, { status: 502 });
     }
     const out = NextResponse.json(
-      { ok: true, next: typeof session.next === 'string' ? session.next : '/', user: session.user },
+      {
+        ok: true,
+        next: resolvePostLoginDestination(req, session.next, normalizePersonaCookie(persona)),
+        user: session.user,
+      },
       { status: 200 },
     );
     applySessionCookies(out, {
       accessToken: session.accessToken,
       refreshToken: session.refreshToken,
       expiresIn: typeof session.expiresIn === 'number' ? session.expiresIn : undefined,
-    });
+    }, req);
     return out;
   } catch {
     return NextResponse.json({ error: 'login_unavailable' }, { status: 503 });

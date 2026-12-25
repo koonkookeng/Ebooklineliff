@@ -45,18 +45,22 @@ export function clearMemoryUser(): void {
   memoryUser = null;
 }
 
+export const SESSION_COOKIE_PLAIN = 'next-auth.session-token';
+
 export function getSessionCookie(): string | null {
   if (typeof document === 'undefined') return null;
-  const found = document.cookie
-    .split(';')
-    .map((c) => c.trim())
-    .find((c) => c.startsWith(`${SESSION_COOKIE}=`));
-  return found ? decodeURIComponent(found.slice(SESSION_COOKIE.length + 1)) : null;
+  const parts = document.cookie.split(';').map((c) => c.trim());
+  for (const name of [SESSION_COOKIE, SESSION_COOKIE_PLAIN]) {
+    const found = parts.find((c) => c.startsWith(`${name}=`));
+    if (found) return decodeURIComponent(found.slice(name.length + 1));
+  }
+  return null;
 }
 
 export function clearSessionCookie(): void {
   if (typeof document === 'undefined') return;
   document.cookie = `${SESSION_COOKIE}=; Path=/; Max-Age=0; SameSite=Strict; Secure`;
+  document.cookie = `${SESSION_COOKIE_PLAIN}=; Path=/; Max-Age=0; SameSite=Strict`;
 }
 
 export function tenantHeaders(tenantId: string): Record<string, string> {

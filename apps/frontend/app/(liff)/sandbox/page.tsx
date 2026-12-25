@@ -11,7 +11,7 @@
 // - Suspense keeps the search-param driven workbench inside the QA shell.
 import { Suspense } from 'react';
 import { cookies } from 'next/headers';
-import { SESSION_COOKIE, backendBaseUrl } from '../../../lib/auth-cookies';
+import { SESSION_COOKIE, SESSION_COOKIE_PLAIN, backendBaseUrl } from '../../../lib/auth-cookies';
 import { SandboxWorkbench } from '../../../components/sandbox/SandboxWorkbench';
 import styles from '../../../components/sandbox/sandbox.module.css';
 
@@ -28,7 +28,8 @@ function reviewSandboxFlagEnabled(): boolean {
 }
 
 async function readSessionRole(): Promise<string | null> {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value ?? store.get(SESSION_COOKIE_PLAIN)?.value;
   if (!token) return null;
   try {
     const res = await fetch(`${backendBaseUrl()}/api/v1/auth/web/me`, {

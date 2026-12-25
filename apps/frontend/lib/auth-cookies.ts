@@ -7,6 +7,7 @@
 // `__Host-` prefix (which itself enforces Secure/Path=/ and forbids Domain).
 import type { NextRequest, NextResponse } from 'next/server';
 import { sanitizeNextPath } from '@repo/shared';
+import { personaHomePath, personaRouteOwner } from './persona-routes';
 
 export const SESSION_COOKIE = '__Host-next-auth.session-token';
 export const REFRESH_COOKIE = '__Host-next-auth.refresh-token';
@@ -96,14 +97,58 @@ export function safeNextPath(next: unknown): string {
 
 interface CookieOptions {
   httpOnly: true;
-  secure: true;
+  secure: boolean;
   sameSite: 'strict';
   path: '/';
   maxAge: number;
 }
 
-function cookieOptions(maxAge: number): CookieOptions {
-  return { httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge };
+function cookieOptions(maxAge: number, secure = true): CookieOptions {
+  return { httpOnly: true, secure, sameSite: 'strict', path: '/', maxAge };
+}
+
+/**
+ * Protocol-aware cookie naming. Browsers reject `__Host-` cookies without the
+ * Secure attribute, and reject Secure cookies set from plain-http origins
+ * that are not trustworthy (LAN IPs, some browsers on http://127.0.0.1) —
+ * which silently broke login outside https://localhost. So: https origins
+ * keep the `__Host-` names + Secure; http origins use plain names without
+ * Secure. Readers always accept both names.
+ */
+export function isSecureRequest(req: NextRequest): boolean {
+  const forwarded = (req.headers.get('x-forwarded-proto') ?? '').split(',')[0]?.trim().toLowerCase();
+  if (forwarded) return forwarded === 'https';
+  return req.nextUrl.protocol === 'https:';
+}
+
+export const SESSION_COOKIE_PLAIN = 'next-auth.session-token';
+export const REFRESH_COOKIE_PLAIN = 'next-auth.refresh-token';
+export const STATE_COOKIE_PLAIN = 'webauth-state';
+export const PERSONA_COOKIE_PLAIN = 'webauth-persona';
+export const SESSION_COOKIE_NAMES = [SESSION_COOKIE, SESSION_COOKIE_PLAIN] as const;
+
+export function sessionCookieNameFor(req: NextRequest): string {
+  return isSecureRequest(req) ? SESSION_COOKIE : SESSION_COOKIE_PLAIN;
+}
+export function refreshCookieNameFor(req: NextRequest): string {
+  return isSecureRequest(req) ? REFRESH_COOKIE : REFRESH_COOKIE_PLAIN;
+}
+export function stateCookieNameFor(req: NextRequest): string {
+  return isSecureRequest(req) ? STATE_COOKIE : STATE_COOKIE_PLAIN;
+}
+export function personaCookieNameFor(req: NextRequest): string {
+  return isSecureRequest(req) ? PERSONA_COOKIE : PERSONA_COOKIE_PLAIN;
+}
+
+/** Read a cookie by either its `__Host-` or plain name (protocol migration). */
+export function readCookieDual(req: NextRequest, hostName: string, plainName: string): string | undefined {
+  return req.cookies.get(hostName)?.value ?? req.cookies.get(plainName)?.value;
+}
+export function readSessionCookie(req: NextRequest): string | undefined {
+  return readCookieDual(req, SESSION_COOKIE, SESSION_COOKIE_PLAIN);
+}
+export function readStateCookie(req: NextRequest): string | undefined {
+  return readCookieDual(req, STATE_COOKIE, STATE_COOKIE_PLAIN);
 }
 
 export interface SessionCookiePayload {
@@ -112,9 +157,12 @@ export interface SessionCookiePayload {
   expiresIn?: number;
 }
 
-export function applySessionCookies(res: NextResponse, session: SessionCookiePayload): void {
-  res.cookies.set(SESSION_COOKIE, session.accessToken, cookieOptions(session.expiresIn ?? ACCESS_MAX_AGE_SEC));
-  res.cookies.set(REFRESH_COOKIE, session.refreshToken, cookieOptions(REFRESH_MAX_AGE_SEC));
+export function applySessionCookies(res: NextResponse, session: SessionCookiePayload, req?: NextRequest): void {
+  const secure = req ? isSecureRequest(req) : true;
+  const sessionName = req ? sessionCookieNameFor(req) : SESSION_COOKIE;
+  const refreshName = req ? refreshCookieNameFor(req) : REFRESH_COOKIE;
+  res.cookies.set(sessionName, session.accessToken, cookieOptions(session.expiresIn ?? ACCESS_MAX_AGE_SEC, secure));
+  res.cookies.set(refreshName, session.refreshToken, cookieOptions(REFRESH_MAX_AGE_SEC, secure));
 }
 
 /**
@@ -124,42 +172,99 @@ export function applySessionCookies(res: NextResponse, session: SessionCookiePay
  */
 export function bearerFromCookie(cookieHeader: string | null | undefined): string | null {
   if (!cookieHeader) return null;
-  const found = cookieHeader
-    .split(';')
-    .map((c) => c.trim())
-    .find((c) => c.startsWith(`${SESSION_COOKIE}=`));
-  if (!found) return null;
-  const value = decodeURIComponent(found.slice(SESSION_COOKIE.length + 1));
-  return value ? `Bearer ${value}` : null;
+  const parts = cookieHeader.split(';').map((c) => c.trim());
+  for (const name of SESSION_COOKIE_NAMES) {
+    const found = parts.find((c) => c.startsWith(`${name}=`));
+    if (found) {
+      const value = decodeURIComponent(found.slice(name.length + 1));
+      if (value) return `Bearer ${value}`;
+    }
+  }
+  return null;
 }
 
-export function clearSessionCookies(res: NextResponse): void {
-  res.cookies.set(SESSION_COOKIE, '', cookieOptions(0));
-  res.cookies.set(REFRESH_COOKIE, '', cookieOptions(0));
+export function clearSessionCookies(res: NextResponse, req?: NextRequest): void {
+  if (req) {
+    const secure = isSecureRequest(req);
+    res.cookies.set(sessionCookieNameFor(req), '', cookieOptions(0, secure));
+    res.cookies.set(refreshCookieNameFor(req), '', cookieOptions(0, secure));
+    return;
+  }
+  // No request context: expire both naming schemes.
+  res.cookies.set(SESSION_COOKIE, '', cookieOptions(0, true));
+  res.cookies.set(SESSION_COOKIE_PLAIN, '', cookieOptions(0, false));
+  res.cookies.set(REFRESH_COOKIE, '', cookieOptions(0, true));
+  res.cookies.set(REFRESH_COOKIE_PLAIN, '', cookieOptions(0, false));
 }
 
-function stateCookieOptions(maxAge: number) {
-  return { httpOnly: true, secure: true, sameSite: 'lax' as const, path: '/', maxAge };
+function stateCookieOptions(maxAge: number, secure = true) {
+  return { httpOnly: true, secure, sameSite: 'lax' as const, path: '/', maxAge };
 }
 
-export function applyStateCookie(res: NextResponse, state: string): void {
-  res.cookies.set(STATE_COOKIE, state, stateCookieOptions(STATE_MAX_AGE_SEC));
+export function applyStateCookie(res: NextResponse, state: string, req?: NextRequest): void {
+  const secure = req ? isSecureRequest(req) : true;
+  res.cookies.set(req ? stateCookieNameFor(req) : STATE_COOKIE, state, stateCookieOptions(STATE_MAX_AGE_SEC, secure));
 }
 
-export function clearStateCookie(res: NextResponse): void {
-  res.cookies.set(STATE_COOKIE, '', stateCookieOptions(0));
+export function clearStateCookie(res: NextResponse, req?: NextRequest): void {
+  if (req) {
+    res.cookies.set(stateCookieNameFor(req), '', stateCookieOptions(0, isSecureRequest(req)));
+    return;
+  }
+  res.cookies.set(STATE_COOKIE, '', stateCookieOptions(0, true));
+  res.cookies.set(STATE_COOKIE_PLAIN, '', stateCookieOptions(0, false));
 }
 
-export function applyPersonaCookie(res: NextResponse, persona: PersonaCookieValue): void {
-  res.cookies.set(PERSONA_COOKIE, persona, stateCookieOptions(STATE_MAX_AGE_SEC));
+export function applyPersonaCookie(res: NextResponse, persona: PersonaCookieValue, req?: NextRequest): void {
+  const secure = req ? isSecureRequest(req) : true;
+  res.cookies.set(req ? personaCookieNameFor(req) : PERSONA_COOKIE, persona, stateCookieOptions(STATE_MAX_AGE_SEC, secure));
 }
 
-export function clearPersonaCookie(res: NextResponse): void {
-  res.cookies.set(PERSONA_COOKIE, '', stateCookieOptions(0));
+export function clearPersonaCookie(res: NextResponse, req?: NextRequest): void {
+  if (req) {
+    res.cookies.set(personaCookieNameFor(req), '', stateCookieOptions(0, isSecureRequest(req)));
+    return;
+  }
+  res.cookies.set(PERSONA_COOKIE, '', stateCookieOptions(0, true));
+  res.cookies.set(PERSONA_COOKIE_PLAIN, '', stateCookieOptions(0, false));
 }
 
 export function personaFromCookie(req: NextRequest): PersonaCookieValue | null {
-  return normalizePersonaCookie(req.cookies.get(PERSONA_COOKIE)?.value);
+  return normalizePersonaCookie(readCookieDual(req, PERSONA_COOKIE, PERSONA_COOKIE_PLAIN));
+}
+
+/** Last authenticated page visited (set by middleware) for post-login return. */
+export const LAST_PATH_COOKIE = 'kookoobook-last-path';
+
+export function readLastPath(req: NextRequest): string | null {
+  const raw = req.cookies.get(LAST_PATH_COOKIE)?.value;
+  if (!raw) return null;
+  let decoded = raw;
+  try { decoded = decodeURIComponent(raw); } catch { /* keep raw */ }
+  if (!decoded.startsWith('/') || decoded.startsWith('//') || decoded.includes('\\')) return null;
+  if (/^(\/login|\/signup|\/auth|\/scan-login|\/consent|\/maintenance|\/api\/)/.test(decoded)) return null;
+  return decoded;
+}
+
+/**
+ * Post-login destination: explicit backend `next` wins; otherwise fall back
+ * to the last page the user actually used (redux of persona home).
+ */
+export function resolvePostLoginDestination(
+  req: NextRequest,
+  backendNext: unknown,
+  persona: PersonaCookieValue | null,
+): string {
+  const candidate = safeNextPath(backendNext);
+  const home = persona ? personaHomePath(persona) : null;
+  if (candidate !== '/' && candidate !== home) return candidate;
+  const last = readLastPath(req);
+  if (last) {
+    const owner = personaRouteOwner(last);
+    if (!persona || owner === persona || owner === null) return last;
+    if (persona === 'ADMIN') return last; // admins govern every route
+  }
+  return candidate !== '/' ? candidate : (home ?? '/');
 }
 
 /** Forwards client metadata so backend rate limiting and audit logs see the real IP. */

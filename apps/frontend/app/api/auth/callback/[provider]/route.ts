@@ -2,16 +2,15 @@
 // Canonical: apps/frontend/app/api/auth/callback/[provider]/route.ts
 import { NextResponse, type NextRequest } from 'next/server';
 import {
-  STATE_COOKIE,
   applySessionCookies,
   clearPersonaCookie,
   clearStateCookie,
   personaFromCookie,
   postToBackend,
   publicAppOrigin,
-  safeNextPath,
+  readStateCookie,
+  resolvePostLoginDestination,
 } from '../../../../../lib/auth-cookies';
-import { personaHomePath } from '../../../../../lib/personas';
 
 const PROVIDERS: Record<string, 'LINE_WEB' | 'GOOGLE'> = {
   line: 'LINE_WEB',
@@ -36,7 +35,7 @@ export async function GET(
   const provider = PROVIDERS[providerKey];
   if (!provider) {
     const out = loginError(origin, 'unsupported_provider', persona);
-    clearStateCookie(out);
+    clearStateCookie(out, req);
     return out;
   }
 
@@ -45,18 +44,18 @@ export async function GET(
   const providerError = req.nextUrl.searchParams.get('error');
   if (providerError) {
     const out = loginError(origin, 'oauth_denied', persona);
-    clearStateCookie(out);
+    clearStateCookie(out, req);
     return out;
   }
   if (!code || !state) {
     const out = loginError(origin, 'oauth_failed', persona);
-    clearStateCookie(out);
+    clearStateCookie(out, req);
     return out;
   }
-  const startedState = req.cookies.get(STATE_COOKIE)?.value;
+  const startedState = readStateCookie(req);
   if (!startedState || startedState !== state) {
     const out = loginError(origin, 'oauth_failed', persona);
-    clearStateCookie(out);
+    clearStateCookie(out, req);
     return out;
   }
 
@@ -84,21 +83,21 @@ export async function GET(
       return loginError(origin, 'oauth_failed', persona);
     }
 
-    const rawNext = safeNextPath(session.next);
-    const destination =
-      rawNext === '/' && persona ? personaHomePath(persona) : rawNext;
+    // Explicit backend next wins; otherwise persona home, or the last page
+    // the user actually used (kookoobook-last-path cookie from middleware).
+    const destination = resolvePostLoginDestination(req, session.next, persona);
     const out = NextResponse.redirect(new URL(destination, origin));
     applySessionCookies(out, {
       accessToken: session.accessToken,
       refreshToken: session.refreshToken,
       expiresIn: typeof session.expiresIn === 'number' ? session.expiresIn : undefined,
-    });
-    clearStateCookie(out);
-    clearPersonaCookie(out);
+    }, req);
+    clearStateCookie(out, req);
+    clearPersonaCookie(out, req);
     return out;
   } catch {
     const out = loginError(origin, 'oauth_failed', persona);
-    clearStateCookie(out);
+    clearStateCookie(out, req);
     return out;
   }
 }

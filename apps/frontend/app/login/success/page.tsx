@@ -4,7 +4,7 @@
 // - Never renders the session token: only its storage/verification metadata.
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { ACCESS_MAX_AGE_SEC, REFRESH_MAX_AGE_SEC, SESSION_COOKIE, backendBaseUrl } from '../../../lib/auth-cookies';
+import { ACCESS_MAX_AGE_SEC, REFRESH_MAX_AGE_SEC, SESSION_COOKIE, SESSION_COOKIE_PLAIN, backendBaseUrl } from '../../../lib/auth-cookies';
 import { SuccessRedirect } from './success-redirect';
 import styles from '../login.module.css';
 
@@ -49,7 +49,7 @@ function tokenLifetime(seconds: number): string {
 
 export default async function LoginSuccessPage() {
   const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  const token = cookieStore.get(SESSION_COOKIE)?.value ?? cookieStore.get(SESSION_COOKIE_PLAIN)?.value;
   if (!token) redirect('/login');
 
   const profile = await loadProfile(token);

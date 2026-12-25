@@ -56,8 +56,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       return fail('oauth_unavailable');
     }
     const out = NextResponse.redirect(authorizeUrl);
-    applyStateCookie(out, data.state);
-    if (persona) applyPersonaCookie(out, persona);
+    applyStateCookie(out, data.state, req);
+    if (persona) applyPersonaCookie(out, persona, req);
     return out;
   } catch {
     return fail('oauth_unavailable');

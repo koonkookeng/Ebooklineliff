@@ -17,7 +17,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const res = await postToBackend(req, '/auth/web/refresh', { refreshToken });
     if (!res.ok) {
       const out = NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-      clearSessionCookies(out);
+      clearSessionCookies(out, req);
       return out;
     }
     const session = (await res.json()) as {
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     };
     if (typeof session.accessToken !== 'string' || typeof session.refreshToken !== 'string') {
       const out = NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-      clearSessionCookies(out);
+      clearSessionCookies(out, req);
       return out;
     }
     const out = NextResponse.json({ ok: true });
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       accessToken: session.accessToken,
       refreshToken: session.refreshToken,
       expiresIn: typeof session.expiresIn === 'number' ? session.expiresIn : undefined,
-    });
+    }, req);
     return out;
   } catch {
     return NextResponse.json({ error: 'upstream_unavailable' }, { status: 502 });
