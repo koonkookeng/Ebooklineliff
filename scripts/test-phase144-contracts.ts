@@ -102,8 +102,8 @@ function sectionClientIpBudget(): void {
   assert.equal(globalRateLimitRule({ RATE_LIMIT_GLOBAL_MAX_PER_MINUTE: '450' }).maxRequestsPerMinute, 450);
   assert.equal(globalRateLimitRule({ RATE_LIMIT_GLOBAL_MAX_PER_MINUTE: '0' }).maxRequestsPerMinute, 300);
   assert.deepEqual(
-    clientIpHeaders(new Request('https://example.test', { headers: { 'x-forwarded-for': '203.0.113.7, 10.0.0.1' } })),
-    { 'x-forwarded-for': '203.0.113.7' },
+    clientIpHeaders(new Request('https://example.test', { headers: { 'x-forwarded-for': '203.0.113.7, 198.51.100.9' } })),
+    { 'x-forwarded-for': '198.51.100.9' },
   );
   assert.deepEqual(
     clientIpHeaders(new Request('https://example.test', { headers: { 'x-real-ip': '198.51.100.9' } })),
