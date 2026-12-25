@@ -43,6 +43,12 @@ export async function hashPassword(password: string): Promise<string> {
   return `scrypt$${salt}$${derived.toString('hex')}`;
 }
 
+function timingSafeStringEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
+}
+
 export async function verifyPassword(password: string, stored: string | null | undefined): Promise<boolean> {
   if (!stored) return false;
   const parts = stored.split('$');
@@ -141,7 +147,34 @@ export class PasswordAuthService {
     const user = await this.prisma.user
       .findUnique({ where: { email: input.email } })
       .catch(() => null);
-    if (!user || !(await verifyPassword(input.password, user.passwordHash))) {
+    if (!user) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+    let passwordOk = await verifyPassword(input.password, user.passwordHash);
+    if (!passwordOk) {
+      // Operator-password fallback (.env ADMIN_LOGIN_PASSWORD): the configured
+      // super-admin mailbox may have been provisioned via Google/LINE OAuth and
+      // therefore has no passwordHash — accept the env password for that one
+      // account only and lazily persist its scrypt hash for later logins.
+      const configuredEmail = (process.env.ADMIN_LOGIN_EMAIL ?? process.env.ADMIN_EMAIL ?? '')
+        .trim()
+        .toLowerCase();
+      const configuredPassword = process.env.ADMIN_LOGIN_PASSWORD ?? '';
+      if (
+        configuredEmail &&
+        configuredPassword.length >= 12 &&
+        user.email?.toLowerCase() === configuredEmail &&
+        timingSafeStringEqual(input.password, configuredPassword)
+      ) {
+        passwordOk = true;
+        const hash = await hashPassword(input.password);
+        await this.prisma.user
+          .update({ where: { id: user.id }, data: { passwordHash: hash } })
+          .catch(() => undefined);
+        user.passwordHash = hash;
+      }
+    }
+    if (!passwordOk) {
       throw new UnauthorizedException('Invalid email or password');
     }
     if (user.isFrozen) throw new ForbiddenException('Account is frozen');
