@@ -174,9 +174,13 @@ export class WebAuthService {
       throw new BadRequestException('redirectUri must use https');
     }
     const configured = (process.env.WEB_APP_URL ?? '').trim();
-    // Loopback is the local-dev escape hatch: the BFF may be reached on
-    // localhost while WEB_APP_URL still points at the public tunnel.
-    const isLocalDev = loopback && process.env.NODE_ENV !== 'production';
+    // Loopback redirect URIs are always accepted: the BFF may be reached on
+    // localhost/127.0.0.1 while WEB_APP_URL points at the public tunnel (or
+    // vice versa). The callback path is fixed above, the authorization code
+    // is still bound server-side to this exact redirectUri + PKCE verifier,
+    // and a loopback URL is only reachable from the operator's own machine.
+    // Public (non-loopback) origins must still match WEB_APP_URL exactly.
+    const isLocalDev = loopback;
     if (configured && !isLocalDev) {
       let allowedOrigin: string;
       let configuredHost: string;
