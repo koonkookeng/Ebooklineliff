@@ -1,8 +1,13 @@
 // SSOT Phase 131 §6.2 — OAuth start (same-origin entry point)
 // Canonical: apps/frontend/app/api/auth/start/route.ts
+// Browser navigates here (GET ?provider=line|google&persona=CLIENT|CREATOR|ADMIN);
+// the BFF asks the backend for the provider authorize URL, binds state+persona
+// cookies, then 307s to the provider. Errors return to that persona's login.
 import { NextResponse, type NextRequest } from 'next/server';
 import {
+  applyPersonaCookie,
   applyStateCookie,
+  normalizePersonaCookie,
   postToBackend,
   publicAppOrigin,
   safeNextPath,
@@ -15,10 +20,14 @@ const PROVIDERS: Record<string, 'LINE_WEB' | 'GOOGLE'> = {
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const origin = publicAppOrigin(req);
+  const persona = normalizePersonaCookie(req.nextUrl.searchParams.get('persona'));
+  const loginPath = persona ? `/login/${persona.toLowerCase()}` : '/login';
+  const fail = (code: string) =>
+    NextResponse.redirect(new URL(`${loginPath}?error=${code}`, origin));
   const providerKey = (req.nextUrl.searchParams.get('provider') ?? '').toLowerCase();
   const provider = PROVIDERS[providerKey];
   if (!provider) {
-    return NextResponse.redirect(new URL('/login?error=unsupported_provider', origin));
+    return fail('unsupported_provider');
   }
   const tenant =
     req.nextUrl.searchParams.get('tenant') ??
@@ -33,22 +42,24 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       tenant,
       redirectUri,
       next,
+      ...(persona ? { persona } : {}),
     });
     if (!res.ok) {
-      return NextResponse.redirect(new URL('/login?error=oauth_unavailable', origin));
+      return fail('oauth_unavailable');
     }
     const data = (await res.json()) as { authorizeUrl?: unknown; state?: unknown };
     if (typeof data.authorizeUrl !== 'string' || typeof data.state !== 'string') {
-      return NextResponse.redirect(new URL('/login?error=oauth_unavailable', origin));
+      return fail('oauth_unavailable');
     }
     const authorizeUrl = new URL(data.authorizeUrl);
     if (authorizeUrl.protocol !== 'https:') {
-      return NextResponse.redirect(new URL('/login?error=oauth_unavailable', origin));
+      return fail('oauth_unavailable');
     }
     const out = NextResponse.redirect(authorizeUrl);
     applyStateCookie(out, data.state);
+    if (persona) applyPersonaCookie(out, persona);
     return out;
   } catch {
-    return NextResponse.redirect(new URL('/login?error=oauth_unavailable', origin));
+    return fail('oauth_unavailable');
   }
 }

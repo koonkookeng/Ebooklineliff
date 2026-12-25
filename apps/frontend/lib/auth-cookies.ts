@@ -13,6 +13,18 @@ export const REFRESH_COOKIE = '__Host-next-auth.refresh-token';
 // Binds an in-flight OAuth flow to the browser that started it (login-CSRF guard).
 // SameSite=Lax so the cookie survives the provider's top-level GET callback.
 export const STATE_COOKIE = '__Host-webauth-state';
+// Persona frontend (CLIENT/CREATOR/ADMIN) the OAuth flow started from, so the
+// callback can land on that persona's home / return errors to its login page
+// (the provider redirect itself cannot carry extra query params reliably).
+export const PERSONA_COOKIE = '__Host-webauth-persona';
+export const PERSONA_COOKIE_VALUES = ['CLIENT', 'CREATOR', 'ADMIN'] as const;
+export type PersonaCookieValue = (typeof PERSONA_COOKIE_VALUES)[number];
+
+export function normalizePersonaCookie(value: unknown): PersonaCookieValue | null {
+  if (typeof value !== 'string') return null;
+  const upper = value.trim().toUpperCase();
+  return (PERSONA_COOKIE_VALUES as readonly string[]).includes(upper) ? (upper as PersonaCookieValue) : null;
+}
 
 export const ACCESS_MAX_AGE_SEC = 15 * 60;
 export const REFRESH_MAX_AGE_SEC = 7 * 24 * 60 * 60;
@@ -136,6 +148,18 @@ export function applyStateCookie(res: NextResponse, state: string): void {
 
 export function clearStateCookie(res: NextResponse): void {
   res.cookies.set(STATE_COOKIE, '', stateCookieOptions(0));
+}
+
+export function applyPersonaCookie(res: NextResponse, persona: PersonaCookieValue): void {
+  res.cookies.set(PERSONA_COOKIE, persona, stateCookieOptions(STATE_MAX_AGE_SEC));
+}
+
+export function clearPersonaCookie(res: NextResponse): void {
+  res.cookies.set(PERSONA_COOKIE, '', stateCookieOptions(0));
+}
+
+export function personaFromCookie(req: NextRequest): PersonaCookieValue | null {
+  return normalizePersonaCookie(req.cookies.get(PERSONA_COOKIE)?.value);
 }
 
 /** Forwards client metadata so backend rate limiting and audit logs see the real IP. */

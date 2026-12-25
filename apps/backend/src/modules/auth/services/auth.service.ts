@@ -13,6 +13,7 @@ import {
   type AuthResponse,
   type AuthTokenResponse,
   type WebIdentity,
+  type Persona,
 } from '@repo/shared';
 import { PrismaService } from '../../../infra/database/prisma.service';
 import { RedisClusterService } from '../../../infra/redis/redis-cluster.service';
@@ -435,9 +436,22 @@ export class AuthService {
     identity: WebIdentity,
     tenantId: string,
     ctx: AuthRequestContext,
+    persona?: Persona,
   ): Promise<WebProvisionResult> {
     try {
-      return await this.provisionWebIdentityTx(identity, tenantId, ctx);
+      const result = await this.provisionWebIdentityTx(identity, tenantId, ctx, persona);
+      if (persona === 'CREATOR' && result.user.role === 'SELLER') {
+        try {
+          await this.prisma.userTenantMapping?.upsert({
+            where: { userId_tenantId: { userId: result.user.id, tenantId } },
+            update: { role: 'SELLER' },
+            create: { userId: result.user.id, tenantId, role: 'SELLER' },
+          });
+        } catch {
+          // Mapping is best-effort (User.role is authoritative for the JWT).
+        }
+      }
+      return result;
     } catch (err) {
       if (!isUniqueViolation(err)) throw err;
       // Concurrent first-login race: the other transaction won. Re-read the
@@ -472,7 +486,14 @@ export class AuthService {
     identity: WebIdentity,
     tenantId: string,
     ctx: AuthRequestContext,
+    persona?: Persona,
   ): Promise<WebProvisionResult> {
+    // Persona role policy (mirrors password register, server-derived only):
+    // CREATOR onboarding provisions/upgrades to SELLER; ADMIN is NEVER
+    // self-assigned via OAuth (existing admin accounts only — the callback
+    // gate rejects everyone else); CLIENT/other flows stay MEMBER.
+    const newUserRole = persona === 'CREATOR' ? 'SELLER' : 'MEMBER';
+    const upgradeToSeller = persona === 'CREATOR';
     const provisioned = await this.prisma.$transaction(async (tx) => {
       const delegate = accountDelegate(tx);
       const existingAccount = delegate
@@ -493,11 +514,13 @@ export class AuthService {
           avatarUrl: string | null;
           email: string | null;
           tenantId?: string | null;
+          role?: string | null;
         };
         const patch: Record<string, unknown> = {};
         if (!row.avatarUrl && identity.avatarUrl) patch.avatarUrl = identity.avatarUrl;
         if (!row.email && identity.email && identity.emailVerified) patch.email = identity.email;
         if (!row.tenantId) patch.tenantId = tenantId;
+        if (upgradeToSeller && (row.role ?? 'MEMBER') === 'MEMBER') patch.role = 'SELLER';
         if (Object.keys(patch).length > 0) {
           row = await tx.user.update({ where: { id: row.id }, data: patch });
         }
@@ -506,7 +529,7 @@ export class AuthService {
 
       let linked = false;
       let createdNewUser = false;
-      let existingUser: { id: string; avatarUrl: string | null; email: string | null; tenantId?: string | null } | null =
+      let existingUser: { id: string; avatarUrl: string | null; email: string | null; tenantId?: string | null; role?: string | null } | null =
         null;
 
       // (2) Legacy LINE rows predate the Account table.
@@ -556,6 +579,7 @@ export class AuthService {
         if (!existingUser.avatarUrl && identity.avatarUrl) patch.avatarUrl = identity.avatarUrl;
         if (!existingUser.email && identity.email && identity.emailVerified) patch.email = identity.email;
         if (!existingUser.tenantId) patch.tenantId = tenantId;
+        if (upgradeToSeller && (existingUser.role ?? 'MEMBER') === 'MEMBER') patch.role = 'SELLER';
         if (Object.keys(patch).length > 0) {
           existingUser = await tx.user.update({ where: { id: existingUser.id }, data: patch });
         }
@@ -571,7 +595,7 @@ export class AuthService {
             email,
             displayName: identity.displayName ?? defaultDisplayName(identity),
             avatarUrl: identity.avatarUrl,
-            role: 'MEMBER',
+            role: newUserRole,
             tenantId,
           },
         });

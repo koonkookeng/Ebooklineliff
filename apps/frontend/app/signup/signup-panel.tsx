@@ -162,6 +162,37 @@ export function SignupPanel({ persona, tenant, next, error }: SignupPanelProps) 
               ))}
             </nav>
 
+            <div className={styles.providers}>
+              {(['line', 'google'] as const).map((provider) => (
+                <button
+                  key={provider}
+                  type="button"
+                  className={`${styles.button} ${provider === 'line' ? styles.line : styles.google}`}
+                  onClick={() => {
+                    const params = new URLSearchParams({
+                      provider,
+                      tenant,
+                      persona,
+                      next: next && next !== '/' ? next : personaHomePath(persona),
+                    });
+                    window.location.assign(`/api/auth/start?${params.toString()}`);
+                  }}
+                  aria-label={`สมัครด้วย ${provider === 'line' ? 'LINE' : 'Google'}`}
+                >
+                  <span className={styles.badge} aria-hidden="true">
+                    {provider === 'line' ? 'LINE' : 'G'}
+                  </span>
+                  สมัครด้วย {provider === 'line' ? 'LINE' : 'Google'}
+                </button>
+              ))}
+            </div>
+            <div className={styles.divider}>หรือสมัครด้วยอีเมลและรหัสผ่าน</div>
+            {persona === 'ADMIN' ? (
+              <p className={styles.inputHint}>
+                หมายเหตุ: การเข้าสู่ระบบผู้ดูแลด้วย Google/LINE ใช้ได้เฉพาะบัญชีที่มีสิทธิ์ผู้ดูแลอยู่แล้ว ส่วนการสมัครผู้ดูแลใหม่ต้องใช้รหัสเชิญด้านล่าง
+              </p>
+            ) : null}
+
             {message ? (
               <p
                 role={state === 'ERROR' ? 'alert' : 'status'}

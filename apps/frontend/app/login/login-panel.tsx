@@ -2,7 +2,7 @@
 
 // SSOT screenshot/2_login/login.md + Phase 131 §6.9 — provider chooser + email OTP.
 // Canonical: apps/frontend/app/login/login-panel.tsx
-// - LINE / Google go through the same-origin BFF (/api/auth/web/start).
+// - LINE / Google navigate top-level through the same-origin BFF (/api/auth/start).
 // - Email sends a one-time sign-in link (the backend has no password grant, so
 //   the design's password field is intentionally not rendered as a fake).
 // - 5 states for the email form: IDLE -> LOADING -> SUCCESS | ERROR (+ retry).
@@ -65,32 +65,13 @@ export function LoginPanel({ tenant, next, error, persona: personaProp = 'CLIENT
 
   const errorMessage = error ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.oauth_failed) : '';
 
-  async function requestOAuthStart(provider: 'line' | 'google'): Promise<void> {
-    if (state === 'LOADING') return;
-    setState('LOADING');
-    setMessage('');
-    try {
-      const res = await fetch('/api/v1/auth/web/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider, tenant, next }),
-      });
-      if (res.ok) {
-        // OAuth flow redirects to provider; this fetch just initiates it
-        setMessage('กำลังเปิดหน้าจอเข้าสู่ระบบ...');
-        return;
-      }
-      if (res.status === 429) {
-        setState('ERROR');
-        setMessage(ERROR_MESSAGES.rate_limited);
-        return;
-      }
-      setState('ERROR');
-      setMessage(res.status === 400 ? 'กรุณาเลือกผู้ให้บริการ' : 'เกิดข้อผิดพลาด กรุณาลองอีกครั้ง');
-    } catch {
-      setState('ERROR');
-      setMessage('เครือข่ายขัดข้อง กรุณาลองอีกครั้ง');
-    }
+  // OAuth must be a top-level navigation through the same-origin BFF
+  // (/api/auth/start sets the state+persona cookies and 307s to the provider).
+  // A fetch() cannot complete the redirect — and POSTing to the backend path
+  // /api/v1/auth/web/start is rejected by the edge middleware (401).
+  function requestOAuthStart(provider: 'line' | 'google'): void {
+    const params = new URLSearchParams({ provider, tenant, persona, next });
+    window.location.assign(`/api/auth/start?${params.toString()}`);
   }
 
   async function requestMagicLink(event: React.FormEvent<HTMLFormElement>): Promise<void> {

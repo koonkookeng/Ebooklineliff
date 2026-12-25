@@ -6,6 +6,7 @@
 // The `Account.provider` column is a free-form String, so new providers can be added
 // without a database enum migration.
 import { z } from 'zod';
+import { PersonaEnum } from './persona-auth.schema';
 
 /** Interactive browser providers that redirect through an authorization-code flow. */
 export const WebAuthProviderEnum = z.enum(['LINE_WEB', 'GOOGLE']);
@@ -50,6 +51,10 @@ export const WebAuthStartInputSchema = z.object({
   tenant: TenantIdentifierSchema,
   redirectUri: z.string().url('redirectUri must be an absolute URL'),
   next: z.string().max(512).optional(),
+  // Persona frontend the user started from (CLIENT/CREATOR/ADMIN). The BFF
+  // forwards it so the backend can assign/gate the role server-side and
+  // default `next` to that persona's home — mirroring password auth.
+  persona: PersonaEnum.optional(),
 });
 export type WebAuthStartInput = z.infer<typeof WebAuthStartInputSchema>;
 
@@ -82,6 +87,7 @@ export const OAuthStateRecordSchema = z.object({
   codeVerifier: z.string().min(43).max(128),
   nonce: z.string().min(16).max(128),
   next: z.string().max(512),
+  persona: PersonaEnum.optional(),
   createdAt: z.number().int().nonnegative(),
 });
 export type OAuthStateRecord = z.infer<typeof OAuthStateRecordSchema>;

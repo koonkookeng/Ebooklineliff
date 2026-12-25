@@ -6,6 +6,7 @@
 // HttpOnly `__Host-` cookies.
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   Optional,
   UnauthorizedException,
@@ -16,6 +17,8 @@ import {
   WebAuthCallbackInputSchema,
   WebAuthStartInputSchema,
   sanitizeNextPath,
+  PERSONA_HOME,
+  roleAllowedForPersona,
   type OAuthStateRecord,
   type WebAuthStartResponse,
   type WebAuthSessionResponse,
@@ -74,7 +77,8 @@ export class WebAuthService {
       redirectUri: input.redirectUri,
       codeVerifier,
       nonce,
-      next: sanitizeNextPath(input.next),
+      next: sanitizeNextPath(input.next, input.persona ? PERSONA_HOME[input.persona] : undefined),
+      persona: input.persona,
       createdAt: Date.now(),
     };
     await this.redis.setex(STATE_PREFIX + state, STATE_TTL_SEC, JSON.stringify(record));
@@ -126,7 +130,13 @@ export class WebAuthService {
       throw new UnauthorizedException('OAuth nonce mismatch');
     }
 
-    const provisioned = await this.auth.provisionWebIdentity(identity, record.tenantId, ctx);
+    const provisioned = await this.auth.provisionWebIdentity(identity, record.tenantId, ctx, record.persona);
+    // Persona RBAC gate (mirrors password login): CREATOR provisioning above
+    // yields SELLER, CLIENT accepts any signed-in role, and ADMIN accepts
+    // only pre-existing admin-role accounts — OAuth never self-assigns admin.
+    if (record.persona && !roleAllowedForPersona(provisioned.user.role, record.persona)) {
+      throw new ForbiddenException('Role cannot access this persona frontend');
+    }
     const session = await this.auth.createSessionForUser(provisioned.user, record.tenantId, ctx);
 
     return {
@@ -135,7 +145,7 @@ export class WebAuthService {
       expiresIn: session.expiresIn,
       sessionId: session.sessionId,
       isNewUser: provisioned.isNew,
-      next: sanitizeNextPath(record.next),
+      next: sanitizeNextPath(record.next, record.persona ? PERSONA_HOME[record.persona] : undefined),
       user: {
         id: session.user.id,
         displayName: session.user.displayName,
