@@ -2,6 +2,7 @@
 // Canonical: apps/frontend/app/api/v1/admin/finance/[...path]/route.ts
 // Single passthrough keeps auth/cookie/tenant headers intact; no secrets leak.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 const BACKEND = process.env.BACKEND_URL ?? 'http://localhost:4000';
 
@@ -12,7 +13,11 @@ async function forward(
   const { path } = await ctx.params;
   const url = new URL(req.url);
   const tenant = url.searchParams.get('tenant') ?? req.headers.get('x-tenant-id') ?? 'DEFAULT';
-  const headers: Record<string, string> = { Accept: 'application/json', 'x-tenant-id': tenant };
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'x-tenant-id': tenant,
+    ...clientIpHeaders(req),
+  };
   for (const name of ['authorization', 'cookie', 'content-type']) {
     const value = req.headers.get(name);
     if (value) headers[name] = value;

@@ -1,6 +1,7 @@
 // SSOT Phase 114 Task 5 — admin ledger proxy (paginated audit stream)
 // Canonical: apps/frontend/app/api/v1/admin/clearing/ledger/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
     if (v) forward.set(k, v);
   }
   try {
-    const res = await fetch(`${backend}/api/v1/clearinghouse/ledger?${forward.toString()}`, { headers: h });
+    const res = await fetch(`${backend}/api/v1/clearinghouse/ledger?${forward.toString()}`, { headers: { ...(h), ...clientIpHeaders(req) } });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {
     return NextResponse.json({ message: 'Ledger stream unavailable' }, { status: 503 });

@@ -1,6 +1,7 @@
 // SSOT Phase 101 — Raise-queue proxy (moderator JWT)
 // Canonical: apps/frontend/app/api/v1/live/sessions/[id]/raise-queue/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -10,7 +11,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (auth) h['authorization'] = auth;
   if (cookie) h['cookie'] = cookie;
   try {
-    const res = await fetch(`${backend}/api/v1/live/sessions/${encodeURIComponent((await params).id)}/raise-queue`, { headers: h });
+    const res = await fetch(`${backend}/api/v1/live/sessions/${encodeURIComponent((await params).id)}/raise-queue`, { headers: { ...(h), ...clientIpHeaders(req) } });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {
     return NextResponse.json({ message: 'Live service unavailable' }, { status: 503 });

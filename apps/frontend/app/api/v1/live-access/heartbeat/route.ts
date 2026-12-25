@@ -1,6 +1,7 @@
 // SSOT Phase 100 BDD-2 — Heartbeat proxy (member JWT, 15s cadence)
 // Canonical: apps/frontend/app/api/v1/live-access/heartbeat/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/live-access/heartbeat`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

@@ -2,6 +2,7 @@
 // Canonical: apps/frontend/app/api/v1/stream/key-by-job/route.ts
 // - GET ?jobId= → backend DRM gate (JWT + entitlement) → raw AES-128 bytes.
 // - Distinct from the Phase 043 videoId+token key route (job-scoped studio keys).
+import { clientIpHeaders } from '@/lib/client-ip';
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   const jobId = new URL(req.url).searchParams.get('jobId');
@@ -12,7 +13,7 @@ export async function GET(req: Request) {
   if (auth) h['authorization'] = auth;
   if (cookie) h['cookie'] = cookie;
   try {
-    const res = await fetch(`${backend}/api/v1/stream/key-by-job?jobId=${encodeURIComponent(jobId)}`, { headers: h });
+    const res = await fetch(`${backend}/api/v1/stream/key-by-job?jobId=${encodeURIComponent(jobId)}`, { headers: { ...(h), ...clientIpHeaders(req) } });
     if (!res.ok) return new Response('Key unavailable', { status: res.status });
     const bytes = await res.arrayBuffer();
     return new Response(bytes, { status: 200, headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' } });

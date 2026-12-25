@@ -3,6 +3,7 @@
 // - The Cloudflare worker calls the backend directly in production; this
 //   proxy exists for local/dev routing and forwards X-Worker-Secret untouched.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/stream/upload/webhook/video-uploaded`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-worker-secret': secret },
+      headers: { ...clientIpHeaders(req), 'content-type': 'application/json', 'x-worker-secret': secret },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);

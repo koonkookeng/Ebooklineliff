@@ -4,6 +4,7 @@
 //   upload/webhook (worker secret, no auth forward), manifest (GET),
 //   key (GET, binary no-store), progress (POST).
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function backend(): string {
   return process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -30,7 +31,7 @@ async function postJson(req: Request, path: string, allowEmptyBody = false): Pro
     return NextResponse.json({ message: 'Invalid request body' }, { status: 400 });
   }
   try {
-    const res = await fetch(`${backend()}${path}`, { method: 'POST', headers: authHeaders(req, true), body: JSON.stringify(body) });
+    const res = await fetch(`${backend()}${path}`, { method: 'POST', headers: { ...(authHeaders(req, true)), ...clientIpHeaders(req) }, body: JSON.stringify(body) });
     return relayJson(res);
   } catch {
     return NextResponse.json({ message: 'Stream service unavailable' }, { status: 503 });

@@ -1,6 +1,7 @@
 // SSOT Phase 123 Task 7 — lifecycle sync proxy (admin scope)
 // Canonical: apps/frontend/app/api/v1/admin/storage/sync/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 // Edge middleware verifies the session/JWT and forwards its tenant claim as
 // x-tenant-id. A client-controlled ?tenant= must never override that value.
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
   if (cookie) h['cookie'] = cookie;
   try {
     const body = await req.json().catch(() => ({}));
-    const res = await fetch(`${backend}/api/v1/admin/storage/sync`, { method: 'POST', headers: h, body: JSON.stringify(body) });
+    const res = await fetch(`${backend}/api/v1/admin/storage/sync`, { method: 'POST', headers: { ...(h), ...clientIpHeaders(req) }, body: JSON.stringify(body) });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {
     return NextResponse.json({ message: 'Lifecycle sync unavailable' }, { status: 503 });

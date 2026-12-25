@@ -1,6 +1,7 @@
 // SSOT Phase 050 §5.3 — AES-128 rotation key proxy (binary, no-store, never logged).
 // Canonical: apps/frontend/app/api/v1/hls/[lessonId]/key/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request, ctx: { params: Promise<{ lessonId: string }> }) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -13,7 +14,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ lessonId: strin
   try {
     const res = await fetch(
       `${backend}/api/v1/hls/${lessonId}/key?token=${encodeURIComponent(token)}`,
-      { headers: h },
+      { headers: { ...(h), ...clientIpHeaders(req) } },
     );
     if (!res.ok) return new Response('Key unavailable', { status: res.status });
     const bytes = await res.arrayBuffer();

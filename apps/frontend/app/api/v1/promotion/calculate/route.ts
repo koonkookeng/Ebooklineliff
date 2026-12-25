@@ -1,6 +1,7 @@
 // SSOT Phase 088 Task 5 — Promotion proxies (calculate/eligible/balance)
 // Canonical: apps/frontend/app/api/v1/promotion/calculate/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function passthrough(req: Request, tenant: string): Record<string, string> {
   const h: Record<string, string> = { 'Content-Type': 'application/json', 'x-tenant-id': tenant };
@@ -18,7 +19,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/promotion/calculate`, {
       method: 'POST',
-      headers: passthrough(req, tenant),
+      headers: { ...(passthrough(req, tenant)), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

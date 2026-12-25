@@ -1,6 +1,7 @@
 // SSOT Phase 115 Task 7 — reconciliation read proxies (statements/kpi/chain)
 // Canonical: apps/frontend/app/api/v1/admin/reconciliation/statements/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function getHeaders(req: Request, tenant: string): Record<string, string> {
   const h: Record<string, string> = { Accept: 'application/json', 'x-tenant-id': tenant };
@@ -21,7 +22,7 @@ export async function GET(req: Request) {
     if (v) forward.set(k, v);
   }
   try {
-    const res = await fetch(`${backend}/api/v1/admin/reconciliation/statements?${forward.toString()}`, { headers: getHeaders(req, tenant) });
+    const res = await fetch(`${backend}/api/v1/admin/reconciliation/statements?${forward.toString()}`, { headers: { ...(getHeaders(req, tenant)), ...clientIpHeaders(req) } });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {
     return NextResponse.json({ message: 'Reconciliation queue unavailable' }, { status: 503 });

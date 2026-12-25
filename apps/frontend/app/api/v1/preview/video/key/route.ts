@@ -1,6 +1,7 @@
 // SSOT Phase 051 §8.1 — preview content-key proxy (binary, no-store, never logged).
 // Canonical: apps/frontend/app/api/v1/preview/video/key/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -13,7 +14,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/preview/video/key?lessonId=${encodeURIComponent(lessonId)}&token=${encodeURIComponent(token)}`,
-    );
+     { headers: clientIpHeaders(req) });
     if (!res.ok) return new Response('Key unavailable', { status: res.status });
     const bytes = await res.arrayBuffer();
     return new Response(bytes, {

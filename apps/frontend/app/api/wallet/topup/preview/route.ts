@@ -1,5 +1,6 @@
 // SSOT Phase 017 §6 — Top-up bonus preview proxy
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -7,7 +8,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const res = await fetch(`${backend}/api/v1/wallet/topup/preview-bonus`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...clientIpHeaders(req), 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
     const data = await res.json();

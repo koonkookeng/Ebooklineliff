@@ -1,6 +1,7 @@
 // SSOT Phase 119 — stream-key + evict + devices proxies
 // Canonical: apps/frontend/app/api/v1/security/device/stream-key/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function getHeaders(req: Request, tenant: string): Record<string, string> {
   const h: Record<string, string> = { Accept: 'application/json', 'x-tenant-id': tenant };
@@ -20,7 +21,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/security/device/stream-key?sessionToken=${encodeURIComponent(sessionToken)}&lessonId=${encodeURIComponent(lessonId)}`,
-      { headers: getHeaders(req, tenant) },
+      { headers: { ...(getHeaders(req, tenant)), ...clientIpHeaders(req) } },
     );
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {

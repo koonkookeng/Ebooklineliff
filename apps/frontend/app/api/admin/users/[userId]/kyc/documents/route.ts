@@ -1,5 +1,6 @@
 // SSOT Phase 109 §6 — KYC documents proxy (120s presigned URLs)
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request, { params }: { params: Promise<{ userId: string }> }) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -10,7 +11,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ userId: 
     if (auth) headers['authorization'] = auth;
     if (cookie) headers['cookie'] = cookie;
     const { userId } = await params;
-    const res = await fetch(`${backend}/api/v1/admin/users/${encodeURIComponent(userId)}/kyc/documents`, { headers });
+    const res = await fetch(`${backend}/api/v1/admin/users/${encodeURIComponent(userId)}/kyc/documents`, { headers: { ...headers, ...clientIpHeaders(req) } });
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch {

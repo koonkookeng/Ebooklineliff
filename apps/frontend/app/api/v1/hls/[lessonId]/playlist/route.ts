@@ -1,6 +1,7 @@
 // SSOT Phase 050 §5.3 — dynamic playlist proxy (signed short-lived URLs, no-store).
 // Canonical: apps/frontend/app/api/v1/hls/[lessonId]/playlist/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request, ctx: { params: Promise<{ lessonId: string }> }) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -10,7 +11,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ lessonId: strin
   try {
     const res = await fetch(
       `${backend}/api/v1/hls/${lessonId}/playlist.m3u8?token=${encodeURIComponent(token)}`,
-    );
+     { headers: clientIpHeaders(req) });
     if (!res.ok) return NextResponse.json({ message: 'Playlist unavailable' }, { status: res.status });
     const text = await res.text();
     return new Response(text, {

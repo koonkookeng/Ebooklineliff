@@ -1,6 +1,7 @@
 // SSOT Phase 078 — Curriculum structure proxy (owner-scoped tree)
 // Canonical: apps/frontend/app/api/v1/studio/curriculum/[courseId]/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request, ctx: { params: Promise<{ courseId: string }> }) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -13,7 +14,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ courseId: strin
   try {
     const res = await fetch(
       `${backend}/api/v1/studio/curriculum/${encodeURIComponent((await ctx.params).courseId)}`,
-      { headers },
+      { headers: { ...headers, ...clientIpHeaders(req) } },
     );
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {

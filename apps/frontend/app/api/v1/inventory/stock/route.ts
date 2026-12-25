@@ -1,6 +1,7 @@
 // SSOT Phase 075 §6 — Inventory stock proxy (tenant-isolated ledger)
 // Canonical: apps/frontend/app/api/v1/inventory/stock/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -20,7 +21,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/inventory/stock?warehouseId=${encodeURIComponent(warehouseId)}&q=${encodeURIComponent(q)}&page=${page}&limit=${limit}`,
-      { headers },
+      { headers: { ...headers, ...clientIpHeaders(req) } },
     );
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {

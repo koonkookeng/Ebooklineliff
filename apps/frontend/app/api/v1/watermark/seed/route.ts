@@ -4,6 +4,7 @@
 // - Seed JSON is <1KB (Gate 6 zero-egress); non-OK passes through so the hook
 //   enters ERROR + content lock.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -15,7 +16,7 @@ export async function GET(req: Request) {
   if (auth) h['authorization'] = auth;
   if (cookie) h['cookie'] = cookie;
   try {
-    const res = await fetch(`${backend}/api/v1/watermark/seed?productId=${encodeURIComponent(productId)}`, { headers: h });
+    const res = await fetch(`${backend}/api/v1/watermark/seed?productId=${encodeURIComponent(productId)}`, { headers: { ...(h), ...clientIpHeaders(req) } });
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });
   } catch {

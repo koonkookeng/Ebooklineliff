@@ -1,6 +1,7 @@
 // SSOT Phase 112 Task 7 — admin moderation queue proxy
 // Canonical: apps/frontend/app/api/v1/admin/moderation/queue/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
     if (v) forward.set(k, v);
   }
   try {
-    const res = await fetch(`${backend}/api/v1/admin/moderation/queue?${forward.toString()}`, { headers: h });
+    const res = await fetch(`${backend}/api/v1/admin/moderation/queue?${forward.toString()}`, { headers: { ...(h), ...clientIpHeaders(req) } });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {
     return NextResponse.json({ message: 'Moderation queue unavailable' }, { status: 503 });

@@ -1,6 +1,7 @@
 // SSOT Phase 076 §6 — Fulfillment ledger proxy (tenant-isolated)
 // Canonical: apps/frontend/app/api/v1/fulfillment/queue/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -19,7 +20,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/fulfillment/queue?status=${encodeURIComponent(status)}&page=${page}&limit=${limit}`,
-      { headers },
+      { headers: { ...headers, ...clientIpHeaders(req) } },
     );
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {

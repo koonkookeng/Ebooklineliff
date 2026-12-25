@@ -5,6 +5,7 @@
 //   the JWT (query is fallback only) and enforces the entitlement gate.
 // - Non-OK statuses pass through so the hook enters ERROR + offline fallback.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
   if (cookie) h['cookie'] = cookie;
   try {
     const qs = `productId=${encodeURIComponent(productId)}&page=${encodeURIComponent(page)}${tenantId ? `&tenantId=${encodeURIComponent(tenantId)}` : ''}`;
-    const res = await fetch(`${backend}/api/v1/reader/chunk?${qs}`, { headers: h });
+    const res = await fetch(`${backend}/api/v1/reader/chunk?${qs}`, { headers: { ...(h), ...clientIpHeaders(req) } });
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });
   } catch {

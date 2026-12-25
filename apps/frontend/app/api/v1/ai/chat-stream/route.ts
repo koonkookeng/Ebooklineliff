@@ -1,6 +1,7 @@
 // SSOT Phase 092 Task 4 — AI SSE stream proxy (streams backend events through)
 // Canonical: apps/frontend/app/api/v1/ai/chat-stream/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -16,7 +17,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/ai/chat-stream?productId=${encodeURIComponent(productId)}&q=${encodeURIComponent(q)}`,
-      { headers: h },
+      { headers: { ...(h), ...clientIpHeaders(req) } },
     );
     if (!res.ok || !res.body) return NextResponse.json({ message: 'AI stream unavailable' }, { status: res.status });
     return new Response(res.body, {

@@ -3,6 +3,7 @@
 // - sendBeacon posts Blob bodies; Next parses JSON (400 on malformed).
 // - Identity rides the JWT cookie (server stamps userIds; Gate 4).
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -18,7 +19,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/analytics/pulse`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);

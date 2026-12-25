@@ -4,6 +4,7 @@
 //   (POST /api/v1/sync/ebook). 4xx passes through (no retry storm); 5xx maps
 //   the hook to SYNC_ERROR + IndexedDB offline queue.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
     }
     const res = await fetch(`${backend}/api/v1/sync/ebook`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { ...clientIpHeaders(req), 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);

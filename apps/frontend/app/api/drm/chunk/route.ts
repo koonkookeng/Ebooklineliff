@@ -1,6 +1,7 @@
 // SSOT Phase 049 — DRM chunk payload proxy (JWT forwarded).
 // Canonical: apps/frontend/app/api/drm/chunk/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -19,7 +20,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/drm/chunk?productId=${encodeURIComponent(productId)}&pageNumber=${encodeURIComponent(pageNumber)}&sessionId=${encodeURIComponent(sessionId)}`,
-      { headers: h },
+      { headers: { ...(h), ...clientIpHeaders(req) } },
     );
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });

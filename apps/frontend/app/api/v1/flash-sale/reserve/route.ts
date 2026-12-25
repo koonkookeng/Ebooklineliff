@@ -1,6 +1,7 @@
 // SSOT Phase 087 BDD-1 — Stock reserve proxy (authed, rate-limited server-side)
 // Canonical: apps/frontend/app/api/v1/flash-sale/reserve/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/flash-sale/reserve`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

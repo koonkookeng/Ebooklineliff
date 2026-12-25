@@ -2,6 +2,7 @@
 // Canonical: apps/frontend/app/api/v1/navigation/sync/route.ts
 // (Phase 014/026 precedent: Next proxy → NestJS; backend owns Zod + upsert.)
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function passthrough(req: Request): Record<string, string> {
   const h: Record<string, string> = {};
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/navigation/sync`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...passthrough(req) },
+      headers: { ...clientIpHeaders(req), 'Content-Type': 'application/json', ...passthrough(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);

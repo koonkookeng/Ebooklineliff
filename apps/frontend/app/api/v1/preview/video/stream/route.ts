@@ -1,6 +1,7 @@
 // SSOT Phase 051 §5.1 — video preview stream proxy (playlist URL + 60s token).
 // Canonical: apps/frontend/app/api/v1/preview/video/stream/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -14,7 +15,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/preview/video/stream?lessonId=${encodeURIComponent(lessonId)}`,
-      { headers: h },
+      { headers: { ...(h), ...clientIpHeaders(req) } },
     );
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });

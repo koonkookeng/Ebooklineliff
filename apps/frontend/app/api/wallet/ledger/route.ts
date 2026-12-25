@@ -1,5 +1,6 @@
 // SSOT Phase 017 §6 — Wallet ledger proxy
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -10,7 +11,7 @@ export async function GET(req: Request) {
     const cookie = req.headers.get('cookie');
     if (auth) h['authorization'] = auth;
     if (cookie) h['cookie'] = cookie;
-    const res = await fetch(`${backend}/api/v1/wallet/ledger?take=${encodeURIComponent(take)}`, { headers: h });
+    const res = await fetch(`${backend}/api/v1/wallet/ledger?take=${encodeURIComponent(take)}`, { headers: { ...(h), ...clientIpHeaders(req) } });
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch {

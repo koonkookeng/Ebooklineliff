@@ -1,6 +1,7 @@
 // SSOT Phase 045 — Lesson-state/progress proxies (JWT passthrough).
 // Canonical: apps/frontend/app/api/v1/stream/lesson-state|lesson-progress/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function authHeaders(req: Request, json: boolean): Record<string, string> {
   const h: Record<string, string> = {};
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
   if (!lessonId) return NextResponse.json({ message: 'Missing lesson id' }, { status: 400 });
   try {
     const res = await fetch(`${backend}/api/v1/stream/lesson-state?lessonId=${encodeURIComponent(lessonId)}`, {
-      headers: authHeaders(req, false),
+      headers: { ...(authHeaders(req, false)), ...clientIpHeaders(req) },
     });
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });

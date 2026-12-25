@@ -3,6 +3,7 @@
 // - Identity rides the JWT cookie (server stamps userIds; Gate 4).
 // - 403/400 pass through untouched so the player can show re-auth UI.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -16,7 +17,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/stream/get-signed-url?lessonId=${encodeURIComponent(lessonId)}`,
-      { headers: h, cache: 'no-store' },
+      { headers: { ...(h), ...clientIpHeaders(req) }, cache: 'no-store' },
     );
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });

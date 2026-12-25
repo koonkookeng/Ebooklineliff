@@ -1,6 +1,7 @@
 // SSOT Phase 101 — Raise-resolve proxy (moderator JWT)
 // Canonical: apps/frontend/app/api/v1/live/raises/[raiseId]/resolve/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request, { params }: { params: Promise<{ raiseId: string }> }) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -13,7 +14,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ raiseId
   try {
     const res = await fetch(`${backend}/api/v1/live/raises/${encodeURIComponent((await params).raiseId)}/resolve`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

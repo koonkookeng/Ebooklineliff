@@ -5,6 +5,7 @@ import {
   isSecureRequest,
   sessionCookieNameFor,
 } from '../../../../../../lib/auth-cookies';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 const ACCESS_MAX_AGE_SEC = 15 * 60;
 
@@ -13,7 +14,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   try {
     const res = await fetch(`${backendBaseUrl()}/api/v1/auth/liff/verify`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...clientIpHeaders(req), 'Content-Type': 'application/json' },
       body,
       cache: 'no-store',
     });

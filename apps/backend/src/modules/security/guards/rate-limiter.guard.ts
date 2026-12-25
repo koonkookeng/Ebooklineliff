@@ -37,6 +37,30 @@ export function evaluateRateLimit(
  */
 const RATE_LIMIT_EXEMPT_PREFIXES = ['/healthz', '/health', '/network/ping'] as const;
 
+/**
+ * Runtime global HTTP budget (per real client IP, forwarded by the BFF).
+ * Isolated `RateLimiterGuard` construction keeps the 30/min contract default,
+ * but the composed SPA fans out many BFF reads per page load (storefront feed,
+ * trust, theme, cart, auth handshake, telemetry/polling), so the wired default
+ * is 300/min/IP. Brute-force endpoints still have their stricter per-bucket
+ * limits (AuthRateLimitService, GraphQL 100/min). Tunable via env.
+ */
+export const GLOBAL_RATE_LIMIT_DEFAULT_PER_MINUTE = 300;
+const RATE_LIMIT_WINDOW_SEC = 60;
+
+export function globalRateLimitRule(
+  env: Record<string, string | undefined> = process.env,
+): SecurityRateLimitRule {
+  const parsed = Number.parseInt(env['RATE_LIMIT_GLOBAL_MAX_PER_MINUTE'] ?? '', 10);
+  const maxRequestsPerMinute =
+    Number.isFinite(parsed) && parsed > 0 ? parsed : GLOBAL_RATE_LIMIT_DEFAULT_PER_MINUTE;
+  return {
+    endpointPattern: 'global',
+    maxRequestsPerMinute,
+    blockDurationSeconds: RATE_LIMIT_WINDOW_SEC,
+  };
+}
+
 export function isRateLimitExemptPath(pathname: string | undefined | null): boolean {
   if (!pathname) return false;
   const path = (pathname.split('?')[0] || '').replace(/^\/api\/v\d+/, '');

@@ -4,6 +4,7 @@
 //   (POST /api/v1/viewport/sync). Zod-gated on the backend; 4xx passes
 //   through so clients can drop the beacon without retry storms.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
     }
     const res = await fetch(`${backend}/api/v1/viewport/sync`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);

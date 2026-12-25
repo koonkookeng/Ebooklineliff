@@ -1,6 +1,7 @@
 // SSOT Phase 107 — PII policy proxy (tenant-scoped read, LIFF masking rules)
 // Canonical: apps/frontend/app/api/v1/pii/policy/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request): Promise<NextResponse> {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -15,7 +16,7 @@ export async function GET(req: Request): Promise<NextResponse> {
     if (cookie) headers['cookie'] = cookie;
     const res = await fetch(
       `${backend}/api/v1/pii/policy?tenantId=${encodeURIComponent(tenantId)}&role=${encodeURIComponent(role)}`,
-      { headers },
+      { headers: { ...headers, ...clientIpHeaders(req) } },
     );
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {

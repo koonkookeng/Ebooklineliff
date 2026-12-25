@@ -1,6 +1,7 @@
 // SSOT Phase 058 §5.2 — scrubbing-manifest proxy (JWT passthrough, no-store).
 // Canonical: apps/frontend/app/api/v1/stream/scrubbing-manifest/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function authHeaders(req: Request): Record<string, string> {
   const h: Record<string, string> = {};
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
   if (!lessonId) return NextResponse.json({ message: 'Missing lesson id' }, { status: 400 });
   try {
     const res = await fetch(`${backend}/api/v1/stream/scrubbing-manifest?lessonId=${encodeURIComponent(lessonId)}`, {
-      headers: authHeaders(req),
+      headers: { ...(authHeaders(req)), ...clientIpHeaders(req) },
       cache: 'no-store',
     });
     const data = await res.json().catch(() => null);

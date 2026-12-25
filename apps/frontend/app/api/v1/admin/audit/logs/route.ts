@@ -1,6 +1,7 @@
 // SSOT Phase 118 — audit console read proxies (logs/verify)
 // Canonical: apps/frontend/app/api/v1/admin/audit/logs/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function getHeaders(req: Request): Record<string, string> {
   const h: Record<string, string> = { Accept: 'application/json' };
@@ -24,7 +25,7 @@ export async function GET(req: Request) {
     if (v) forward.set(k, v);
   }
   try {
-    const res = await fetch(`${backend}/api/v1/admin/audit/logs?${forward.toString()}`, { headers: getHeaders(req) });
+    const res = await fetch(`${backend}/api/v1/admin/audit/logs?${forward.toString()}`, { headers: { ...(getHeaders(req)), ...clientIpHeaders(req) } });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {
     return NextResponse.json({ message: 'Audit logs unavailable' }, { status: 503 });

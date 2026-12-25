@@ -5,16 +5,17 @@
 // - Never leaks hosts/DSNs/secrets: the backend already returns a redacted
 //   envelope and this route forwards it verbatim.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 const BACKEND = process.env.BACKEND_URL ?? 'http://localhost:3001';
 
-export async function GET() {
+export async function GET(req: Request) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 5000);
   try {
     const res = await fetch(`${BACKEND}/api/v1/healthz/readiness`, {
       method: 'GET',
-      headers: { Accept: 'application/json' },
+      headers: { ...clientIpHeaders(req), Accept: 'application/json' },
       cache: 'no-store',
       signal: controller.signal,
     });

@@ -1,6 +1,7 @@
 // SSOT Phase 049 — Piracy violation report proxy (JWT forwarded, fail-open).
 // Canonical: apps/frontend/app/api/drm/violation/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/drm/violation`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);

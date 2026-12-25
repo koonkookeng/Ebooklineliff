@@ -1,6 +1,7 @@
 // SSOT Phase 060 Task 2/4 — retina-chunk proxy (DPR variant passthrough).
 // Canonical: apps/frontend/app/api/v1/reader/retina-chunk/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -16,7 +17,7 @@ export async function GET(req: Request) {
   if (auth) h['authorization'] = auth;
   if (cookie) h['cookie'] = cookie;
   try {
-    const res = await fetch(`${backend}/api/v1/reader/retina-chunk?${query.toString()}`, { headers: h, cache: 'no-store' });
+    const res = await fetch(`${backend}/api/v1/reader/retina-chunk?${query.toString()}`, { headers: { ...(h), ...clientIpHeaders(req) }, cache: 'no-store' });
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });
   } catch {

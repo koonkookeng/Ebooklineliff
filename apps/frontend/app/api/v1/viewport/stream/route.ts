@@ -5,6 +5,7 @@
 //   { hlsUrl | masterManifestUrl } → { hlsStreamUrl } + resume cursor.
 // - 404/5xx passes through → player ERROR_FALLBACK with retry.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -21,7 +22,7 @@ export async function GET(req: Request) {
     const qs = lessonId
       ? `lessonId=${encodeURIComponent(lessonId)}`
       : `productId=${encodeURIComponent(productId)}`;
-    const res = await fetch(`${backend}/api/v1/stream/lesson-state?${qs}`, { headers: h });
+    const res = await fetch(`${backend}/api/v1/stream/lesson-state?${qs}`, { headers: { ...(h), ...clientIpHeaders(req) } });
     const data = (await res.json().catch(() => null)) as {
       hlsUrl?: string;
       masterManifestUrl?: string;

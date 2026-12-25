@@ -1,6 +1,7 @@
 // SSOT Phase 119 — heartbeat proxy (5s cadence lane)
 // Canonical: apps/frontend/app/api/v1/security/device/heartbeat/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
   if (cookie) h['cookie'] = cookie;
   try {
     const body = await req.json().catch(() => null);
-    const res = await fetch(`${backend}/api/v1/security/device/heartbeat`, { method: 'POST', headers: h, body: JSON.stringify(body) });
+    const res = await fetch(`${backend}/api/v1/security/device/heartbeat`, { method: 'POST', headers: { ...(h), ...clientIpHeaders(req) }, body: JSON.stringify(body) });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {
     return NextResponse.json({ message: 'Heartbeat unavailable' }, { status: 503 });

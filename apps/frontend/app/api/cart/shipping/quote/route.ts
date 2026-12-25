@@ -1,5 +1,6 @@
 // SSOT Phase 011 §6 — Shipping quote proxy (<300ms warm)
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
     if (tenant) headers['x-tenant-id'] = tenant;
     const res = await fetch(`${backend}/api/v1/cart/shipping/quote`, {
       method: 'POST',
-      headers,
+      headers: { ...headers, ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json();

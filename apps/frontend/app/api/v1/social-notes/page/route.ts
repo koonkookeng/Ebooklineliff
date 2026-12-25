@@ -1,6 +1,7 @@
 // SSOT Phase 095 — Social notes page proxy (member JWT)
 // Canonical: apps/frontend/app/api/v1/social-notes/page/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -16,7 +17,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/social-notes/page?ebookId=${encodeURIComponent(ebookId)}&page=${encodeURIComponent(page)}`,
-      { headers: h, cache: 'no-store' },
+      { headers: { ...(h), ...clientIpHeaders(req) }, cache: 'no-store' },
     );
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {

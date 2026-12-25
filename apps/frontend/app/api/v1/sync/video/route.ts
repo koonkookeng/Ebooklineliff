@@ -1,6 +1,7 @@
 // SSOT Phase 057 §3.2 — Video sync ingest proxy (throttled POST passthrough)
 // Canonical: apps/frontend/app/api/v1/sync/video/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -11,7 +12,7 @@ export async function POST(req: Request) {
     }
     const res = await fetch(`${backend}/api/v1/sync/video`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { ...clientIpHeaders(req), 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);

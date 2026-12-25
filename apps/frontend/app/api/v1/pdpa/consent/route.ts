@@ -2,6 +2,7 @@
 // Canonical: apps/frontend/app/api/v1/pdpa/consent/route.ts
 // (Phase 029 performance-proxy precedent; backend owns Zod + identity bind.)
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 const BACKEND = process.env.BACKEND_URL ?? 'http://localhost:4000';
 
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(`${BACKEND}/api/v1/pdpa/consent/status`, {
       method: 'GET',
-      headers: forwardHeaders(req),
+      headers: { ...(forwardHeaders(req)), ...clientIpHeaders(req) },
       cache: 'no-store',
     });
     const data = await res.json().catch(() => null);
@@ -38,7 +39,7 @@ export async function PUT(req: Request) {
   try {
     const res = await fetch(`${BACKEND}/api/v1/pdpa/consent`, {
       method: 'PUT',
-      headers: forwardHeaders(req),
+      headers: { ...(forwardHeaders(req)), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);

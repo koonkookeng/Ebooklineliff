@@ -1,6 +1,7 @@
 // SSOT Phase 097 — B2B proxies (HR/member JWT idiom)
 // Canonical: apps/frontend/app/api/v1/b2b/license/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function headersOf(req: Request): { backend: string; h: Record<string, string>; tenant: string } {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/b2b/license`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

@@ -1,6 +1,7 @@
 // SSOT Phase 123 Task 7 — lifecycle rules proxy (admin scope)
 // Canonical: apps/frontend/app/api/v1/admin/storage/rules/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 // Edge middleware verifies the session/JWT and forwards its tenant claim as
 // x-tenant-id. A client-controlled ?tenant= must never override that value.
@@ -27,7 +28,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/admin/storage/rules?bucketName=${encodeURIComponent(bucket)}`,
-      { headers: getHeaders(req, tenant) },
+      { headers: { ...(getHeaders(req, tenant)), ...clientIpHeaders(req) } },
     );
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}));
     const res = await fetch(`${backend}/api/v1/admin/storage/rules`, {
       method: 'POST',
-      headers: { ...getHeaders(req, tenant), 'Content-Type': 'application/json' },
+      headers: { ...clientIpHeaders(req), ...getHeaders(req, tenant), 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

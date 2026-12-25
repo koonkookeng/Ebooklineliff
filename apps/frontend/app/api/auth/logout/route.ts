@@ -6,13 +6,14 @@ import {
   clearSessionCookies,
   readSessionCookie,
 } from '../../../../lib/auth-cookies';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const token = readSessionCookie(req);
   if (token) {
     await fetch(`${backendBaseUrl()}/api/v1/auth/web/logout`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: { ...clientIpHeaders(req), Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: '{}',
       cache: 'no-store',
     }).catch(() => undefined);

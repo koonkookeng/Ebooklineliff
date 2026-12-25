@@ -1,5 +1,6 @@
 // SSOT Phase 043 — manifest/key/progress proxies (see upload/initiate header).
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function authHeaders(req: Request, json: boolean): Record<string, string> {
   const h: Record<string, string> = {};
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
   if (!lessonId) return NextResponse.json({ message: 'Missing lesson id' }, { status: 400 });
   try {
     const res = await fetch(`${backend}/api/v1/stream/manifest?lessonId=${encodeURIComponent(lessonId)}`, {
-      headers: authHeaders(req, false),
+      headers: { ...(authHeaders(req, false)), ...clientIpHeaders(req) },
     });
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });

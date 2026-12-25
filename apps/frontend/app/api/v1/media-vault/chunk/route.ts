@@ -1,6 +1,7 @@
 // SSOT Phase 036 Task 6 — Vault chunk proxy (JWT passthrough, edge-first)
 // Canonical: apps/frontend/app/api/v1/media-vault/chunk/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -16,7 +17,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/media-vault/ebook-chunk/${encodeURIComponent(productId)}/page/${encodeURIComponent(page)}`,
-      { headers: h },
+      { headers: { ...(h), ...clientIpHeaders(req) } },
     );
     const data = await res.json().catch(() => null);
     const out = NextResponse.json(data, { status: res.status });

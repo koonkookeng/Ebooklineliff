@@ -3,6 +3,7 @@
 // - Forwards x-user-id / x-line-user-id so the gatekeeper keys per viewer;
 //   upstream 403 PREVIEW_LIMIT_EXCEEDED surfaces untouched for the paywall.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/preview/ebook/chunk?productId=${encodeURIComponent(productId)}&page=${encodeURIComponent(page)}`,
-      { headers: h },
+      { headers: { ...(h), ...clientIpHeaders(req) } },
     );
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });

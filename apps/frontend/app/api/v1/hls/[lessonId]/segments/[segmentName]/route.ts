@@ -3,6 +3,7 @@
 // - Forwards x-user-id so the Redis sliding-window guard keys per viewer;
 //   upstream 429s surface with retry-after so the player can back off.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(
   req: Request,
@@ -23,7 +24,7 @@ export async function GET(
   try {
     const res = await fetch(
       `${backend}/api/v1/hls/${lessonId}/segments/${segmentName}?token=${encodeURIComponent(token)}`,
-      { headers: h },
+      { headers: { ...(h), ...clientIpHeaders(req) } },
     );
     if (res.status === 429) {
       return NextResponse.json(

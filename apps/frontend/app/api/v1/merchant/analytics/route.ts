@@ -1,6 +1,7 @@
 // SSOT Phase 073 §6 — Merchant proxy (auth passthrough to NestJS)
 // Canonical: apps/frontend/app/api/v1/merchant/analytics/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -16,7 +17,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/merchant/analytics?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
-      { headers },
+      { headers: { ...headers, ...clientIpHeaders(req) } },
     );
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {

@@ -1,6 +1,7 @@
 // SSOT Phase 094 — Outline SSE stream proxy
 // Canonical: apps/frontend/app/api/v1/copilot/outline-stream/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -13,7 +14,7 @@ export async function GET(req: Request) {
   if (auth) h['authorization'] = auth;
   if (cookie) h['cookie'] = cookie;
   try {
-    const res = await fetch(`${backend}/api/v1/copilot/outline-stream?topic=${encodeURIComponent(topic)}`, { headers: h });
+    const res = await fetch(`${backend}/api/v1/copilot/outline-stream?topic=${encodeURIComponent(topic)}`, { headers: { ...(h), ...clientIpHeaders(req) } });
     if (!res.ok || !res.body) return NextResponse.json({ message: 'Co-pilot stream unavailable' }, { status: res.status });
     return new Response(res.body, {
       headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' },

@@ -4,7 +4,12 @@
 // Run: npx tsx scripts/test-phase144-contracts.ts (loop 3x before mark complete per skill.md)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { isRateLimitExemptPath } from '../apps/backend/src/modules/security/guards/rate-limiter.guard';
+import {
+  GLOBAL_RATE_LIMIT_DEFAULT_PER_MINUTE,
+  globalRateLimitRule,
+  isRateLimitExemptPath,
+} from '../apps/backend/src/modules/security/guards/rate-limiter.guard';
+import { clientIpHeaders } from '../apps/frontend/lib/client-ip';
 
 let passed = 0;
 function ok(name: string): void {
@@ -88,6 +93,30 @@ function sectionRule(): void {
   ok('Rule: 30/min default, blocked-IP rejection and fail-open preserved');
 }
 
+// ---------- 5b. Per-client IP forwarding + SPA-safe global budget ----------
+function sectionClientIpBudget(): void {
+  const module = read('apps/backend/src/modules/security/security.module.ts');
+  assert.ok(module.includes('new RateLimiterGuard(redis as never, globalRateLimitRule())'));
+  assert.equal(GLOBAL_RATE_LIMIT_DEFAULT_PER_MINUTE, 300);
+  assert.equal(globalRateLimitRule({}).maxRequestsPerMinute, 300);
+  assert.equal(globalRateLimitRule({ RATE_LIMIT_GLOBAL_MAX_PER_MINUTE: '450' }).maxRequestsPerMinute, 450);
+  assert.equal(globalRateLimitRule({ RATE_LIMIT_GLOBAL_MAX_PER_MINUTE: '0' }).maxRequestsPerMinute, 300);
+  assert.deepEqual(
+    clientIpHeaders(new Request('https://example.test', { headers: { 'x-forwarded-for': '203.0.113.7, 10.0.0.1' } })),
+    { 'x-forwarded-for': '203.0.113.7' },
+  );
+  assert.deepEqual(
+    clientIpHeaders(new Request('https://example.test', { headers: { 'x-real-ip': '198.51.100.9' } })),
+    { 'x-forwarded-for': '198.51.100.9' },
+  );
+  assert.deepEqual(clientIpHeaders(new Request('https://example.test')), {});
+  const feed = read('apps/frontend/app/api/storefront/feed/route.ts');
+  assert.ok(feed.includes('clientIpHeaders(req)'), 'BFF proxies must forward the edge client IP to the backend');
+  const compose = read('docker-compose.yml');
+  assert.ok(compose.includes('RATE_LIMIT_GLOBAL_MAX_PER_MINUTE'));
+  ok('Client IP: BFF forwards x-forwarded-for; global runtime budget 300/min configurable');
+}
+
 // ---------- 6. Memory ----------
 function sectionMemory(): void {
   assert.ok(read('memory.md').includes('Phase 144'));
@@ -100,6 +129,7 @@ function main(): void {
   sectionK6();
   sectionReport();
   sectionRule();
+  sectionClientIpBudget();
   sectionMemory();
 }
 

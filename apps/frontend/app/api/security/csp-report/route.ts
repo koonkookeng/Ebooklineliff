@@ -6,6 +6,7 @@
 //   validation + severity + sinks live in the backend CspReportController.
 // - Always 204 (beacon semantics; never leak policy shape to reporters).
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 const MAX_BYTES = 64 * 1024;
 
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
     // would arrive as undefined and the report would be silently dropped.
     await fetch(`${backend}/api/v1/security/csp-report`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...clientIpHeaders(req), 'Content-Type': 'application/json' },
       body: raw,
     }).catch(() => undefined);
   } catch {

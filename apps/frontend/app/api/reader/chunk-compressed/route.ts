@@ -4,6 +4,7 @@
 //   low-bandwidth engine. Auth headers ride along for the JWT-guarded
 //   backend gateway; 4xx/5xx pass through for ERROR + retry handling.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -24,7 +25,7 @@ export async function GET(req: Request) {
     const qs =
       `productId=${encodeURIComponent(productId)}&page=${encodeURIComponent(page)}` +
       `&network=${encodeURIComponent(network)}&format=${encodeURIComponent(format)}`;
-    const res = await fetch(`${backend}/api/v1/reader/chunk-compressed?${qs}`, { headers: h });
+    const res = await fetch(`${backend}/api/v1/reader/chunk-compressed?${qs}`, { headers: { ...(h), ...clientIpHeaders(req) } });
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });
   } catch {

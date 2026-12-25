@@ -1,6 +1,7 @@
 // SSOT Phase 082 — Certificates list + generate proxies (self scope)
 // Canonical: apps/frontend/app/api/v1/tax/certificates/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function passthrough(req: Request): Record<string, string> {
   const h: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
   const limit = url.searchParams.get('limit') ?? '20';
   try {
     const res = await fetch(`${backend}/api/v1/tax/certificates?limit=${limit}`, {
-      headers: { Accept: 'application/json', 'x-tenant-id': tenant, ...passthrough(req) },
+      headers: { ...clientIpHeaders(req), Accept: 'application/json', 'x-tenant-id': tenant, ...passthrough(req) },
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/tax/certificates/generate`, {
       method: 'POST',
-      headers: { 'x-tenant-id': tenant, ...passthrough(req) },
+      headers: { ...clientIpHeaders(req), 'x-tenant-id': tenant, ...passthrough(req) },
       body: JSON.stringify(body),
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

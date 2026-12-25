@@ -1,5 +1,6 @@
 // SSOT Phase 011 §6 — Cart item update/remove proxy
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function passthrough(req: Request): Record<string, string> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -19,7 +20,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const body = await req.json();
     const res = await fetch(`${backend}/api/cart/items/${encodeURIComponent(id)}`, {
       method: 'PATCH',
-      headers: passthrough(req),
+      headers: { ...(passthrough(req)), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json();
@@ -35,7 +36,7 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   try {
     const res = await fetch(`${backend}/api/cart/items/${encodeURIComponent(id)}`, {
       method: 'DELETE',
-      headers: passthrough(req),
+      headers: { ...(passthrough(req)), ...clientIpHeaders(req) },
     });
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });

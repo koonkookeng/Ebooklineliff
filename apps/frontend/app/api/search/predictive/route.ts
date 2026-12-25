@@ -1,5 +1,6 @@
 // SSOT Phase 009 §6.1 — LIFF predictive proxy (tenant header passthrough, R2 zero-egress images)
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -15,7 +16,7 @@ export async function GET(req: Request) {
     const res = await fetch(
       `${backend}/api/v1/search/predictive?q=${encodeURIComponent(q)}&limit=${encodeURIComponent(limit)}`,
       {
-        headers: {
+        headers: { ...clientIpHeaders(req),
           'x-tenant-id': req.headers.get('x-tenant-id') ?? '',
           ...forwarded,
         },

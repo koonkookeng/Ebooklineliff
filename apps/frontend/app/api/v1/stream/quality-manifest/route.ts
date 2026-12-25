@@ -1,6 +1,7 @@
 // SSOT Phase 067 — quality-manifest proxy (JWT passthrough).
 // Canonical: apps/frontend/app/api/v1/stream/quality-manifest/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -13,7 +14,7 @@ export async function GET(req: Request) {
   if (cookie) h['cookie'] = cookie;
   try {
     const res = await fetch(`${backend}/api/v1/stream/quality-manifest?lessonId=${encodeURIComponent(lessonId)}`, {
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
     });
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });

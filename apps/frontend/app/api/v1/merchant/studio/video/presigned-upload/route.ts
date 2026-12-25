@@ -1,6 +1,7 @@
 // SSOT Phase 073 Task 3 — Presigned upload proxy (auth passthrough)
 // Canonical: apps/frontend/app/api/v1/merchant/studio/video/presigned-upload/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/merchant/studio/video/presigned-upload`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

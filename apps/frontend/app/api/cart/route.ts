@@ -1,5 +1,6 @@
 // SSOT Phase 011 §6 — Cart read proxy (auth + tenant passthrough)
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function passthrough(req: Request): Record<string, string> {
   const headers: Record<string, string> = {};
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/cart?${url.searchParams.toString()}`,
-      { headers: passthrough(req) },
+      { headers: { ...(passthrough(req)), ...clientIpHeaders(req) } },
     );
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });

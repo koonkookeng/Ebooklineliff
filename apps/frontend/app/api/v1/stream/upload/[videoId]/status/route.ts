@@ -1,5 +1,6 @@
 // SSOT Phase 043 — upload status proxy (see initiate/route.ts header).
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request, { params }: { params: Promise<{ videoId: string }> }) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -11,7 +12,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ videoId:
   if (auth) h['authorization'] = auth;
   if (cookie) h['cookie'] = cookie;
   try {
-    const res = await fetch(`${backend}/api/v1/stream/upload/${encodeURIComponent(videoId)}/status`, { headers: h });
+    const res = await fetch(`${backend}/api/v1/stream/upload/${encodeURIComponent(videoId)}/status`, { headers: { ...(h), ...clientIpHeaders(req) } });
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });
   } catch {

@@ -1,6 +1,7 @@
 // SSOT Phase 069 — network ping proxy (no-store passthrough, <100 bytes).
 // Canonical: apps/frontend/app/api/v1/network/ping/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -8,7 +9,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/network/ping${tenantId ? `?tenantId=${encodeURIComponent(tenantId)}` : ''}`,
-      { cache: 'no-store' },
+      { headers: clientIpHeaders(req), cache: 'no-store' },
     );
     const data = await res.json().catch(() => null);
     const out = NextResponse.json(data, { status: res.status });

@@ -1,6 +1,7 @@
 // SSOT Phase 082 — Tax summary proxy (self scope)
 // Canonical: apps/frontend/app/api/v1/tax/summary/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -13,7 +14,7 @@ export async function GET(req: Request) {
   if (auth) headers['authorization'] = auth;
   if (cookie) headers['cookie'] = cookie;
   try {
-    const res = await fetch(`${backend}/api/v1/tax/summary?year=${year}`, { headers });
+    const res = await fetch(`${backend}/api/v1/tax/summary?year=${year}`, { headers: { ...headers, ...clientIpHeaders(req) } });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {
     return NextResponse.json({ message: 'Tax service unavailable' }, { status: 503 });

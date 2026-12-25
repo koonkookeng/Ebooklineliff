@@ -9,6 +9,7 @@
 //   caps everyone else at previewPages (F-001/C-025).
 // - 404/503 pass through so the hook can enter ERROR + IndexedDB fallback.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -28,7 +29,7 @@ export async function GET(req: Request) {
     const qs =
       `${tenantId ? `tenantId=${encodeURIComponent(tenantId)}&` : ''}` +
       `productId=${encodeURIComponent(productId)}&page=${encodeURIComponent(page)}`;
-    const res = await fetch(`${backend}/api/v1/reader/edge/chunk?${qs}`, { headers });
+    const res = await fetch(`${backend}/api/v1/reader/edge/chunk?${qs}`, { headers: { ...headers, ...clientIpHeaders(req) } });
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });
   } catch {

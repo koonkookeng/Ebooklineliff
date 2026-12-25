@@ -2,6 +2,7 @@
 // Canonical: apps/frontend/app/api/v1/performance/telemetry/route.ts
 // (Phase 028 csp-report proxy precedent: body capped, backend owns validation.)
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 const MAX_BYTES = 64 * 1024;
 
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/performance/telemetry`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...clientIpHeaders(req), 'Content-Type': 'application/json' },
       body: raw,
     });
     const data = await res.json().catch(() => ({ success: res.ok }));

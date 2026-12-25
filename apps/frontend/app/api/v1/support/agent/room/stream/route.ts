@@ -1,5 +1,6 @@
 // SSOT Phase 103 — Agent room SSE proxy (passthrough)
 // Canonical: apps/frontend/app/api/v1/support/agent/room/stream/route.ts
+import { clientIpHeaders } from '@/lib/client-ip';
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   const url = new URL(req.url);
@@ -11,7 +12,7 @@ export async function GET(req: Request) {
   if (cookie) h['cookie'] = cookie;
   const upstream = await fetch(
     `${backend}/api/v1/support/agent/room/stream?tenantId=${encodeURIComponent(tenantId)}`,
-    { headers: h },
+    { headers: { ...(h), ...clientIpHeaders(req) } },
   );
   return new Response(upstream.body, {
     status: upstream.status,

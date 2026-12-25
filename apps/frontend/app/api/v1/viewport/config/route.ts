@@ -4,6 +4,7 @@
 //   (POST /api/v1/viewport/config). Non-OK statuses pass through so the
 //   router enters ERROR_FALLBACK with retry + Web direct link.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
     }
     const res = await fetch(`${backend}/api/v1/viewport/config`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);

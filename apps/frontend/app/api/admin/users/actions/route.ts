@@ -1,5 +1,6 @@
 // SSOT Phase 109 §6 — admin user action proxy
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
     if (tenant) headers['x-tenant-id'] = tenant;
     const res = await fetch(`${backend}/api/v1/admin/users/actions`, {
       method: 'POST',
-      headers,
+      headers: { ...headers, ...clientIpHeaders(req) },
       body: JSON.stringify(await req.json()),
     });
     const data = await res.json();

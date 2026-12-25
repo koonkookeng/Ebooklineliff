@@ -1,6 +1,7 @@
 // SSOT Phase 106 — Security role matrix proxy (tenant-scoped read/write)
 // Canonical: apps/frontend/app/api/v1/security/roles/[roleId]/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function forwardHeaders(req: Request, tenantFallback: string): Record<string, string> {
   const headers: Record<string, string> = { Accept: 'application/json', 'x-tenant-id': tenantFallback };
@@ -18,7 +19,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ roleId: string 
   try {
     const res = await fetch(
       `${backend}/api/v1/security/roles/${encodeURIComponent((await ctx.params).roleId)}?tenantId=${encodeURIComponent(tenantId)}`,
-      { headers: forwardHeaders(req, tenantId) },
+      { headers: { ...(forwardHeaders(req, tenantId)), ...clientIpHeaders(req) } },
     );
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {
@@ -34,7 +35,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ roleId: string 
     const body = await req.json().catch(() => ({}));
     const res = await fetch(`${backend}/api/v1/security/roles/${encodeURIComponent((await ctx.params).roleId)}`, {
       method: 'PUT',
-      headers: { ...forwardHeaders(req, tenantId), 'Content-Type': 'application/json' },
+      headers: { ...clientIpHeaders(req), ...forwardHeaders(req, tenantId), 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

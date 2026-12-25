@@ -1,5 +1,6 @@
 // SSOT Phase 010 §6 — PDP proxy (slug detail, tenant passthrough)
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   const { slug } = await ctx.params;
@@ -9,7 +10,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
   try {
     const res = await fetch(
       `${backend}/api/v1/storefront/pdp/${encodeURIComponent(slug)}?tenantId=${encodeURIComponent(tenantId)}`,
-      { headers: { 'x-tenant-id': tenantId } },
+      { headers: { ...clientIpHeaders(req), 'x-tenant-id': tenantId } },
     );
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });

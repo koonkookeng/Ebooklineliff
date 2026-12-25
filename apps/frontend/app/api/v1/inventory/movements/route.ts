@@ -1,6 +1,7 @@
 // SSOT Phase 075 §6 — Inventory movements proxy (audit trail)
 // Canonical: apps/frontend/app/api/v1/inventory/movements/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/inventory/movements?sku=${encodeURIComponent(sku)}&limit=${limit}`,
-      { headers },
+      { headers: { ...headers, ...clientIpHeaders(req) } },
     );
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {

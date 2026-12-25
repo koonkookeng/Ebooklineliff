@@ -2,6 +2,7 @@
 // Canonical: apps/frontend/app/api/v1/hls/[lessonId]/session/route.ts
 // - Player renews the short-lived manifest token every 8s via this endpoint.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request, ctx: { params: Promise<{ lessonId: string }> }) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -15,7 +16,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ lessonId: stri
   try {
     const res = await fetch(`${backend}/api/v1/hls/${lessonId}/session`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify(body ?? {}),
     });
     const data = await res.json().catch(() => null);

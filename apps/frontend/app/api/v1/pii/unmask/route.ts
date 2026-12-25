@@ -1,6 +1,7 @@
 // SSOT Phase 107 — PII unmask proxy (reason-gated, JWT cookie binds identity)
 // Canonical: apps/frontend/app/api/v1/pii/unmask/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request): Promise<NextResponse> {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -13,7 +14,7 @@ export async function POST(req: Request): Promise<NextResponse> {
     if (cookie) headers['cookie'] = cookie;
     const res = await fetch(`${backend}/api/v1/pii/unmask`, {
       method: 'POST',
-      headers,
+      headers: { ...headers, ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

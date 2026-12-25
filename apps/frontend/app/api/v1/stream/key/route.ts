@@ -2,6 +2,7 @@
 // Canonical: apps/frontend/app/api/v1/stream/key/route.ts
 // - Forwards videoId+token; streams raw key bytes with no-store (never
 //   logged, never cached) for the HLS keyinfo URI.
+import { clientIpHeaders } from '@/lib/client-ip';
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   const url = new URL(req.url);
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/stream/key?videoId=${encodeURIComponent(videoId)}&token=${encodeURIComponent(token)}`,
-      { headers: h },
+      { headers: { ...(h), ...clientIpHeaders(req) } },
     );
     if (!res.ok) return new Response('Key unavailable', { status: res.status });
     const bytes = await res.arrayBuffer();

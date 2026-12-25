@@ -2,6 +2,7 @@
 // Canonical: apps/frontend/app/api/v1/version/check/route.ts
 // (§8.1: the browser request is no-cache; the backend owns the 300s edge TTL.)
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/version/check`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
+      headers: { ...clientIpHeaders(req), 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);

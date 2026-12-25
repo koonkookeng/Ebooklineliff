@@ -1,6 +1,7 @@
 // SSOT Phase 112 Task 8 — moderation scan/rescan proxies
 // Canonical: apps/frontend/app/api/v1/moderation/rescan/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 async function forward(req: Request, path: string) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -15,7 +16,7 @@ async function forward(req: Request, path: string) {
   const body = await req.json().catch(() => null);
   const res = await fetch(`${backend}${path}${sync ? `?sync=${encodeURIComponent(sync)}` : ''}`, {
     method: 'POST',
-    headers: h,
+    headers: { ...(h), ...clientIpHeaders(req) },
     body: JSON.stringify(body),
   });
   return NextResponse.json(await res.json().catch(() => null), { status: res.status });

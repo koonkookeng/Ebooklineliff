@@ -1,6 +1,7 @@
 // SSOT Phase 051 §7.1 — preview analytics event proxy (fail-open).
 // Canonical: apps/frontend/app/api/v1/preview/ebook/events/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -18,7 +19,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/preview/ebook/events`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({ recorded: res.ok }));

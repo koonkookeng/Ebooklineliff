@@ -1,12 +1,13 @@
 // SSOT Phase 009 §6.1 — Catalog faceted-search proxy (URL-synced, ISR-friendly)
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   try {
     const res = await fetch(`${backend}/api/v1/search/catalog?${url.searchParams.toString()}`, {
-      headers: {
+      headers: { ...clientIpHeaders(req),
         'x-tenant-id': req.headers.get('x-tenant-id') ?? '',
       },
     });

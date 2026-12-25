@@ -1,5 +1,6 @@
 // SSOT Phase 109 §6 — KYC pending list proxy
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -10,7 +11,7 @@ export async function GET(req: Request) {
     const cookie = req.headers.get('cookie');
     if (auth) headers['authorization'] = auth;
     if (cookie) headers['cookie'] = cookie;
-    const res = await fetch(`${backend}/api/v1/admin/users/kyc/pending${url.search}`, { headers });
+    const res = await fetch(`${backend}/api/v1/admin/users/kyc/pending${url.search}`, { headers: { ...headers, ...clientIpHeaders(req) } });
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch {

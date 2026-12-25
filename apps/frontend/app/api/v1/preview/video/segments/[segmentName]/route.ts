@@ -1,6 +1,7 @@
 // SSOT Phase 051 §8.1 — preview segment proxy (binary, token verified upstream).
 // Canonical: apps/frontend/app/api/v1/preview/video/segments/[segmentName]/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(
   req: Request,
@@ -20,7 +21,7 @@ export async function GET(
   try {
     const res = await fetch(
       `${backend}/api/v1/preview/video/segments/${segmentName}?lessonId=${encodeURIComponent(lessonId)}&token=${encodeURIComponent(token)}`,
-    );
+     { headers: clientIpHeaders(req) });
     if (!res.ok) return NextResponse.json({ message: 'Segment unavailable' }, { status: res.status });
     const bytes = await res.arrayBuffer();
     const mime = segmentName.endsWith('.m4s') ? 'video/iso-segment' : 'video/MP2T';

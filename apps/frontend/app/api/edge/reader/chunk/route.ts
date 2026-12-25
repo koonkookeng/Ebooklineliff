@@ -5,6 +5,7 @@
 //   x-client-intent header marks EBOOK_READ for edge analytics.
 // - Zero new deps.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -25,7 +26,7 @@ export async function GET(req: Request) {
     // Same backend lane as the existing reader proxy (api/reader/chunk).
     const res = await fetch(
       `${backend}/api/reader/chunk?productId=${encodeURIComponent(productId)}&page=${encodeURIComponent(page)}`,
-      { headers },
+      { headers: { ...headers, ...clientIpHeaders(req) } },
     );
     const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
     if (!res.ok || !data) return NextResponse.json(data ?? { message: 'Chunk unavailable' }, { status: res.status });

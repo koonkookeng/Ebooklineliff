@@ -1,6 +1,7 @@
 // SSOT Phase 026 Task 4 — Social-share REST proxies (auth/UA passthrough)
 // Canonical: apps/frontend/app/api/v1/social-share/flex/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function passthrough(req: Request): Record<string, string> {
   const h: Record<string, string> = {};
@@ -23,7 +24,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/social-share/flex?${qs}`, {
       method: 'GET',
-      headers: passthrough(req),
+      headers: { ...(passthrough(req)), ...clientIpHeaders(req) },
     });
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });

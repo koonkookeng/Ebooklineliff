@@ -8,6 +8,7 @@
 import type { NextRequest, NextResponse } from 'next/server';
 import { sanitizeNextPath } from '@repo/shared';
 import { personaHomePath, personaRouteOwner } from './persona-routes';
+import { clientIpHeaders } from './client-ip';
 
 export const SESSION_COOKIE = '__Host-next-auth.session-token';
 export const REFRESH_COOKIE = '__Host-next-auth.refresh-token';
@@ -279,14 +280,10 @@ export function resolvePostLoginDestination(
 
 /** Forwards client metadata so backend rate limiting and audit logs see the real IP. */
 export function forwardedHeaders(req: NextRequest): Record<string, string> {
-  const ip =
-    firstHeader(req.headers.get('x-forwarded-for')) ??
-    firstHeader(req.headers.get('x-real-ip')) ??
-    '';
   return {
     'Content-Type': 'application/json',
     'User-Agent': req.headers.get('user-agent') ?? 'web-auth-bff',
-    ...(ip ? { 'X-Forwarded-For': ip } : {}),
+    ...clientIpHeaders(req),
     ...(req.headers.get('x-forwarded-proto')
       ? { 'X-Forwarded-Proto': firstHeader(req.headers.get('x-forwarded-proto')) ?? 'https' }
       : {}),
@@ -315,7 +312,7 @@ export async function getFromBackend(
 ): Promise<Response> {
   return fetch(`${backendBaseUrl()}/api/v1${path}`, {
     method: 'GET',
-    headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
+    headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', ...clientIpHeaders(req) },
     cache: 'no-store',
     signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
   });

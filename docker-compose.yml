@@ -227,6 +227,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       # Phase 085/003 PII envelope key (32 bytes hex/base64); production fails closed.
       KYC_ENC_KEY: ${KYC_ENC_KEY:?KYC_ENC_KEY is required (64-hex)}
+      # Real client IP is forwarded by the Next BFF (X-Forwarded-For); global
+      # HTTP rate-limit budget per IP/minute (auth routes keep stricter limits).
+      RATE_LIMIT_GLOBAL_MAX_PER_MINUTE: ${RATE_LIMIT_GLOBAL_MAX_PER_MINUTE:-300}
       # LINE MINI App + Messaging API (webhook signature / push messages)
       LINE_LOGIN_CHANNEL_ID: ${LINE_LOGIN_CHANNEL_ID:-}
       LINE_LOGIN_CHANNEL_SECRET: ${LINE_LOGIN_CHANNEL_SECRET:-}

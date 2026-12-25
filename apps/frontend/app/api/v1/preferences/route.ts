@@ -1,6 +1,7 @@
 // SSOT Phase 066 — preferences CRUD proxy (JWT passthrough).
 // Canonical: apps/frontend/app/api/v1/preferences/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function authHeaders(req: Request, json: boolean): Record<string, string> {
   const h: Record<string, string> = {};
@@ -15,7 +16,7 @@ function authHeaders(req: Request, json: boolean): Record<string, string> {
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   try {
-    const res = await fetch(`${backend}/api/v1/preferences`, { headers: authHeaders(req, false) });
+    const res = await fetch(`${backend}/api/v1/preferences`, { headers: { ...(authHeaders(req, false)), ...clientIpHeaders(req) } });
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });
   } catch {
@@ -29,7 +30,7 @@ export async function PATCH(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/preferences`, {
       method: 'PATCH',
-      headers: authHeaders(req, true),
+      headers: { ...(authHeaders(req, true)), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);

@@ -1,5 +1,6 @@
 // SSOT Phase 041 — highlight save/delete proxy (see annotations/route.ts header).
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function headersOf(req: Request): Record<string, string> {
   const h: Record<string, string> = { 'content-type': 'application/json' };
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
     if (!body || typeof body !== 'object') return NextResponse.json({ message: 'Invalid highlight input' }, { status: 400 });
     const res = await fetch(`${backend}/api/v1/reader-control/highlight`, {
       method: 'POST',
-      headers: headersOf(req),
+      headers: { ...(headersOf(req)), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);
@@ -34,7 +35,7 @@ export async function DELETE(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/reader-control/highlight/${encodeURIComponent(highlightId)}`, {
       method: 'DELETE',
-      headers: headersOf(req),
+      headers: { ...(headersOf(req)), ...clientIpHeaders(req) },
     });
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });

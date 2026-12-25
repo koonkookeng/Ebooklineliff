@@ -1,6 +1,7 @@
 // SSOT Phase 026 Task 4 — Share-log record proxy (auth passthrough)
 // Canonical: apps/frontend/app/api/v1/social-share/logs/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const res = await fetch(`${backend}/api/v1/social-share/logs`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json();

@@ -1,6 +1,7 @@
 // SSOT Phase 103 Task 5 — Ticket attachment presigned-upload proxy (member JWT → R2 zero-egress)
 // Canonical: apps/frontend/app/api/v1/support/tickets/[id]/messages/[messageId]/attachments/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(
   req: Request,
@@ -17,7 +18,7 @@ export async function POST(
   try {
     const res = await fetch(
       `${backend}/api/v1/support/tickets/${encodeURIComponent((await params).id)}/messages/${encodeURIComponent((await params).messageId)}/attachments`,
-      { method: 'POST', headers: h, body: JSON.stringify(body) },
+      { method: 'POST', headers: { ...(h), ...clientIpHeaders(req) }, body: JSON.stringify(body) },
     );
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {

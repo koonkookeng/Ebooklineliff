@@ -1,5 +1,6 @@
 // SSOT Phase 019 §6 — Receipt (re-)request proxy (auth passthrough)
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -10,7 +11,7 @@ export async function POST(req: Request) {
     const cookie = req.headers.get('cookie');
     if (auth) h['authorization'] = auth;
     if (cookie) h['cookie'] = cookie;
-    const res = await fetch(`${backend}/api/v1/receipts/request`, { method: 'POST', headers: h, body: JSON.stringify(body) });
+    const res = await fetch(`${backend}/api/v1/receipts/request`, { method: 'POST', headers: { ...(h), ...clientIpHeaders(req) }, body: JSON.stringify(body) });
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch {

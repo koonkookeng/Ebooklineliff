@@ -4,6 +4,7 @@
 //   preferences GET/PUT → NestJS api/v1/reader-control/*.
 // - Non-OK statuses pass through so callers enter ERROR + offline paths.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function backend(): string {
   return process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -34,7 +35,7 @@ export async function GET(req: Request) {
   if (!productId) return NextResponse.json({ message: 'Missing product id' }, { status: 400 });
   try {
     const res = await fetch(`${backend()}/api/v1/reader-control/annotations?productId=${encodeURIComponent(productId)}`, {
-      headers: forwardHeaders(req, false),
+      headers: { ...(forwardHeaders(req, false)), ...clientIpHeaders(req) },
     });
     return relay(res, 'Load annotations failed');
   } catch {

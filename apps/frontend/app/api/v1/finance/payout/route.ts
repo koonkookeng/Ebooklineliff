@@ -1,6 +1,7 @@
 // SSOT Phase 081 BDD-2 — Payout request proxy (locked server-side)
 // Canonical: apps/frontend/app/api/v1/finance/payout/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/finance/payout`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

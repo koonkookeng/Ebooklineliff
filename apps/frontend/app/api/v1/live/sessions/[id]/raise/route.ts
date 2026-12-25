@@ -1,6 +1,7 @@
 // SSOT Phase 101 — Hand-raise proxy (member JWT, debounced client-side)
 // Canonical: apps/frontend/app/api/v1/live/sessions/[id]/raise/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -12,7 +13,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     const res = await fetch(`${backend}/api/v1/live/sessions/${encodeURIComponent((await params).id)}/raise`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify({}),
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

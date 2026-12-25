@@ -2,6 +2,7 @@
 // Canonical: apps/frontend/app/auth/qr/[token]/stream/route.ts
 import { NextRequest } from 'next/server';
 import { backendBaseUrl } from '../../../../../lib/auth-cookies';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ token: 
   let upstream: Response;
   try {
     upstream = await fetch(`${backendBaseUrl()}/api/v1/auth/qr/${token}/stream`, {
-      headers: { Accept: 'text/event-stream' },
+      headers: { ...clientIpHeaders(req), Accept: 'text/event-stream' },
       signal: req.signal,
       cache: 'no-store',
     });

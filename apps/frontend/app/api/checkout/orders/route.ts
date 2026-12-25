@@ -1,5 +1,6 @@
 // SSOT Phase 012 §6 — Checkout order proxy (Next.js → NestJS, auth + tenant passthrough)
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function headers(req: Request): Record<string, string> {
   const h: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   try {
     const body = await req.json();
-    const res = await fetch(`${backend}/api/v1/checkout/orders`, { method: 'POST', headers: headers(req), body: JSON.stringify(body) });
+    const res = await fetch(`${backend}/api/v1/checkout/orders`, { method: 'POST', headers: { ...(headers(req)), ...clientIpHeaders(req) }, body: JSON.stringify(body) });
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch {

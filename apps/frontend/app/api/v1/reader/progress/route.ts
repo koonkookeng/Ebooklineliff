@@ -3,6 +3,7 @@
 // - POST {productId,lastPage,readDurationSec} → NestJS single-upsert (<50ms).
 // - Offline callers queue via lib/reader/offline-chunk-cache and replay here.
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -18,7 +19,7 @@ export async function POST(req: Request) {
     }
     const res = await fetch(`${backend}/api/v1/reader/progress`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);

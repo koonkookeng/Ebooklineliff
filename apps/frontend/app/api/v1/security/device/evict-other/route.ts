@@ -1,6 +1,7 @@
 // SSOT Phase 119 — evict-other proxy (kick lane)
 // Canonical: apps/frontend/app/api/v1/security/device/evict-other/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -11,7 +12,7 @@ export async function POST(req: Request) {
   if (auth) h['authorization'] = auth;
   if (cookie) h['cookie'] = cookie;
   try {
-    const res = await fetch(`${backend}/api/v1/security/device/evict-other`, { method: 'POST', headers: h, body: JSON.stringify({}) });
+    const res = await fetch(`${backend}/api/v1/security/device/evict-other`, { method: 'POST', headers: { ...(h), ...clientIpHeaders(req) }, body: JSON.stringify({}) });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {
     return NextResponse.json({ message: 'Evict unavailable' }, { status: 503 });

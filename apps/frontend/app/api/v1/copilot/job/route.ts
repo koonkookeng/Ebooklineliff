@@ -1,6 +1,7 @@
 // SSOT Phase 094 — Copilot job status proxy
 // Canonical: apps/frontend/app/api/v1/copilot/job/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -14,7 +15,7 @@ export async function GET(req: Request) {
   if (cookie) h['cookie'] = cookie;
   try {
     const res = await fetch(`${backend}/api/v1/copilot/job?jobId=${encodeURIComponent(jobId)}`, {
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       cache: 'no-store',
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

@@ -1,6 +1,7 @@
 // SSOT Phase 074 §5 — Builder draft proxies (auth passthrough)
 // Canonical: apps/frontend/app/api/builder/draft/save/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function forward(req: Request, tenant: string): Record<string, string> {
   const h: Record<string, string> = { 'Content-Type': 'application/json', 'x-tenant-id': tenant };
@@ -18,7 +19,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/builder/draft/save`, {
       method: 'POST',
-      headers: forward(req, tenant),
+      headers: { ...(forward(req, tenant)), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { backendBaseUrl } from '../../../../../lib/auth-cookies';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -10,7 +11,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ token:
   try {
     const res = await fetch(`${backendBaseUrl()}/api/v1/auth/qr/${token}/scan`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...clientIpHeaders(req), 'Content-Type': 'application/json' },
       body,
       cache: 'no-store',
     });

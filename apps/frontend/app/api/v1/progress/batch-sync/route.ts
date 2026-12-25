@@ -1,6 +1,7 @@
 // SSOT Phase 064 §5.2 — progress batch-sync proxy (JWT passthrough).
 // Canonical: apps/frontend/app/api/v1/progress/batch-sync/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/progress/batch-sync`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);

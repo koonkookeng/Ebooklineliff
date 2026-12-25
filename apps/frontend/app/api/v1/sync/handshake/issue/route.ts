@@ -1,6 +1,7 @@
 // SSOT Phase 070 Task 4 — handshake proxies (JWT passthrough).
 // Canonical: apps/frontend/app/api/v1/sync/handshake/[issue|authorize]/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request): Promise<NextResponse> {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -14,7 +15,7 @@ export async function POST(req: Request): Promise<NextResponse> {
   try {
     const res = await fetch(`${backend}/api/v1/sync/handshake/${tail}`, {
       method: 'POST',
-      headers: h,
+      headers: { ...(h), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);

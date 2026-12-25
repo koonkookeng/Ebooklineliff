@@ -30,7 +30,7 @@ import { LogOnlyFlexDelivery, LineFlexAlertService } from './services/line-flex-
 import { SecurityResolver } from '../../api/graphql/resolvers/security.resolver';
 import { SecurityAuditLoggerService } from './services/security-audit-logger.service';
 import { GraphQLSecurityGuard } from './guards/graphql-depth-limit.guard';
-import { RateLimiterGuard } from './guards/rate-limiter.guard';
+import { RateLimiterGuard, globalRateLimitRule } from './guards/rate-limiter.guard';
 import { DrmEntitlementGuard } from './guards/drm-entitlement.guard';
 // Phase 127: WAF middlewares + global guards are actually wired via
 // configure() / APP_GUARD below — providers/exports alone never activate them.
@@ -129,7 +129,8 @@ import { XssSanitizerMiddleware } from './waf/xss-sanitizer.middleware';
     },
     {
       provide: RateLimiterGuard,
-      useFactory: (redis: RedisClusterService) => new RateLimiterGuard(redis as never),
+      useFactory: (redis: RedisClusterService) =>
+        new RateLimiterGuard(redis as never, globalRateLimitRule()),
       inject: [RedisClusterService],
     },
     {

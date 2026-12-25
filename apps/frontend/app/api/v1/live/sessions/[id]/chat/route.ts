@@ -1,6 +1,7 @@
 // SSOT Phase 099 BDD-2 — Live chat history/post proxy (member JWT)
 // Canonical: apps/frontend/app/api/v1/live/sessions/[id]/chat/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function forward(req: Request): Record<string, string> {
   const h: Record<string, string> = { 'x-tenant-id': new URL(req.url).searchParams.get('tenant') ?? 'default' };
@@ -15,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   try {
     const res = await fetch(`${backend}/api/v1/live/sessions/${encodeURIComponent((await params).id)}/chat`, {
-      headers: forward(req),
+      headers: { ...(forward(req)), ...clientIpHeaders(req) },
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {
@@ -29,7 +30,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     const res = await fetch(`${backend}/api/v1/live/sessions/${encodeURIComponent((await params).id)}/chat`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...forward(req) },
+      headers: { ...clientIpHeaders(req), 'Content-Type': 'application/json', ...forward(req) },
       body: JSON.stringify(body),
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

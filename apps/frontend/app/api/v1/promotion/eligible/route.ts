@@ -1,6 +1,7 @@
 // SSOT Phase 088 — Eligible coupons + points proxies (read-only)
 // Canonical: apps/frontend/app/api/v1/promotion/eligible/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -13,7 +14,7 @@ export async function GET(req: Request) {
   if (auth) h['authorization'] = auth;
   if (cookie) h['cookie'] = cookie;
   try {
-    const res = await fetch(`${backend}/api/v1/promotion/eligible?subtotal=${subtotal}`, { headers: h });
+    const res = await fetch(`${backend}/api/v1/promotion/eligible?subtotal=${subtotal}`, { headers: { ...(h), ...clientIpHeaders(req) } });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {
     return NextResponse.json({ message: 'Promotion service unavailable' }, { status: 503 });

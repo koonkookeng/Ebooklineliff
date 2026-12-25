@@ -1,6 +1,7 @@
 // SSOT Phase 081 — Finance overview proxy (sharer-self scope)
 // Canonical: apps/frontend/app/api/v1/finance/overview/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -11,7 +12,7 @@ export async function GET(req: Request) {
   if (auth) headers['authorization'] = auth;
   if (cookie) headers['cookie'] = cookie;
   try {
-    const res = await fetch(`${backend}/api/v1/finance/overview`, { headers });
+    const res = await fetch(`${backend}/api/v1/finance/overview`, { headers: { ...headers, ...clientIpHeaders(req) } });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {
     return NextResponse.json({ message: 'Finance service unavailable' }, { status: 503 });

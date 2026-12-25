@@ -1,6 +1,7 @@
 // SSOT Phase 111 §3.2 — admin KYC queue proxy (masked + 300s doc URLs)
 // Canonical: apps/frontend/app/api/v1/admin/kyc111/queue/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function passthrough(req: Request, tenant: string): Record<string, string> {
   const h: Record<string, string> = { Accept: 'application/json', 'x-tenant-id': tenant };
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
   }
   try {
     const res = await fetch(`${backend}/api/v1/admin/kyc111/queue?${forward.toString()}`, {
-      headers: passthrough(req, tenant),
+      headers: { ...(passthrough(req, tenant)), ...clientIpHeaders(req) },
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {

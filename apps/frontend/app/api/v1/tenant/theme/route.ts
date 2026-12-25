@@ -3,6 +3,7 @@
 // - GET ?slug= is public (branding carries no PII; middleware bypasses it).
 // - PUT forwards admin updates with auth passthrough (backend owns Zod + AA).
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function passthrough(req: Request): Record<string, string> {
   const h: Record<string, string> = {};
@@ -20,7 +21,7 @@ export async function GET(req: Request) {
   if (!slug) return NextResponse.json({ message: 'Missing tenant slug' }, { status: 400 });
   try {
     const res = await fetch(`${backend}/api/v1/tenant/theme?slug=${encodeURIComponent(slug)}`, {
-      headers: { Accept: 'application/json' },
+      headers: { ...clientIpHeaders(req), Accept: 'application/json' },
     });
     const data = await res.json().catch(() => null);
     return NextResponse.json(data, { status: res.status });
@@ -40,7 +41,7 @@ export async function PUT(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/tenant/theme`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...passthrough(req) },
+      headers: { ...clientIpHeaders(req), 'Content-Type': 'application/json', ...passthrough(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);

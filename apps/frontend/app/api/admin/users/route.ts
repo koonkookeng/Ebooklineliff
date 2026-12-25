@@ -1,5 +1,6 @@
 // SSOT Phase 109 §6 — admin users list proxy (server-side, forwards auth)
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function passthrough(req: Request): Record<string, string> {
   const headers: Record<string, string> = {};
@@ -16,7 +17,7 @@ export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   try {
     const url = new URL(req.url);
-    const res = await fetch(`${backend}/api/v1/admin/users${url.search}`, { headers: passthrough(req) });
+    const res = await fetch(`${backend}/api/v1/admin/users${url.search}`, { headers: { ...(passthrough(req)), ...clientIpHeaders(req) } });
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch {

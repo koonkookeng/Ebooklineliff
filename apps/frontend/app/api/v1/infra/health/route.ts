@@ -2,13 +2,14 @@
 // Canonical: apps/frontend/app/api/v1/infra/health/route.ts
 // (Phase 029 performance-proxy precedent; backend owns the redacted verdict.)
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
-export async function GET() {
+export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
   try {
     const res = await fetch(`${backend}/api/v1/infra/health`, {
       method: 'GET',
-      headers: { Accept: 'application/json' },
+      headers: { ...clientIpHeaders(req), Accept: 'application/json' },
       cache: 'no-store',
     });
     const data = await res.json().catch(() => null);

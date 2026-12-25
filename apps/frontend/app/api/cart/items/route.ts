@@ -1,5 +1,6 @@
 // SSOT Phase 011 §6 — Cart add-item proxy
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 function passthrough(req: Request): Record<string, string> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -18,7 +19,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const res = await fetch(`${backend}/api/v1/cart/items`, {
       method: 'POST',
-      headers: passthrough(req),
+      headers: { ...(passthrough(req)), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     const data = await res.json();

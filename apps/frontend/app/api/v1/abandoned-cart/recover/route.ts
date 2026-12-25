@@ -1,6 +1,7 @@
 // SSOT Phase 084 BDD-2 — Magic-link recover proxy (public: token is the auth)
 // Canonical: apps/frontend/app/api/v1/abandoned-cart/recover/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -8,7 +9,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/abandoned-cart/recover`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...clientIpHeaders(req), 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

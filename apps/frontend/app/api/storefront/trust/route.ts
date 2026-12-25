@@ -2,6 +2,7 @@
 // Canonical: apps/frontend/app/api/storefront/trust/route.ts
 import { NextResponse } from 'next/server';
 import { forwardContextHeaders } from '../../../../lib/context-headers';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -11,7 +12,7 @@ export async function GET(req: Request) {
     const res = await fetch(
       `${backend}/api/v1/storefront/trust?tenantId=${encodeURIComponent(tenantId)}`,
       {
-        headers: {
+        headers: { ...clientIpHeaders(req),
           Accept: 'application/json',
           'x-tenant-id': tenantId,
           ...forwardContextHeaders(req),

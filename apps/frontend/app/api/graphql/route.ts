@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { bearerFromCookie } from '../../../lib/auth-cookies';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 const BACKEND_URL =
   process.env.BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
 
     const res = await fetch(`${BACKEND_URL}/graphql`, {
       method: 'POST',
-      headers,
+      headers: { ...headers, ...clientIpHeaders(req) },
       body,
       cache: 'no-store',
       signal: AbortSignal.timeout(10_000),

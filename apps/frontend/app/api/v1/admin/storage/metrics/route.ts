@@ -1,6 +1,7 @@
 // SSOT Phase 123 Task 7 — storage metrics proxy (admin scope)
 // Canonical: apps/frontend/app/api/v1/admin/storage/metrics/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 // Edge middleware verifies the session/JWT and forwards its tenant claim as
 // x-tenant-id. A client-controlled ?tenant= must never override that value.
@@ -25,7 +26,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/admin/storage/metrics?tenantId=${encodeURIComponent(tenant)}`,
-      { headers: getHeaders(req, tenant) },
+      { headers: { ...(getHeaders(req, tenant)), ...clientIpHeaders(req) } },
     );
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {

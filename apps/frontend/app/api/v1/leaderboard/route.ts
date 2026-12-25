@@ -1,6 +1,7 @@
 // SSOT Phase 096 BDD-3 — Leaderboard proxy (member JWT idiom)
 // Canonical: apps/frontend/app/api/v1/leaderboard/route.ts
 import { NextResponse } from 'next/server';
+import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(
       `${backend}/api/v1/leaderboard?scope=${encodeURIComponent(scope)}&timeframe=${encodeURIComponent(timeframe)}&limit=${encodeURIComponent(limit)}`,
-      { headers: h, cache: 'no-store' },
+      { headers: { ...(h), ...clientIpHeaders(req) }, cache: 'no-store' },
     );
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });
   } catch {
