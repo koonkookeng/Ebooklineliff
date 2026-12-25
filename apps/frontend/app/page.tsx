@@ -4,6 +4,7 @@
 import type { Metadata } from 'next';
 import { StorefrontHomepage } from '../components/home/StorefrontHomepage';
 import { LiffEntry } from '../components/auth/LiffEntry';
+import { LiffAutoLogin } from '../components/auth/LiffAutoLogin';
 
 export const metadata: Metadata = {
   title: 'Omni-Apex Storefront — E-Book & Online Courses',
@@ -20,6 +21,7 @@ export default function Page() {
   return (
     <>
       <LiffEntry liffId={liffId} />
+      <LiffAutoLogin liffId={liffId} />
       <StorefrontHomepage />
     </>
   );

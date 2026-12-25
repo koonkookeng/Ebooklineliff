@@ -68,7 +68,7 @@ const area = (index, uri, label) => ({
 
 const liffUrl = (next) =>
   liffId
-    ? `https://miniapp.line.me/${liffId}/auth/line?next=${encodeURIComponent(next)}`
+    ? `https://miniapp.line.me/${liffId}?next=${encodeURIComponent(next)}`
     : `${base}${next}`;
 
 const richMenu = {
