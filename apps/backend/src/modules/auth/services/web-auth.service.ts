@@ -8,6 +8,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   Optional,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -40,6 +41,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 @Injectable()
 export class WebAuthService {
+  private readonly logger = new Logger(WebAuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisClusterService,
@@ -100,43 +103,72 @@ export class WebAuthService {
     const parsed = WebAuthCallbackInputSchema.safeParse(rawInput);
     if (!parsed.success) throw new BadRequestException('Invalid OAuth callback input');
     const input = parsed.data;
-    await this.rateLimit?.assertWithinLimit('callback', ctx.clientIp, AUTH_RATE_LIMITS.callback);
+    const startedAt = Date.now();
+    // Log stage + safe reason only; never authorization codes, state, tokens
+    // or client secrets. This is what separates state / token-exchange /
+    // token-verify / provisioning / session failures in production.
+    const fail = (stage: string, err: unknown): never => {
+      const e = err as { status?: unknown; message?: unknown };
+      this.logger.warn(
+        `Web OAuth callback failed: stage=${stage} provider=${input.provider} status=${String(e?.status ?? 'n/a')} message=${String(e?.message ?? err)} elapsedMs=${Date.now() - startedAt}`,
+      );
+      throw err;
+    };
+
+    try {
+      await this.rateLimit?.assertWithinLimit('callback', ctx.clientIp, AUTH_RATE_LIMITS.callback);
+    } catch (err) {
+      fail('rate_limit', err);
+    }
 
     // GETDEL: an authorization response can be replayed exactly once.
     const raw = await this.redis.getdel(STATE_PREFIX + input.state).catch(() => null);
-    if (!raw) throw new UnauthorizedException('OAuth state is invalid or expired');
+    if (!raw) throw fail('state_missing', new UnauthorizedException('OAuth state is invalid or expired'));
     let record: OAuthStateRecord;
     try {
       record = OAuthStateRecordSchema.parse(JSON.parse(raw));
     } catch {
-      throw new UnauthorizedException('OAuth state is invalid or expired');
+      throw fail('state_corrupt', new UnauthorizedException('OAuth state is invalid or expired'));
     }
     if (record.provider !== input.provider) {
-      throw new UnauthorizedException('OAuth provider mismatch');
+      throw fail('provider_mismatch', new UnauthorizedException('OAuth provider mismatch'));
     }
     if (record.redirectUri !== input.redirectUri) {
-      throw new UnauthorizedException('OAuth redirect URI mismatch');
+      throw fail('redirect_uri_mismatch', new UnauthorizedException('OAuth redirect URI mismatch'));
     }
 
-    const identity = await this.exchange.exchange({
-      provider: input.provider,
-      code: input.code,
-      redirectUri: record.redirectUri,
-      codeVerifier: record.codeVerifier,
-    });
+    const identity = await this.exchange
+      .exchange({
+        provider: input.provider,
+        code: input.code,
+        redirectUri: record.redirectUri,
+        codeVerifier: record.codeVerifier,
+      })
+      .catch((err: unknown) => fail('code_exchange', err));
     // Nonce binding (LINE always returns it; Google returns it when supplied).
     if (identity.nonce && identity.nonce !== record.nonce) {
-      throw new UnauthorizedException('OAuth nonce mismatch');
+      throw fail('nonce_mismatch', new UnauthorizedException('OAuth nonce mismatch'));
     }
 
-    const provisioned = await this.auth.provisionWebIdentity(identity, record.tenantId, ctx, record.persona);
+    const provisioned = await this.auth
+      .provisionWebIdentity(identity, record.tenantId, ctx, record.persona)
+      .catch((err: unknown) => fail('provisioning', err));
     // Persona RBAC gate (mirrors password login): CREATOR provisioning above
     // yields SELLER, CLIENT accepts any signed-in role, and ADMIN accepts
     // only pre-existing admin-role accounts — OAuth never self-assigns admin.
     if (record.persona && !roleAllowedForPersona(provisioned.user.role, record.persona)) {
-      throw new ForbiddenException('Role cannot access this persona frontend');
+      throw fail(
+        'role_gate',
+        new ForbiddenException('Role cannot access this persona frontend'),
+      );
     }
-    const session = await this.auth.createSessionForUser(provisioned.user, record.tenantId, ctx);
+    const session = await this.auth
+      .createSessionForUser(provisioned.user, record.tenantId, ctx)
+      .catch((err: unknown) => fail('session_create', err));
+
+    this.logger.log(
+      `Web OAuth callback succeeded: provider=${input.provider} persona=${record.persona ?? 'none'} isNew=${provisioned.isNew} elapsedMs=${Date.now() - startedAt}`,
+    );
 
     return {
       accessToken: session.accessToken,

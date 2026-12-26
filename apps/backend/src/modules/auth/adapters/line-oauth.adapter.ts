@@ -1,6 +1,6 @@
 // SSOT Phase 005 §5.1 — LINE ID Token verification (LINE verify endpoint, JWKS rotation-ready)
 // Uses global fetch only (no new deps). Fail-fast on invalid signature.
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 
 export interface LineProfile {
   sub: string; // lineUserId
@@ -13,6 +13,8 @@ const VERIFY_URL = 'https://api.line.me/oauth2/v2.1/verify';
 
 @Injectable()
 export class LineOAuthAdapter {
+  private readonly logger = new Logger(LineOAuthAdapter.name);
+
   // LIFF ID tokens are minted by the LINE MINI App channel (the LIFF app's
   // channel), NOT by the separate LINE Login channel used for browser web
   // OAuth. Keep these channel ids distinct: web OAuth uses
@@ -34,10 +36,28 @@ export class LineOAuthAdapter {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ id_token: idToken, client_id: this.channelId }).toString(),
       });
-      if (!res.ok) throw new UnauthorizedException('Invalid LINE ID Token Signature');
+      if (!res.ok) {
+        let detail = '';
+        try {
+          const body = (await res.json()) as Record<string, unknown>;
+          const code = typeof body['error'] === 'string' ? body['error'] : '';
+          const desc =
+            typeof body['error_description'] === 'string' ? body['error_description'] : '';
+          detail = [code, desc].filter(Boolean).join(': ').slice(0, 300);
+        } catch {
+          // non-JSON error body
+        }
+        this.logger.warn(
+          `LINE LIFF verify rejected token: status=${res.status}${detail ? ` detail=${detail}` : ''}`,
+        );
+        throw new UnauthorizedException('Invalid LINE ID Token Signature');
+      }
       data = (await res.json()) as Record<string, unknown>;
     } catch (err) {
       if (err instanceof UnauthorizedException) throw err;
+      this.logger.warn(
+        `LINE LIFF verify request failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
       throw new UnauthorizedException('Invalid LINE ID Token Signature');
     }
     const sub = typeof data['sub'] === 'string' ? (data['sub'] as string) : '';

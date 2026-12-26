@@ -43,7 +43,8 @@ export class LiffAuthService {
   ): Promise<LiffSessionResponse> {
     const { idToken, tenantId: tenantIdentifier } = payload;
 
-    // 1. Verify ID Token with LINE (client_id = LINE_LOGIN_CHANNEL_ID).
+    // 1. Verify ID Token with LINE (client_id = LINE_LIFF_CHANNEL_ID, i.e.
+    //    the MINI App channel that minted the LIFF token).
     let lineProfile: LineProfile;
     try {
       lineProfile = await this.lineAdapter.verifyIdToken(idToken);

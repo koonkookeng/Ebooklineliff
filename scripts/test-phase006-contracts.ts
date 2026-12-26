@@ -128,6 +128,29 @@ function b64url(obj: unknown): string {
   restore();
   ok('verifier accepts valid token via LINE verify engine');
 
+  // Web login tokens are HS256 and carry NO kid (LINE docs: kid only for ES256).
+  // Empty/null profile fields must not reject an otherwise valid token.
+  const webJwt = `${b64url({ typ: 'JWT', alg: 'HS256' })}.${b64url({ sub: 'U1' })}.sig`;
+  restore = mockFetchOnce(async (url) => {
+    assert.ok(url.includes('/verify'));
+    return jsonRes({
+      iss: 'https://access.line.me',
+      sub: 'U1',
+      aud: 'CH-TEST',
+      exp: now + 3600,
+      iat: now,
+      name: 'A',
+      picture: '',
+      email: null,
+    });
+  });
+  const webProfile = await svc.verifyIdToken(webJwt);
+  assert.equal(webProfile.sub, 'U1');
+  assert.equal(webProfile.picture, undefined);
+  assert.equal(webProfile.email, undefined);
+  restore();
+  ok('verifier accepts HS256 web-login token without kid (empty profile fields tolerated)');
+
   // verify endpoint 401 / expired / aud mismatch / stale iat
   restore = mockFetchOnce(async () => jsonRes({ error: 'invalid_token' }, 400));
   await assert.rejects(() => svc.verifyIdToken(goodJwt), /INVALID_LINE_TOKEN/);

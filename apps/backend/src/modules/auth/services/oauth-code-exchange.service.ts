@@ -5,7 +5,7 @@
 // normalized `WebIdentity`, which is the ONLY shape the provisioning engine accepts.
 // PKCE (S256), state and nonce are produced/validated by `WebAuthService`; this
 // service is a pure code→identity translator so it can be unit-tested with fakes.
-import { Injectable, Optional, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, Optional, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import type { WebIdentity } from '@repo/shared';
 import { LineVerifierService } from './line-verifier.service';
@@ -13,6 +13,14 @@ import { GoogleOAuthAdapter } from '../adapters/google-oauth.adapter';
 
 const LINE_TOKEN_URL = 'https://api.line.me/oauth2/v2.1/token';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+
+function safeHost(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return 'unknown';
+  }
+}
 
 /** RFC 7636 §4.1 — 32 random bytes encoded as base64url (43 chars, no padding). */
 export function createCodeVerifier(): string {
@@ -37,6 +45,7 @@ interface TokenEndpointResponse {
 
 @Injectable()
 export class OAuthCodeExchangeService {
+  private readonly logger = new Logger(OAuthCodeExchangeService.name);
   // Env is read at construction time (see LineOAuthAdapter for the Nest
   // "String injection" rationale). Optional constructor args keep the service
   // unit-testable without a Nest container.
@@ -150,7 +159,10 @@ export class OAuthCodeExchangeService {
     if (input.codeVerifier) body.set('code_verifier', input.codeVerifier);
     const data = await this.postTokenEndpoint(LINE_TOKEN_URL, body);
     const idToken = typeof data.id_token === 'string' ? data.id_token : '';
-    if (!idToken) throw new UnauthorizedException('LINE token exchange failed');
+    if (!idToken) {
+      this.logger.warn('LINE token exchange returned no id_token (openid scope missing?)');
+      throw new UnauthorizedException('LINE token exchange failed');
+    }
 
     const profile = await this.lineVerifier.verifyIdToken(idToken, this.lineChannelId);
     return {
@@ -207,10 +219,31 @@ export class OAuthCodeExchangeService {
         },
         body: body.toString(),
       });
-    } catch {
+    } catch (err) {
+      this.logger.warn(
+        `OAuth token endpoint unreachable: host=${safeHost(url)} error=${err instanceof Error ? err.message : String(err)}`,
+      );
       throw new UnauthorizedException('OAUTH_PROVIDER_UNREACHABLE');
     }
-    if (!res.ok) throw new UnauthorizedException('OAUTH_CODE_EXCHANGE_FAILED');
+    if (!res.ok) {
+      // OAuth providers (LINE / Google) return a machine-readable error code and
+      // a short description. Log them (never the code/secret) to pinpoint
+      // invalid_client vs invalid_grant vs redirect_uri mismatch in production.
+      let detail = '';
+      try {
+        const bodyJson = (await res.json()) as Record<string, unknown>;
+        const code = typeof bodyJson['error'] === 'string' ? bodyJson['error'] : '';
+        const desc =
+          typeof bodyJson['error_description'] === 'string' ? bodyJson['error_description'] : '';
+        detail = [code, desc].filter(Boolean).join(': ').slice(0, 300);
+      } catch {
+        // non-JSON error body — status alone is still logged
+      }
+      this.logger.warn(
+        `OAuth token exchange failed: host=${safeHost(url)} status=${res.status}${detail ? ` detail=${detail}` : ''}`,
+      );
+      throw new UnauthorizedException('OAUTH_CODE_EXCHANGE_FAILED');
+    }
     try {
       return (await res.json()) as TokenEndpointResponse;
     } catch {

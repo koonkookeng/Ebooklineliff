@@ -26,6 +26,7 @@ import {
   createCodeChallenge,
   createCodeVerifier,
 } from '../apps/backend/src/modules/auth/services/oauth-code-exchange.service';
+import { LineVerifierService } from '../apps/backend/src/modules/auth/services/line-verifier.service';
 import { WebAuthService } from '../apps/backend/src/modules/auth/services/web-auth.service';
 import { EmailAuthService } from '../apps/backend/src/modules/auth/services/email-auth.service';
 import { EmailSenderService } from '../apps/backend/src/modules/auth/services/email-sender.service';
@@ -548,6 +549,63 @@ async function main(): Promise<void> {
     tokenStatus = 200;
     ok('Token endpoint failures are surfaced as OAUTH_CODE_EXCHANGE_FAILED');
     tokenResponse = { id_token: 'line.id.token' };
+
+    // Real LINE web-login ID tokens are HS256 and have NO kid header (the kid
+    // JWKS check only applies to ES256 SDK/LIFF tokens). Exercise the real
+    // verifier through the exchange service with mocked LINE HTTP.
+    {
+      const prevFetch = globalThis.fetch;
+      const redisFake = { get: async () => null, setex: async () => undefined };
+      const realVerifier = new LineVerifierService(
+        redisFake as unknown as RedisClusterService,
+        'test-line-channel',
+      );
+      const realExchange = new OAuthCodeExchangeService(realVerifier, fakeGoogle as never);
+      const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+      const nowSec = Math.floor(Date.now() / 1000);
+      const webJwt = `${b64({ typ: 'JWT', alg: 'HS256' })}.${b64({ sub: 'U_LINE_WEB_HS256' })}.sig`;
+      globalThis.fetch = (async (input: string | URL | Request) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url.includes('/token')) {
+          return new Response(JSON.stringify({ id_token: webJwt, access_token: 'a' }), {
+            status: 200,
+          });
+        }
+        if (url.includes('/verify')) {
+          return new Response(
+            JSON.stringify({
+              iss: 'https://access.line.me',
+              sub: 'U_LINE_WEB_HS256',
+              aud: 'test-line-channel',
+              exp: nowSec + 3600,
+              iat: nowSec,
+              nonce: 'nonce-1',
+              name: 'Web User',
+              picture: '',
+              email: null,
+              amr: ['pwd'],
+            }),
+            { status: 200 },
+          );
+        }
+        throw new Error(`unexpected fetch ${url}`);
+      }) as typeof fetch;
+      const webIdentity = await realExchange.exchange({
+        provider: 'LINE_WEB',
+        code: 'auth-code',
+        redirectUri: REDIRECT,
+        codeVerifier: 'v'.repeat(43),
+      });
+      assert.equal(webIdentity.provider, 'LINE_WEB');
+      assert.equal(webIdentity.providerAccountId, 'U_LINE_WEB_HS256');
+      assert.equal(webIdentity.avatarUrl, null);
+      assert.equal(webIdentity.email, null);
+      assert.equal(webIdentity.nonce, 'nonce-1');
+      globalThis.fetch = prevFetch;
+      ok('LINE web-login HS256 token without kid verifies end-to-end');
+    }
+
     // -----------------------------------------------------------------------
     // 3. WebAuthService: state, PKCE, nonce, replay, provisioning
     // -----------------------------------------------------------------------
