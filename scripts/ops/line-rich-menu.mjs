@@ -4,11 +4,13 @@
 //
 // Creates (idempotently, by menu name) the default rich menu on the LINE
 // Official Account (@zlw8043k) whose tap areas auto-login the user through the
-// LINE MINI App (LIFF) and land on the client frontend:
+// LINE MINI App (LIFF) and land on the account role's own frontend:
 //   [เข้าสู่ระบบอัตโนมัติ] [หน้าร้าน] [คลังของฉัน] [มินิแอป]
-// Every panel opens the LIFF URL at `/auth/line?next=<client route>`: inside
-// LINE the LIFF app is already authenticated, exchanges the LINE ID token for
-// a platform session cookie and redirects to the requested client route.
+// Every panel opens the LIFF URL with `?next=<client route>`: inside LINE the
+// LIFF app is already authenticated, exchanges the LINE ID token for a
+// platform session cookie and redirects to the role's frontend home
+// (CLIENT /storefront, CREATOR /merchant, ADMIN /admin), preserving the
+// requested client route only for CLIENT accounts.
 // When no LIFF id is configured it falls back to the public web origin.
 //
 // Usage:

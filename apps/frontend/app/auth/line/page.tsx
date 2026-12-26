@@ -2,7 +2,8 @@
 // Rich menu button → https://miniapp.line.me/{liffId}/auth/line?next=/storefront
 // Inside LINE the LIFF app is already authenticated with the user's LINE
 // account: we request a fresh ID token, exchange it for a platform session
-// cookie (HttpOnly, set by the BFF), then land on the client frontend home.
+// cookie (HttpOnly, set by the BFF), then land on the account role's frontend
+// home (CLIENT → /storefront, CREATOR → /merchant, ADMIN → /admin).
 // Outside LINE the page falls back to the standard LINE web OAuth flow.
 import { headers } from 'next/headers';
 import { AutoLoginClient } from './auto-login';

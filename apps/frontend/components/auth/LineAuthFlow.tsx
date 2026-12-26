@@ -1,8 +1,9 @@
 // SSOT Phase 034 Task 6 — LIFF login + OA friendship flow (auth page client)
 // Canonical: apps/frontend/components/auth/LineAuthFlow.tsx
-// - Drives useLineAuthAndFriendship: SUCCESS (friend) → redirect to the
-//   storefront/catalog preserving tenant; non-friend/ERROR → LineOAPromptModal
-//   with the tenant OA config; “added” re-checks friendship live.
+// - Drives useLineAuthAndFriendship: SUCCESS (friend) → LIFF handshake then
+//   redirect to the role's own frontend (CLIENT /storefront, CREATOR /merchant,
+//   ADMIN /admin) preserving tenant; non-friend/ERROR → LineOAPromptModal with
+//   the tenant OA config; “added” re-checks friendship live.
 // - Null-visual until a redirect/modal decision (splash stays underneath).
 // - Zero new deps.
 'use client';
