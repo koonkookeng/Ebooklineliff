@@ -11,6 +11,7 @@ import {
   publicAppOrigin,
   readStateCookie,
   resolvePostLoginDestination,
+  resolvePublicOrigin,
 } from '../../../../../lib/auth-cookies';
 
 const PROVIDERS: Record<string, 'LINE_WEB' | 'GOOGLE'> = {
@@ -18,11 +19,11 @@ const PROVIDERS: Record<string, 'LINE_WEB' | 'GOOGLE'> = {
   google: 'GOOGLE',
 };
 
-function loginError(origin: string, code: string, persona?: string | null): NextResponse {
-  const path = persona ? `/login/${persona.toLowerCase()}?error=${encodeURIComponent(code)}` : `/login?error=${encodeURIComponent(code)}`;
-  const out = NextResponse.redirect(new URL(path, origin));
-  clearPersonaCookie(out);
-  return out;
+function loginError(uiOrigin: string, code: string, persona?: string | null): NextResponse {
+  const path = persona
+    ? `/login/${persona.toLowerCase()}?error=${encodeURIComponent(code)}`
+    : `/login?error=${encodeURIComponent(code)}`;
+  return NextResponse.redirect(new URL(path, uiOrigin));
 }
 
 /** Server-side diagnostics (no tokens/codes/state values). */
@@ -32,54 +33,66 @@ function logCallbackFailure(provider: string, stage: string, detail?: string): v
   );
 }
 
+function logCallbackSuccess(
+  provider: string,
+  persona: string | null,
+  destination: string,
+): void {
+  // Safe: provider/persona/destination only. Never log codes, state or tokens.
+  console.info(
+    `[auth/callback] success provider=${provider} persona=${persona ?? 'none'} destination=${destination}`,
+  );
+}
+
+function isSafeRelativeDestination(destination: string): boolean {
+  return destination.startsWith('/') && !destination.startsWith('//') && !destination.includes('\\');
+}
+
 export async function GET(
   req: NextRequest,
   context: { params: Promise<{ provider: string }> },
 ): Promise<NextResponse> {
-  const origin = publicAppOrigin(req);
+  // Redirects must land on the origin the browser is actually using; the
+  // provider `redirect_uri` must match the configured OAuth origin from start.
+  const uiOrigin = resolvePublicOrigin(req);
+  const oauthOrigin = publicAppOrigin(req);
   const persona = personaFromCookie(req);
   const { provider: providerKeyRaw } = await context.params;
   const providerKey = (providerKeyRaw ?? '').toLowerCase();
   const provider = PROVIDERS[providerKey];
-  if (!provider) {
-    logCallbackFailure(providerKey, 'unsupported_provider');
-    const out = loginError(origin, 'unsupported_provider', persona);
-    clearStateCookie(out, req);
+
+  const reject = (stage: string, code: string, detail?: string): NextResponse => {
+    logCallbackFailure(providerKey, stage, detail);
+    const out = loginError(uiOrigin, code, persona);
+    clearStateCookie(out);
+    clearPersonaCookie(out);
     return out;
+  };
+
+  if (!provider) {
+    return reject('unsupported_provider', 'unsupported_provider');
   }
 
   const code = req.nextUrl.searchParams.get('code') ?? '';
   const state = req.nextUrl.searchParams.get('state') ?? '';
   const providerError = req.nextUrl.searchParams.get('error');
   if (providerError) {
-    logCallbackFailure(providerKey, 'provider_error', providerError);
-    const out = loginError(origin, 'oauth_denied', persona);
-    clearStateCookie(out, req);
-    return out;
+    return reject('provider_error', 'oauth_denied', providerError);
   }
   if (!code || !state) {
-    logCallbackFailure(providerKey, 'missing_code_or_state');
-    const out = loginError(origin, 'oauth_failed', persona);
-    clearStateCookie(out, req);
-    return out;
+    return reject('missing_code_or_state', 'oauth_failed');
   }
   const startedState = readStateCookie(req);
   if (!startedState) {
     // State cookie is missing: browser dropped/blocked it, or the callback was
     // opened in a different browser/context than the one that started OAuth.
-    logCallbackFailure(providerKey, 'state_cookie_missing');
-    const out = loginError(origin, 'oauth_failed', persona);
-    clearStateCookie(out, req);
-    return out;
+    return reject('state_cookie_missing', 'oauth_failed');
   }
   if (startedState !== state) {
-    logCallbackFailure(providerKey, 'state_cookie_mismatch');
-    const out = loginError(origin, 'oauth_failed', persona);
-    clearStateCookie(out, req);
-    return out;
+    return reject('state_cookie_mismatch', 'oauth_failed');
   }
 
-  const redirectUri = `${origin}/api/auth/callback/${providerKey}`;
+  const redirectUri = `${oauthOrigin}/api/auth/callback/${providerKey}`;
 
   try {
     const res = await postToBackend(req, '/auth/web/callback', {
@@ -99,16 +112,17 @@ export async function GET(
       } catch {
         // keep raw text snippet
       }
-      logCallbackFailure(providerKey, 'backend_rejected', `status=${res.status} body=${detail}`);
-      const code =
+      const errorCode =
         res.status === 403
           ? 'forbidden'
           : res.status === 429
             ? 'rate_limited'
             : 'oauth_failed';
-      const out = loginError(origin, code, persona);
-      clearStateCookie(out, req);
-      return out;
+      return reject(
+        'backend_rejected',
+        errorCode,
+        `status=${res.status} body=${detail}`,
+      );
     }
 
     const session = (await res.json()) as {
@@ -119,10 +133,7 @@ export async function GET(
       user?: { role?: string | null } | null;
     };
     if (typeof session.accessToken !== 'string' || typeof session.refreshToken !== 'string') {
-      logCallbackFailure(providerKey, 'invalid_session_payload');
-      const out = loginError(origin, 'oauth_failed', persona);
-      clearStateCookie(out, req);
-      return out;
+      return reject('invalid_session_payload', 'oauth_failed');
     }
 
     // Explicit persona login keeps its persona frontend (with last-path
@@ -131,23 +142,29 @@ export async function GET(
     const destination = persona
       ? resolvePostLoginDestination(req, session.next, persona)
       : resolveRoleLanding(session.user?.role, session.next);
-    const out = NextResponse.redirect(new URL(destination, origin));
-    applySessionCookies(out, {
-      accessToken: session.accessToken,
-      refreshToken: session.refreshToken,
-      expiresIn: typeof session.expiresIn === 'number' ? session.expiresIn : undefined,
-    }, req);
-    clearStateCookie(out, req);
-    clearPersonaCookie(out, req);
+    if (!isSafeRelativeDestination(destination)) {
+      return reject('unsafe_destination', 'oauth_failed');
+    }
+
+    const out = NextResponse.redirect(new URL(destination, uiOrigin));
+    applySessionCookies(
+      out,
+      {
+        accessToken: session.accessToken,
+        refreshToken: session.refreshToken,
+        expiresIn: typeof session.expiresIn === 'number' ? session.expiresIn : undefined,
+      },
+      req,
+    );
+    clearStateCookie(out);
+    clearPersonaCookie(out);
+    logCallbackSuccess(providerKey, persona, destination);
     return out;
   } catch (err) {
-    logCallbackFailure(
-      providerKey,
+    return reject(
       'bff_exception',
+      'oauth_failed',
       err instanceof Error ? err.message : 'unknown',
     );
-    const out = loginError(origin, 'oauth_failed', persona);
-    clearStateCookie(out, req);
-    return out;
   }
 }

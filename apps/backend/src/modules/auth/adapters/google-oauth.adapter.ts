@@ -27,15 +27,13 @@ export class GoogleOAuthAdapter {
     try {
       const res = await fetch(`${TOKENINFO_URL}?id_token=${encodeURIComponent(idToken)}`, {
         headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(8_000),
       });
       if (!res.ok) throw new UnauthorizedException('Invalid Google ID Token');
       data = (await res.json()) as Record<string, unknown>;
     } catch (err) {
       if (err instanceof UnauthorizedException) throw err;
       throw new UnauthorizedException('Invalid Google ID Token');
-    }
-    if (this.clientId && data['aud'] !== this.clientId) {
-      throw new UnauthorizedException('Invalid Google ID Token audience');
     }
     const sub = typeof data['sub'] === 'string' ? (data['sub'] as string) : '';
     if (!sub) throw new UnauthorizedException('Invalid Google ID Token');

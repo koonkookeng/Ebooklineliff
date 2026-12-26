@@ -114,7 +114,11 @@ function b64url(obj: unknown): string {
     () => svc.verifyIdToken(`${b64url({ alg: 'RS256' })}.x.y`),
     /INVALID_LINE_TOKEN/,
   );
-  ok('verifier rejects malformed tokens (segments/kid)');
+  await assert.rejects(
+    () => svc.verifyIdToken(`${b64url({ alg: 'none' })}.${b64url({ sub: 'U1' })}.sig`),
+    /INVALID_LINE_TOKEN/,
+  );
+  ok('verifier rejects malformed tokens and alg=none');
 
   // happy path: kid cached + verify endpoint OK
   redis.store.set('line:jwks:kids', JSON.stringify(['kid-1']));

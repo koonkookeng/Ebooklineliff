@@ -35,6 +35,7 @@ export class LineOAuthAdapter {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ id_token: idToken, client_id: this.channelId }).toString(),
+        signal: AbortSignal.timeout(8_000),
       });
       if (!res.ok) {
         let detail = '';

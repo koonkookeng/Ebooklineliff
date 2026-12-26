@@ -218,6 +218,7 @@ export class OAuthCodeExchangeService {
           Accept: 'application/json',
         },
         body: body.toString(),
+        signal: AbortSignal.timeout(8_000),
       });
     } catch (err) {
       this.logger.warn(

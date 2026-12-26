@@ -70,6 +70,9 @@ export class LineVerifierService {
     } catch {
       throw this.reject('invalid_header');
     }
+    if (!header.alg || header.alg === 'none') {
+      throw this.reject('unsupported_alg');
+    }
     if (header.kid) {
       // 2. kid must exist in LINE certs (24h Redis edge cache). Refresh once on
       //    a miss so key rotation does not reject valid tokens for a day.
@@ -101,6 +104,7 @@ export class LineVerifierService {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ id_token: idToken, client_id: channelId }).toString(),
+        signal: AbortSignal.timeout(8_000),
       });
       if (!res.ok) {
         const detail = await readSafeErrorDetail(res);
@@ -158,7 +162,7 @@ export class LineVerifierService {
         return null;
       }
     }
-    const res = await fetch(CERTS_URL);
+    const res = await fetch(CERTS_URL, { signal: AbortSignal.timeout(5_000) });
     if (!res.ok) return null; // fail open: verify endpoint remains authoritative
     const certs = (await res.json()) as { keys?: Array<{ kid?: string }> };
     const kids = (certs.keys ?? []).map((k) => k.kid).filter((k): k is string => !!k);
