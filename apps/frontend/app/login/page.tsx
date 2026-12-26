@@ -3,10 +3,10 @@
 // Persona-aware: ?persona=client|creator|admin picks the matching frontend
 // entry and default post-login destination.
 import { headers } from 'next/headers';
-import { sanitizeNextPath } from '@repo/shared';
+import { resolvePersonaNext, sanitizeNextPath } from '@repo/shared';
 import { LoginPanel } from './login-panel';
 import styles from './login.module.css';
-import { normalizePersona, personaHomePath, personaRouteOwner } from '../../lib/personas';
+import { normalizePersona } from '../../lib/personas';
 
 export const metadata = {
   title: 'Sign in',
@@ -22,16 +22,22 @@ export default async function LoginPage({
   const headerStore = await headers();
   const tenant = params.tenant ?? headerStore.get('x-tenant-identifier') ?? 'default';
   const persona = normalizePersona(params.persona);
-  const defaultNext = params.persona ? personaHomePath(persona) : '/';
-  const requestedNext = sanitizeNextPath(params.next, defaultNext);
-  const nextOwner = personaRouteOwner(requestedNext);
-  const next =
-    params.persona && nextOwner !== null && nextOwner !== persona ? defaultNext : requestedNext;
+  // Explicit persona tab scopes `next` to its own frontend; generic /login
+  // keeps the requested destination and lets the callback route by role.
+  const next = params.persona
+    ? resolvePersonaNext(persona, params.next)
+    : sanitizeNextPath(params.next, '/');
   const error = params.error;
 
   return (
     <main className={styles.page}>
-      <LoginPanel tenant={tenant} next={next} error={error} persona={persona} />
+      <LoginPanel
+        tenant={tenant}
+        next={next}
+        error={error}
+        persona={persona}
+        personaExplicit={Boolean(params.persona)}
+      />
     </main>
   );
 }

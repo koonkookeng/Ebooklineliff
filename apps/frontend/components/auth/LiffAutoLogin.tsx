@@ -5,6 +5,7 @@
 // handshake here avoids the extra `/auth/line` page hop and one full reload.
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { resolveRoleLanding } from '@repo/shared';
 import { safeDestination } from '@/app/auth/line/destination';
 
 export function LiffAutoLogin({ liffId }: { liffId: string }) {
@@ -20,7 +21,8 @@ export function LiffAutoLogin({ liffId }: { liffId: string }) {
     // Only auto-login inside the LINE client; normal browsers keep the
     // storefront viewable without forcing a login redirect.
     const tenant = params.get('tenant') ?? 'default';
-    const destination = safeDestination(params.get('next') ?? '/storefront');
+    const rawNext = params.get('next');
+    const requestedNext = rawNext ? safeDestination(rawNext) : null;
 
     started.current = true;
     void (async () => {
@@ -51,6 +53,12 @@ export function LiffAutoLogin({ liffId }: { liffId: string }) {
           body: JSON.stringify({ idToken, tenantId: tenant }),
         });
         if (!res.ok) return;
+        const session = (await res.json().catch(() => null)) as
+          | { user?: { role?: string | null } | null }
+          | null;
+        // Route by the authenticated account's role so CLIENT / CREATOR /
+        // ADMIN land on their own frontend instead of a shared page.
+        const destination = resolveRoleLanding(session?.user?.role, requestedNext);
         const target =
           tenant !== 'default' && !destination.includes('tenant=')
             ? `${destination}${destination.includes('?') ? '&' : '?'}tenant=${encodeURIComponent(tenant)}`

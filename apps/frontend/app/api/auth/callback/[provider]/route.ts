@@ -1,6 +1,7 @@
 // SSOT Phase 131 §6.3 — OAuth callback (provider → backend → HttpOnly cookies)
 // Canonical: apps/frontend/app/api/auth/callback/[provider]/route.ts
 import { NextResponse, type NextRequest } from 'next/server';
+import { resolveRoleLanding } from '@repo/shared';
 import {
   applySessionCookies,
   clearPersonaCookie,
@@ -115,6 +116,7 @@ export async function GET(
       refreshToken?: unknown;
       expiresIn?: unknown;
       next?: unknown;
+      user?: { role?: string | null } | null;
     };
     if (typeof session.accessToken !== 'string' || typeof session.refreshToken !== 'string') {
       logCallbackFailure(providerKey, 'invalid_session_payload');
@@ -123,9 +125,12 @@ export async function GET(
       return out;
     }
 
-    // Explicit backend next wins; otherwise persona home, or the last page
-    // the user actually used (kookoobook-last-path cookie from middleware).
-    const destination = resolvePostLoginDestination(req, session.next, persona);
+    // Explicit persona login keeps its persona frontend (with last-path
+    // recovery). Generic /login has no persona cookie: route by account role
+    // so CLIENT / CREATOR / ADMIN land on separate frontends.
+    const destination = persona
+      ? resolvePostLoginDestination(req, session.next, persona)
+      : resolveRoleLanding(session.user?.role, session.next);
     const out = NextResponse.redirect(new URL(destination, origin));
     applySessionCookies(out, {
       accessToken: session.accessToken,

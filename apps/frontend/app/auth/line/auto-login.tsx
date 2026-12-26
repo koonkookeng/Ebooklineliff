@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { resolveRoleLanding } from '@repo/shared';
 import styles from './line-auto-login.module.css';
 import { safeDestination } from './destination';
 
@@ -9,7 +10,7 @@ type Phase = 'INIT' | 'AUTHENTICATING' | 'REDIRECTING' | 'ERROR';
 const PHASE_COPY: Record<Phase, { title: string; detail: string }> = {
   INIT: { title: 'กำลังเชื่อมต่อ LINE', detail: 'เตรียมความพร้อมระบบยืนยันตัวตนอัตโนมัติ' },
   AUTHENTICATING: { title: 'กำลังเข้าสู่ระบบอัตโนมัติ', detail: 'ตรวจสอบตัวตนกับ LINE Platform' },
-  REDIRECTING: { title: 'เข้าสู่ระบบสำเร็จ', detail: 'กำลังพาไปยัง Client Frontend' },
+  REDIRECTING: { title: 'เข้าสู่ระบบสำเร็จ', detail: 'กำลังพาไปยังพื้นที่ทำงานของคุณ' },
   ERROR: { title: 'เข้าสู่ระบบอัตโนมัติไม่สำเร็จ', detail: 'กรุณาลองใหม่อีกครั้ง' },
 };
 
@@ -22,20 +23,23 @@ export function AutoLoginClient({
   tenant: string;
   next: string;
 }) {
-  const destination = safeDestination(next);
+  const requestedNext = next ? safeDestination(next) : null;
+  const fallbackDestination = requestedNext ?? '/storefront';
   const [phase, setPhase] = useState<Phase>('INIT');
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   const goWebLogin = useCallback(() => {
-    const params = new URLSearchParams({ provider: 'line', persona: 'client', tenant, next: destination });
+    // No forced persona: the OAuth callback routes CLIENT / CREATOR / ADMIN
+    // to their own frontend based on the authenticated account's role.
+    const params = new URLSearchParams({ provider: 'line', tenant, next: fallbackDestination });
     window.location.replace(`/api/auth/start?${params.toString()}`);
-  }, [destination, tenant]);
+  }, [fallbackDestination, tenant]);
 
   const goLoginPage = useCallback(() => {
-    const params = new URLSearchParams({ next: destination, tenant });
-    window.location.replace(`/login/client?${params.toString()}`);
-  }, [destination, tenant]);
+    const params = new URLSearchParams({ next: fallbackDestination, tenant });
+    window.location.replace(`/login?${params.toString()}`);
+  }, [fallbackDestination, tenant]);
 
   useEffect(() => {
     if (!liffId) {
@@ -93,6 +97,12 @@ export function AutoLoginClient({
           throw new Error(data?.message ?? data?.error ?? `ยืนยันตัวตนไม่สำเร็จ (${res.status})`);
         }
         if (cancelled) return;
+        const session = (await res.json().catch(() => null)) as
+          | { user?: { role?: string | null } | null }
+          | null;
+        // Route by account role: CLIENT -> /storefront, CREATOR -> /merchant,
+        // ADMIN -> /admin (explicit same-persona deep links are preserved).
+        const destination = resolveRoleLanding(session?.user?.role, requestedNext);
         setPhase('REDIRECTING');
         const params = new URLSearchParams();
         if (tenant && tenant !== 'default' && !destination.includes('tenant=')) {
@@ -113,7 +123,7 @@ export function AutoLoginClient({
     return () => {
       cancelled = true;
     };
-  }, [attempt, destination, goWebLogin, liffId, tenant]);
+  }, [attempt, goWebLogin, liffId, requestedNext, tenant]);
 
   const copy = PHASE_COPY[phase];
   const retry = () => setAttempt((n) => n + 1);
@@ -153,7 +163,7 @@ export function AutoLoginClient({
             เข้าสู่ระบบด้วย LINE (เว็บ)
           </button>
           <button type="button" className={styles.linkBtn} onClick={goLoginPage}>
-            ไปหน้าเข้าสู่ระบบ Client Frontend
+            ไปหน้าเข้าสู่ระบบ
           </button>
         </div>
       ) : null}

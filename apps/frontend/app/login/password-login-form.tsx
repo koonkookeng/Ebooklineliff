@@ -9,7 +9,9 @@ import type { PersonaId } from '../../lib/persona-routes';
 import { personaHomePath } from '../../lib/personas';
 
 interface PasswordLoginFormProps {
-  persona: PersonaId;
+  /** Undefined on generic /login so the backend derives the persona from the
+   *  authenticated account's role instead of forcing the client frontend. */
+  persona?: PersonaId;
   tenant: string;
   next: string;
   email?: string;
@@ -37,6 +39,7 @@ function createTraceId(): string {
 }
 
 export function PasswordLoginForm({ persona, tenant, next, email: emailProp, onEmailChange }: PasswordLoginFormProps) {
+  const formKey = persona ?? 'generic';
   const [email, setEmail] = useState(emailProp ?? '');
   const [password, setPassword] = useState('');
   const [state, setState] = useState<LoginState>('IDLE');
@@ -58,7 +61,13 @@ export function PasswordLoginForm({ persona, tenant, next, email: emailProp, onE
       const res = await fetch('/api/auth/password/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ persona, email, password, tenant, next }),
+        body: JSON.stringify({
+          ...(persona ? { persona } : {}),
+          email,
+          password,
+          tenant,
+          next,
+        }),
       });
       const payload = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
@@ -68,7 +77,9 @@ export function PasswordLoginForm({ persona, tenant, next, email: emailProp, onE
       if (res.ok && payload.ok) {
         setState('SUCCESS');
         setMessage('เข้าสู่ระบบสำเร็จ กำลังพาไปยังพื้นที่ทำงานของคุณ…');
-        window.location.assign(payload.next || next || personaHomePath(persona));
+        window.location.assign(
+          payload.next || next || (persona ? personaHomePath(persona) : '/storefront'),
+        );
         return;
       }
       setState('ERROR');
@@ -91,11 +102,11 @@ export function PasswordLoginForm({ persona, tenant, next, email: emailProp, onE
       noValidate
       aria-label="เข้าสู่ระบบด้วยอีเมลและรหัสผ่าน"
     >
-      <label className={styles.label} htmlFor={`login-password-email-${persona}`}>
+      <label className={styles.label} htmlFor={`login-password-email-${formKey}`}>
         อีเมล
       </label>
       <input
-        id={`login-password-email-${persona}`}
+        id={`login-password-email-${formKey}`}
         className={styles.input}
         type="email"
         name="email"
@@ -110,11 +121,11 @@ export function PasswordLoginForm({ persona, tenant, next, email: emailProp, onE
         }}
         disabled={state === 'LOADING' || state === 'SUCCESS'}
       />
-      <label className={styles.label} htmlFor={`login-password-${persona}`}>
+      <label className={styles.label} htmlFor={`login-password-${formKey}`}>
         รหัสผ่าน
       </label>
       <input
-        id={`login-password-${persona}`}
+        id={`login-password-${formKey}`}
         className={styles.input}
         type="password"
         name="password"

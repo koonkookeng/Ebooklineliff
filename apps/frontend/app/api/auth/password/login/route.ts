@@ -1,6 +1,7 @@
 // SSOT — Persona password login BFF. Same HttpOnly cookie contract as the
 // OAuth / magic-link flows; the UI never touches tokens.
 import { NextResponse, type NextRequest } from 'next/server';
+import { resolveRoleLanding } from '@repo/shared';
 import { buildContextHeaders } from '../../../../../lib/context-headers';
 import { applySessionCookies, normalizePersonaCookie, postToBackend, resolvePostLoginDestination } from '../../../../../lib/auth-cookies';
 
@@ -58,15 +59,19 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       refreshToken?: unknown;
       expiresIn?: unknown;
       next?: unknown;
-      user?: unknown;
+      user?: { role?: string | null } | null;
     };
     if (typeof session.accessToken !== 'string' || typeof session.refreshToken !== 'string') {
       return NextResponse.json({ error: 'login_unavailable' }, { status: 502 });
     }
+    const sessionPersona = normalizePersonaCookie(persona);
+    const destination = sessionPersona
+      ? resolvePostLoginDestination(req, session.next, sessionPersona)
+      : resolveRoleLanding(session.user?.role, session.next);
     const out = NextResponse.json(
       {
         ok: true,
-        next: resolvePostLoginDestination(req, session.next, normalizePersonaCookie(persona)),
+        next: destination,
         user: session.user,
       },
       { status: 200 },

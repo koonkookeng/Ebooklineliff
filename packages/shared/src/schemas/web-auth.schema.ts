@@ -6,7 +6,7 @@
 // The `Account.provider` column is a free-form String, so new providers can be added
 // without a database enum migration.
 import { z } from 'zod';
-import { PersonaEnum, PERSONA_HOME, type Persona } from './persona-auth.schema';
+import { PersonaEnum, PERSONA_HOME, personaForRole, type Persona } from './persona-auth.schema';
 
 /** Interactive browser providers that redirect through an authorization-code flow. */
 export const WebAuthProviderEnum = z.enum(['LINE_WEB', 'GOOGLE']);
@@ -98,8 +98,49 @@ export function resolvePersonaNext(persona: Persona | undefined, next: unknown):
   if (!persona) return sanitizeNextPath(next);
   const home = PERSONA_HOME[persona];
   const clean = sanitizeNextPath(next, home);
+  const { pathname, suffix } = splitDestination(clean);
+  // Generic entry defaults never keep creators/admins on the client home.
+  if (pathname === '/' || (pathname === '/storefront' && persona !== 'CLIENT')) {
+    return `${home}${suffix}`;
+  }
   const owner = personaRouteOwnerForNext(clean);
   return owner === null || owner === persona ? clean : home;
+}
+
+/** Path component of a sanitised same-origin destination (no query/hash). */
+function splitDestination(destination: string): { pathname: string; suffix: string } {
+  const pathname = destination.split(/[?#]/, 1)[0] || '/';
+  return { pathname, suffix: destination.slice(pathname.length) };
+}
+
+/**
+ * Role-derived post-login landing for flows where the user did not pick a
+ * persona tab first (LIFF rich-menu auto-login, QR handoff, magic link from
+ * the generic `/login`, post-login success screen).
+ *
+ * CLIENT (MEMBER)      -> /storefront
+ * CREATOR (SELLER etc) -> /merchant
+ * ADMIN (HQ roles)     -> /admin
+ *
+ * An explicit deep link is preserved only when it belongs to the user's
+ * persona frontend (or is a shared discovery route). Generic defaults such as
+ * `/` and `/storefront` fall back to the role's own home so creators and
+ * admins never land on the client frontend by accident.
+ */
+export function resolveRoleLanding(role: string | null | undefined, next?: unknown): string {
+  const persona = personaForRole(role) ?? 'CLIENT';
+  const home = PERSONA_HOME[persona];
+  if (next === undefined || next === null || next === '') return home;
+  const clean = sanitizeNextPath(next, home);
+  const { pathname, suffix } = splitDestination(clean);
+  // Root/storefront defaults (including `?tenant=…` variants) belong to the
+  // client frontend; other personas go to their own home instead of looping.
+  if (pathname === '/' || pathname === '/storefront') return `${home}${suffix}`;
+  if (/^\/(auth|api|login|signup|scan-login)(\/|$)/i.test(pathname)) return home;
+  const owner = personaRouteOwnerForNext(clean);
+  if (owner === persona) return clean;
+  if (owner === null) return clean;
+  return home;
 }
 
 export const WebAuthStartInputSchema = z.object({

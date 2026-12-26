@@ -3,6 +3,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { resolveRoleLanding } from '@repo/shared';
 import { QrCodeDisplay, type QrDisplayStatus } from './qr-code-display';
 
 type Flow = 'QR_INIT' | 'QR_PENDING' | 'QR_SCANNED' | 'SUCCESS' | 'EXPIRED' | 'ERROR';
@@ -54,10 +55,14 @@ export function DesktopQrLogin({ tenantId }: { tenantId: string }) {
         body: JSON.stringify({ code, deviceFingerprint: deviceFingerprint() }),
       });
       if (!res.ok) throw new Error('QR handoff failed');
+      const handoff = (await res.json().catch(() => null)) as
+        | { role?: string | null; next?: string | null }
+        | null;
+      const destination = resolveRoleLanding(handoff?.role, handoff?.next ?? undefined);
       doneRef.current = true;
       setFlow('SUCCESS');
       setTimeout(() => {
-        window.location.href = '/admin';
+        window.location.href = destination;
       }, 600);
     },
     [],

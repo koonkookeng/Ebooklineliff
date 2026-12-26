@@ -2,8 +2,8 @@
 
 // SSOT screenshot/2_login/login.md § /login/success progress bar.
 // Canonical: apps/frontend/app/login/success/success-redirect.tsx
-// - 3-second countdown to the Hub with a visible progress bar; the user can
-//   leave immediately or sign out. Cleans its timer on unmount.
+// - 3-second countdown to the role's persona frontend with a visible progress
+//   bar; the user can leave immediately or sign out. Cleans its timer on unmount.
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LogoutButton } from './logout-button';
@@ -11,7 +11,13 @@ import styles from '../login.module.css';
 
 const TOTAL_SEC = 3;
 
-export function SuccessRedirect() {
+export function SuccessRedirect({
+  destination,
+  personaLabel,
+}: {
+  destination: string;
+  personaLabel: string;
+}) {
   const router = useRouter();
   const [remaining, setRemaining] = useState(TOTAL_SEC);
 
@@ -22,11 +28,11 @@ export function SuccessRedirect() {
       setRemaining(left);
       if (left <= 0) {
         clearInterval(timer);
-        router.replace('/');
+        router.replace(destination);
       }
     }, 100);
     return () => clearInterval(timer);
-  }, [router]);
+  }, [destination, router]);
 
   const pct = Math.round(((TOTAL_SEC - remaining) / TOTAL_SEC) * 100);
 
@@ -39,18 +45,18 @@ export function SuccessRedirect() {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={pct}
-          aria-label="ความคืบหน้ากลับไปหน้า Hub"
+          aria-label={`ความคืบหน้ากลับไปยัง ${personaLabel} Frontend`}
         >
           <div className={styles.progressFill} style={{ width: `${pct}%` }} />
         </div>
         <p className={styles.progressCaption}>
-          <span>กำลังพากลับไปหน้า Hub…</span>
+          <span>กำลังพาไปยัง {personaLabel} Frontend…</span>
           <span>{Math.ceil(remaining)} วินาที</span>
         </p>
       </div>
       <div className={styles.successActions}>
-        <a className={`${styles.button} ${styles.primary}`} href="/">
-          ไปยัง Hub
+        <a className={`${styles.button} ${styles.primary}`} href={destination}>
+          ไปยัง {personaLabel} Frontend
         </a>
         <LogoutButton />
       </div>

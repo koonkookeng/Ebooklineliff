@@ -48,8 +48,11 @@ function main(): void {
     assert.ok(page.includes('maskEmail'), 'account is masked');
     assert.equal((page.match(/<h1/g) ?? []).length, 1, 'exactly one h1');
 
+    assert.ok(page.includes('personaForRole') && page.includes('personaHomePath'), 'success routes by account role');
+    assert.ok(page.includes('destination={destination}'), 'role destination passed to the countdown');
+
     const redirect = readFileSync(`${LOGIN_DIR}/success/success-redirect.tsx`, 'utf8');
-    assert.ok(redirect.includes("router.replace('/')"), 'progress bar leads to the Hub');
+    assert.ok(redirect.includes('router.replace(destination)'), 'progress bar leads to the role persona frontend');
     assert.ok(redirect.includes('role="progressbar"') && redirect.includes('aria-valuenow'), 'accessible progress');
     assert.ok(redirect.includes('clearInterval'), 'timer cleanup');
     assert.ok(readFileSync(`${LOGIN_DIR}/success/logout-button.tsx`, 'utf8').includes("fetch('/api/auth/logout'"), 'sign-out wired');

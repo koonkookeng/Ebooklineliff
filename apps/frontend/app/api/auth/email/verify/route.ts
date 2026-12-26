@@ -1,11 +1,11 @@
 // SSOT Phase 131 §6.5 — Email magic-link verification (single-use)
 // Canonical: apps/frontend/app/api/auth/email/verify/route.ts
 import { NextResponse, type NextRequest } from 'next/server';
+import { resolveRoleLanding } from '@repo/shared';
 import {
   applySessionCookies,
   postToBackend,
   publicAppOrigin,
-  resolvePostLoginDestination,
 } from '../../../../../lib/auth-cookies';
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
@@ -24,11 +24,15 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       refreshToken?: unknown;
       expiresIn?: unknown;
       next?: unknown;
+      user?: { role?: string | null } | null;
     };
     if (typeof session.accessToken !== 'string' || typeof session.refreshToken !== 'string') {
       return NextResponse.redirect(new URL('/login?error=magic_link_invalid', origin));
     }
-    const destination = resolvePostLoginDestination(req, session.next, null);
+    // Magic links carry no persona cookie: route the account to its own
+    // frontend (CLIENT /storefront, CREATOR /merchant, ADMIN /admin) while
+    // preserving same-persona deep links.
+    const destination = resolveRoleLanding(session.user?.role, session.next);
     const out = NextResponse.redirect(new URL(destination, origin));
     applySessionCookies(out, {
       accessToken: session.accessToken,

@@ -1,9 +1,9 @@
 // Persona-specific signup entry: /signup/client, /signup/creator, /signup/admin.
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { sanitizeNextPath } from '@repo/shared';
+import { resolvePersonaNext } from '@repo/shared';
 import { SignupPanel } from '../signup-panel';
-import { PERSONA_LIST, personaHomePath, personaRouteOwner, type PersonaId } from '../../../lib/personas';
+import { PERSONA_LIST, type PersonaId } from '../../../lib/personas';
 
 export const metadata = {
   title: 'สมัครสมาชิก',
@@ -28,9 +28,7 @@ export default async function PersonaSignupPage({
   const query = (await searchParams) ?? {};
   const headerStore = await headers();
   const tenant = query.tenant ?? headerStore.get('x-tenant-identifier') ?? 'default';
-  const requestedNext = sanitizeNextPath(query.next, personaHomePath(persona));
-  const nextOwner = personaRouteOwner(requestedNext);
-  const next = nextOwner === null || nextOwner === persona ? requestedNext : personaHomePath(persona);
+  const next = resolvePersonaNext(persona, query.next);
 
   return <SignupPanel persona={persona} tenant={tenant} next={next} error={query.error} />;
 }

@@ -2,7 +2,7 @@
 // Canonical: .../qr-sync/application/use-cases/authorize-qr-session.use-case.ts
 import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
-import { ConfirmQrAuthPayloadSchema } from '@repo/shared';
+import { ConfirmQrAuthPayloadSchema, resolveRoleLanding } from '@repo/shared';
 import { PrismaService } from '../../../../../infra/database/prisma.service';
 import { TokenService } from '../../../services/token.service';
 import { RedisQrCacheRepository } from '../../infrastructure/repositories/redis-qr-cache.repository';
@@ -178,7 +178,7 @@ export class AuthorizeQrSessionUseCase {
     deviceFingerprint: string;
     ipAddress: string;
     userAgent: string;
-  }): Promise<{ accessToken: string; refreshToken: string; expiresIn: number; userId: string; tenantId: string }> {
+  }): Promise<{ accessToken: string; refreshToken: string; expiresIn: number; userId: string; tenantId: string; role: string; next: string }> {
     const state = await this.cache.consume(input.qrToken).catch(() => null);
     if (!state || state.status !== 'AUTHORIZED' || !state.oneTimeCodeHash || !state.authorizedUserId) {
       throw new BadRequestException('QR_INVALID_STATE');
@@ -222,7 +222,15 @@ export class AuthorizeQrSessionUseCase {
         data: { userId: user.id, tenantId: state.tenantId, event: 'QR_DESKTOP_LOGIN', ipAddress: input.ipAddress, userAgent: input.userAgent, metadata: { qrToken: input.qrToken } },
       })
       .catch(() => undefined);
-    return { accessToken: pair.accessToken, refreshToken: pair.refreshToken, expiresIn: pair.expiresIn, userId: user.id, tenantId: state.tenantId };
+    return {
+      accessToken: pair.accessToken,
+      refreshToken: pair.refreshToken,
+      expiresIn: pair.expiresIn,
+      userId: user.id,
+      tenantId: state.tenantId,
+      role: user.role,
+      next: resolveRoleLanding(user.role),
+    };
   }
 
   private async toRejected(qrToken: string, tenantId: string, reason: string, userId?: string): Promise<void> {

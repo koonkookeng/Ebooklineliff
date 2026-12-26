@@ -13,7 +13,7 @@ import { PrismaService } from '../../infra/database/prisma.service';
 import { AuthService, type AuthRequestContext } from './services/auth.service';
 import { WebAuthService } from './services/web-auth.service';
 import { LineOAuthAdapter, type LineProfile } from './adapters/line-oauth.adapter';
-import type { LiffAuthHandshake, LiffAuthResponse } from '@repo/shared';
+import { resolveRoleLanding, type LiffAuthHandshake, type LiffAuthResponse } from '@repo/shared';
 
 export interface LiffSessionResponse extends LiffAuthResponse {
   refreshToken: string;
@@ -110,7 +110,9 @@ export class LiffAuthService {
       refreshToken: session.refreshToken,
       sessionId: session.sessionId,
       expiresIn: session.expiresIn,
-      next: '/storefront',
+      // Role-separated post-login landing: MEMBER -> /storefront,
+      // SELLER/INSTRUCTOR -> /merchant, ADMIN roles -> /admin.
+      next: resolveRoleLanding(provisioned.user.role),
       user: {
         id: provisioned.user.id,
         lineUserId,

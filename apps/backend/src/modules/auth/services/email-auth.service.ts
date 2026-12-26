@@ -18,6 +18,7 @@ import {
   MagicLinkRecordSchema,
   MagicLinkRequestSchema,
   MagicLinkVerifySchema,
+  resolveRoleLanding,
   sanitizeNextPath,
   type MagicLinkRecord,
   type WebAuthSessionResponse,
@@ -116,6 +117,9 @@ export class EmailAuthService {
       ctx,
     );
     const session = await this.auth.createSessionForUser(provisioned.user, record.tenantId, ctx);
+    // Magic links have no persona tab cookie: route the account to the
+    // frontend matching its role and keep only same-persona deep links.
+    const next = resolveRoleLanding(provisioned.user.role, record.next);
 
     return {
       accessToken: session.accessToken,
@@ -123,7 +127,7 @@ export class EmailAuthService {
       expiresIn: session.expiresIn,
       sessionId: session.sessionId,
       isNewUser: provisioned.isNew,
-      next: sanitizeNextPath(record.next),
+      next,
       user: {
         id: session.user.id,
         displayName: session.user.displayName,

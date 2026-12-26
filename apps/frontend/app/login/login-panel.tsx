@@ -26,6 +26,10 @@ interface LoginPanelProps {
   next: string;
   error?: string;
   persona?: PersonaId | string;
+  /** True when the user opened /login/client|creator|admin (an explicit
+   *  persona choice). Generic /login leaves it false so OAuth/password land on
+   *  the frontend matching the authenticated account's role. */
+  personaExplicit?: boolean;
 }
 
 type EmailState = 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
@@ -57,7 +61,13 @@ function Crest() {
   );
 }
 
-export function LoginPanel({ tenant, next, error, persona: personaProp = 'CLIENT' }: LoginPanelProps) {
+export function LoginPanel({
+  tenant,
+  next,
+  error,
+  persona: personaProp = 'CLIENT',
+  personaExplicit = true,
+}: LoginPanelProps) {
   const persona = normalizePersona(personaProp);
   const personaDef = PERSONA_DEFINITIONS[persona];
   const [email, setEmail] = useState('');
@@ -71,7 +81,8 @@ export function LoginPanel({ tenant, next, error, persona: personaProp = 'CLIENT
   // A fetch() cannot complete the redirect — and POSTing to the backend path
   // /api/v1/auth/web/start is rejected by the edge middleware (401).
   function requestOAuthStart(provider: 'line' | 'google'): void {
-    const params = new URLSearchParams({ provider, tenant, persona, next });
+    const params = new URLSearchParams({ provider, tenant, next });
+    if (personaExplicit) params.set('persona', persona);
     window.location.assign(`/api/auth/start?${params.toString()}`);
   }
 
@@ -214,7 +225,7 @@ export function LoginPanel({ tenant, next, error, persona: personaProp = 'CLIENT
             <div className={styles.divider}>หรือเข้าสู่ระบบด้วยอีเมลและรหัสผ่าน</div>
 
             <PasswordLoginForm
-              persona={persona}
+              persona={personaExplicit ? persona : undefined}
               tenant={tenant}
               next={next}
               email={email}

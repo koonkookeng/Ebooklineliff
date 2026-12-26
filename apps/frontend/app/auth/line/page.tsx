@@ -25,7 +25,7 @@ export default async function LineAutoLoginPage({
   const headerStore = await headers();
   const rawTenant = query.tenant ?? headerStore.get('x-tenant-identifier') ?? 'default';
   const tenant = TENANT_RE.test(rawTenant) ? rawTenant : 'default';
-  const next = safeDestination(query.next);
+  const next = query.next ? safeDestination(query.next) : '';
   const liffId =
     process.env.NEXT_PUBLIC_LINE_LIFF_ID ??
     process.env.NEXT_PUBLIC_LIFF_ID ??

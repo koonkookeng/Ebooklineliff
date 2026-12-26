@@ -655,7 +655,7 @@ async function main(): Promise<void> {
       );
       const parsed = WebAuthSessionResponseSchema.parse(session);
       assert.equal(parsed.isNewUser, true);
-      assert.equal(parsed.next, '/');
+      assert.equal(parsed.next, '/storefront', 'new MEMBER lands on the client frontend');
       assert.equal(parsed.user.tenantId, TENANT_ID);
       assert.equal(parsed.user.email, 'line@example.com');
       assert.equal(await runtime.redis.get(`webauth:state:${started.state}`), null, 'state is consumed');

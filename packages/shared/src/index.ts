@@ -23,6 +23,7 @@ export {
   pkceChallengeFromVerifier,
   personaRouteOwnerForNext,
   resolvePersonaNext,
+  resolveRoleLanding,
 } from './schemas/web-auth.schema';
 export type {
   WebAuthProvider,

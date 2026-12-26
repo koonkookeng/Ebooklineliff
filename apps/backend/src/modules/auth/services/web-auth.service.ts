@@ -18,6 +18,7 @@ import {
   WebAuthCallbackInputSchema,
   WebAuthStartInputSchema,
   resolvePersonaNext,
+  resolveRoleLanding,
   roleAllowedForPersona,
   type OAuthStateRecord,
   type WebAuthStartResponse,
@@ -176,7 +177,9 @@ export class WebAuthService {
       expiresIn: session.expiresIn,
       sessionId: session.sessionId,
       isNewUser: provisioned.isNew,
-      next: resolvePersonaNext(record.persona, record.next),
+      next: record.persona
+        ? resolvePersonaNext(record.persona, record.next)
+        : resolveRoleLanding(provisioned.user.role, record.next),
       user: {
         id: session.user.id,
         displayName: session.user.displayName,

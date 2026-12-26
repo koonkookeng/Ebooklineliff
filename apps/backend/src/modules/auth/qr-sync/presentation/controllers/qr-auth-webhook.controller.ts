@@ -167,7 +167,7 @@ export class QrAuthWebhookController {
     @Body() body: { code?: string; deviceFingerprint?: string },
     @Req() req: WebReq,
     @Res() reply: WebReply,
-  ): Promise<{ userId: string; tenantId: string }> {
+  ): Promise<{ userId: string; tenantId: string; role: string; next: string }> {
     if (!body?.code || !body?.deviceFingerprint) throw new BadRequestException('Missing handoff payload');
     const result = await this.authorizeQr.complete({
       qrToken,
@@ -182,6 +182,11 @@ export class QrAuthWebhookController {
       cookie(SESSION_COOKIE, result.accessToken, result.expiresIn),
       cookie(REFRESH_COOKIE, result.refreshToken, 7 * 24 * 60 * 60),
     ]);
-    return { userId: result.userId, tenantId: result.tenantId };
+    return {
+      userId: result.userId,
+      tenantId: result.tenantId,
+      role: result.role,
+      next: result.next,
+    };
   }
 }

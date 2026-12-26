@@ -5,6 +5,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ACCESS_MAX_AGE_SEC, REFRESH_MAX_AGE_SEC, SESSION_COOKIE, SESSION_COOKIE_PLAIN, backendBaseUrl } from '../../../lib/auth-cookies';
+import { PERSONA_DEFINITIONS, personaForRole, personaHomePath } from '../../../lib/personas';
 import { SuccessRedirect } from './success-redirect';
 import styles from '../login.module.css';
 
@@ -53,6 +54,11 @@ export default async function LoginSuccessPage() {
   if (!token) redirect('/login');
 
   const profile = await loadProfile(token);
+  // Same role -> persona separation as LIFF/QR/web callbacks: each account
+  // continues into its own frontend (CLIENT / CREATOR / ADMIN HQ).
+  const persona = personaForRole(profile?.role) ?? 'CLIENT';
+  const destination = personaHomePath(persona);
+  const personaLabel = PERSONA_DEFINITIONS[persona].name;
 
   return (
     <main className={styles.page}>
@@ -91,7 +97,7 @@ export default async function LoginSuccessPage() {
           </div>
         </dl>
 
-        <SuccessRedirect />
+        <SuccessRedirect destination={destination} personaLabel={personaLabel} />
 
         <div className={styles.toast} role="status">
           <span className={styles.toastIcon} aria-hidden="true">
