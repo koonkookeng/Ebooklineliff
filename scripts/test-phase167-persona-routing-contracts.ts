@@ -223,6 +223,12 @@ async function main(): Promise<void> {
       'apps/backend/src/modules/auth/qr-sync/presentation/controllers/qr-auth-webhook.controller.ts',
     );
     assert.ok(controller.includes('role: result.role') && controller.includes('next: result.next'), 'QR response exposes role/next');
+
+    const richMenu = read('scripts/ops/line-rich-menu.mjs');
+    assert.ok(richMenu.includes('https://miniapp.line.me/${liffId}?next='), 'rich menu opens LIFF root with next');
+    assert.ok(richMenu.includes("liffUrl('/storefront')"), 'rich menu links client storefront home');
+    assert.ok(richMenu.includes("liffUrl('/library')"), 'rich menu links client library');
+    ok('Rich Menu URLs target client home + library through LIFF auto-login');
   }
 
   // 5. Frontend flows route by role instead of hard-coded /storefront or /admin.
