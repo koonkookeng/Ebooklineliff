@@ -196,3 +196,118 @@
 }
 @media (max-width: 1279px) { .ctxPills { display: none; } }
 @media (max-width: 640px) { .shellSwitch { display: none; } .kbd { display: none; } }
+
+/* === Account menu (shared top-right identity + logout control) ===
+   Standard account-dropdown pattern: user avatar/initials + display name in
+   the header, dropdown with profile link and sign-out. Uses --pt-* tokens in
+   the persona shells and falls back to --sv-* when mounted in DashboardShell /
+   SovereignFrame. All interactive targets keep a 40-44px touch height. */
+.accountWrap { position: relative; display: inline-flex; align-items: center; flex: none; }
+.accountTrigger {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 4px 10px 4px 4px;
+  border-radius: 999px; border: 1px solid var(--pt-line, var(--sv-border, rgba(148, 163, 184, 0.16)));
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--pt-fg, var(--sv-text, #e8eef7));
+  font: inherit; cursor: pointer; white-space: nowrap;
+}
+.accountTrigger:hover,
+.accountTrigger[aria-expanded='true'] {
+  border-color: var(--pt-line-strong, var(--sv-border-strong, rgba(148, 163, 184, 0.32)));
+  background: rgba(255, 255, 255, 0.07);
+}
+.accountTrigger:focus-visible,
+.accountLogin:focus-visible,
+.accountMenuItem:focus-visible {
+  outline: 2px solid var(--pt-accent, var(--sv-emerald, #10b981));
+  outline-offset: 2px;
+}
+.accountLoading { pointer-events: none; }
+.accountAvatar {
+  width: 34px; height: 34px; border-radius: 50%; flex: none;
+  display: inline-grid; place-items: center; overflow: hidden;
+  background: linear-gradient(135deg, var(--pt-accent, var(--sv-emerald, #10b981)), #047857);
+  color: #04120c; font-size: 13px; font-weight: 800; line-height: 1;
+}
+.accountAvatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.accountAvatarInitial { color: #04120c; }
+.accountAvatarAnon {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--pt-muted, var(--sv-muted, #93a7bf));
+  border: 1px solid var(--pt-line, var(--sv-border, rgba(148, 163, 184, 0.16)));
+}
+.accountAvatarLg { width: 40px; height: 40px; font-size: 15px; }
+.accountSkeleton {
+  width: 64px; height: 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.accountMeta { display: none; flex-direction: column; align-items: flex-start; line-height: 1.2; text-align: left; max-width: 150px; }
+.accountName {
+  max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 13px; font-weight: 700;
+  color: var(--pt-fg, var(--sv-text, #e8eef7));
+}
+.accountRole {
+  max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 10.5px; color: var(--pt-muted, var(--sv-muted, #93a7bf));
+}
+.accountChevron {
+  font-size: 10px; color: var(--pt-muted, var(--sv-muted, #93a7bf));
+  transition: transform 120ms ease; flex: none;
+}
+.accountTrigger[aria-expanded='true'] .accountChevron { transform: rotate(180deg); }
+.accountLogin {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 4px 12px; border-radius: 999px;
+  border: 1px solid var(--pt-line, var(--sv-border, rgba(148, 163, 184, 0.16)));
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--pt-fg, var(--sv-text, #e8eef7));
+  text-decoration: none; font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.accountLogin:hover {
+  border-color: var(--pt-line-strong, var(--sv-border-strong, rgba(148, 163, 184, 0.32)));
+  background: rgba(255, 255, 255, 0.07);
+}
+.accountMenu {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 70;
+  width: 260px; max-width: calc(100vw - 24px); padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--pt-line-strong, var(--sv-border-strong, rgba(148, 163, 184, 0.32)));
+  background: var(--pt-surface-solid, var(--sv-surface-solid, #0f1b2d));
+  color: var(--pt-fg, var(--sv-text, #e8eef7));
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+.accountMenuHead { display: flex; align-items: center; gap: 10px; padding: 8px; }
+.accountMenuHeadText { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.accountMenuHeadText strong {
+  font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--pt-fg, var(--sv-text, #e8eef7));
+}
+.accountMenuHeadText span {
+  font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--pt-muted, var(--sv-muted, #93a7bf));
+}
+.accountMenuDivider {
+  height: 1px; margin: 4px 6px;
+  background: var(--pt-line, var(--sv-border, rgba(148, 163, 184, 0.16)));
+}
+.accountMenuItem {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  min-height: 40px; padding: 8px 10px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--pt-fg, var(--sv-text, #e8eef7));
+  text-decoration: none; font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+}
+.accountMenuItem:hover { background: rgba(255, 255, 255, 0.06); }
+.accountMenuItem:disabled { opacity: 0.6; cursor: wait; }
+.accountMenuIcon { width: 18px; display: inline-grid; place-items: center; flex: none; }
+.accountLogout { color: #fca5a5; }
+.accountLogout:hover { background: rgba(248, 113, 113, 0.12); }
+
+@media (min-width: 720px) { .accountMeta { display: flex; } }
+@media (max-width: 640px) {
+  .accountMenu {
+    position: fixed; left: 12px; right: 12px; top: auto; width: auto; max-width: none;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    border-radius: 16px;
+  }
+}

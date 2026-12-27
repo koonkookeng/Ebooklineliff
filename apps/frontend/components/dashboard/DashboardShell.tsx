@@ -7,6 +7,7 @@
 // - Sovereign Apex visual (Deep Navy Slate / Emerald / Gold).
 import React, { useState } from 'react';
 import { MerchantSidebar } from './MerchantSidebar';
+import { AccountMenu } from '../main-template/AccountMenu';
 import type { DashboardStatus } from '../../lib/dashboard/dashboard-client';
 import s from './dashboard.module.css';
 
@@ -48,6 +49,9 @@ export function DashboardShell({
               <div className={s.topbarTitle}>Merchant Command Center</div>
               <div className={s.topbarSub}>กำลังโหลดข้อมูลร้านค้าอย่างปลอดภัย…</div>
             </div>
+            <div className={s.topbarRight}>
+              <AccountMenu persona="CREATOR" />
+            </div>
           </div>
           <div className={s.content}>
             <div className={s.skeleton} style={{ height: 120 }} />
@@ -71,6 +75,7 @@ export function DashboardShell({
           </div>
           <div className={s.topbarRight}>
             <span className={s.envPill}><span className={s.envDot} aria-hidden="true" />LIVE TENANT</span>
+            <AccountMenu persona="CREATOR" />
           </div>
         </header>
         {status === 'LOADING' && <div className={s.progressBar} aria-busy="true" aria-label="กำลังโหลดข้อมูล" />}

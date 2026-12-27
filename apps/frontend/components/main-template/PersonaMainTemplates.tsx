@@ -17,6 +17,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { PERSONA_DEFINITIONS, personaHomePath, type PersonaId } from '../../lib/personas';
 import { personaRouteOwner } from '../../lib/persona-routes';
 import { useCartStore } from '../../stores/useCartStore';
+import { AccountMenu } from './AccountMenu';
 import s from './persona-templates.module.css';
 
 const IMMERSIVE_PREFIXES = [
@@ -333,10 +334,7 @@ export function ClientMainTemplate({ children }: { children: React.ReactNode }) 
             🛒
             {cartCount > 0 ? <span className={s.cartBadge}>{cartCount}</span> : null}
           </Link>
-          <Link className={s.avatar} href="/profile" aria-label="โปรไฟล์ของฉัน" title="X-2FA-Verified">
-            <span aria-hidden="true">👤</span>
-            <span className={s.twoFA} aria-hidden="true" />
-          </Link>
+          <AccountMenu persona="CLIENT" />
         </div>
       </header>
       {isHub ? (
@@ -411,7 +409,7 @@ export function CreatorMainTemplate({ children }: { children: React.ReactNode })
           <TenantSwitcher label="Tenant:" />
           <Link className={s.pill} href={`/merchant/studio${q}`}>⬆ Media / Chunk Queue</Link>
           <Link className={s.pill} href={`/seller/finance${q}`}>Ledger · WHT 3%/5% · 50 ทวิ</Link>
-          <Link className={s.pill} href="/login/creator">เข้าสู่ระบบ Creator</Link>
+          <AccountMenu persona="CREATOR" />
         </div>
       </header>
       <div className={`${s.layout} ${s.layoutStudio}`}>
@@ -449,7 +447,7 @@ export function AdminMainTemplate({ children }: { children: React.ReactNode }) {
           <span className={s.pill} title="กรองตามช่วงวันที่/สกุลเงินที่หน้า Analytics">📅 Global Date/Currency Filter</span>
           <span className={`${s.pill} ${s.pillOk}`}><span className={s.dot} aria-hidden="true" />SLA 99.9%+</span>
           <span className={s.pill}>Circuit Breaker: ปกติ</span>
-          <Link className={s.pill} href="/login/admin">เข้าสู่ระบบ Admin</Link>
+          <AccountMenu persona="ADMIN" />
         </div>
       </header>
       <div className={`${s.layout} ${s.layoutStudio}`}>

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { AccountMenu } from '../main-template/AccountMenu';
 import s from './dashboard.module.css';
 
 type NavItem = { href: string; label: string };
@@ -34,6 +35,7 @@ export function SovereignFrame({
           <div className={s.topbarRight}>
             {actions}
             <span className={s.envPill}><span className={s.envDot} aria-hidden="true" />SOVEREIGN</span>
+            <AccountMenu />
           </div>
         </header>
         {nav && nav.length > 0 ? (
