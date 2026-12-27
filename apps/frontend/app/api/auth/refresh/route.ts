@@ -2,14 +2,14 @@
 // Canonical: apps/frontend/app/api/auth/refresh/route.ts
 import { NextResponse, type NextRequest } from 'next/server';
 import {
-  REFRESH_COOKIE,
   applySessionCookies,
   clearSessionCookies,
   postToBackend,
+  readRefreshCookie,
 } from '../../../../lib/auth-cookies';
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value;
+  const refreshToken = readRefreshCookie(req);
   if (!refreshToken) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }

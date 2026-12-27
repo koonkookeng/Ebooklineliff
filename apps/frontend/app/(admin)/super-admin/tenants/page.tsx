@@ -45,7 +45,9 @@ interface MetricsResponse {
   platformGMV: number;
 }
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
+// Same-origin BFF proxy keeps the HttpOnly session cookie usable on both
+// http://localhost and the HTTPS tunnel.
+const TENANTS_API = '/api/v1/super-admin/tenants';
 
 export default function SuperAdminTenantsPage() {
   const [uiState, setUiState] = useState<TenantUiState>('TENANT_INIT');
@@ -97,7 +99,7 @@ export default function SuperAdminTenantsPage() {
         ...(filters.search && { search: filters.search }),
       });
 
-      const res = await fetch(`${BACKEND_URL}/api/v1/super-admin/tenants?${params}`, {
+      const res = await fetch(`${TENANTS_API}?${params}`, {
         headers: { Accept: 'application/json' },
         credentials: 'include',
       });
@@ -120,7 +122,7 @@ export default function SuperAdminTenantsPage() {
     try {
       // This would be a separate metrics endpoint in a real implementation
       // For now, compute from tenants data
-      const res = await fetch(`${BACKEND_URL}/api/v1/super-admin/tenants?limit=1000`, {
+      const res = await fetch(`${TENANTS_API}?limit=1000`, {
         headers: { Accept: 'application/json' },
         credentials: 'include',
       });
@@ -160,7 +162,7 @@ export default function SuperAdminTenantsPage() {
     }
     let active = true;
     setDetailLoading(true);
-    fetch(`${BACKEND_URL}/api/v1/super-admin/tenants/${encodeURIComponent(detailTenantId)}`, {
+    fetch(`${TENANTS_API}/${encodeURIComponent(detailTenantId)}`, {
       headers: { Accept: 'application/json' },
       credentials: 'include',
     })
@@ -186,7 +188,7 @@ export default function SuperAdminTenantsPage() {
 
   const handleStatusChange = async (tenantId: string, status: string, reason?: string) => {
     try {
-      const res = await fetch(`${BACKEND_URL}/api/v1/super-admin/tenants/${tenantId}/status`, {
+      const res = await fetch(`${TENANTS_API}/${tenantId}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -204,7 +206,7 @@ export default function SuperAdminTenantsPage() {
 
   const handlePackageChange = async (tenantId: string, packageTier: string) => {
     try {
-      const res = await fetch(`${BACKEND_URL}/api/v1/super-admin/tenants/${tenantId}/package`, {
+      const res = await fetch(`${TENANTS_API}/${tenantId}/package`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -222,7 +224,7 @@ export default function SuperAdminTenantsPage() {
 
   const handleDomainVerify = async (tenantId: string, domain: string) => {
     try {
-      const res = await fetch(`${BACKEND_URL}/api/v1/super-admin/tenants/${tenantId}/domains/${domain}/verify`, {
+      const res = await fetch(`${TENANTS_API}/${tenantId}/domains/${domain}/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -239,7 +241,7 @@ export default function SuperAdminTenantsPage() {
 
   const handleCachePurge = async (tenantId: string) => {
     try {
-      const res = await fetch(`${BACKEND_URL}/api/v1/super-admin/tenants/${tenantId}/cache/purge`, {
+      const res = await fetch(`${TENANTS_API}/${tenantId}/cache/purge`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -257,7 +259,7 @@ export default function SuperAdminTenantsPage() {
   const handleProvisionTenant = async (data: any) => {
     setProvisioningLoading(true);
     try {
-      const res = await fetch(`${BACKEND_URL}/api/v1/super-admin/tenants`, {
+      const res = await fetch(`${TENANTS_API}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

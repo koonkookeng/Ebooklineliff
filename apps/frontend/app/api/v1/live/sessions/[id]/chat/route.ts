@@ -1,5 +1,6 @@
 // SSOT Phase 099 BDD-2 — Live chat history/post proxy (member JWT)
 // Canonical: apps/frontend/app/api/v1/live/sessions/[id]/chat/route.ts
+import { backendBaseUrl } from '../../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -13,7 +14,7 @@ function forward(req: Request): Record<string, string> {
 }
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const res = await fetch(`${backend}/api/v1/live/sessions/${encodeURIComponent((await params).id)}/chat`, {
       headers: { ...(forward(req)), ...clientIpHeaders(req) },
@@ -25,7 +26,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const body = await req.json().catch(() => null);
   try {
     const res = await fetch(`${backend}/api/v1/live/sessions/${encodeURIComponent((await params).id)}/chat`, {

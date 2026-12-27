@@ -1,9 +1,10 @@
 // SSOT Phase 011 §6 — Shipping quote proxy (<300ms warm)
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const body = await req.json();
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };

@@ -2,11 +2,12 @@
 // Canonical: apps/frontend/app/api/v1/preview/ebook/chunk/route.ts
 // - Forwards x-user-id / x-line-user-id so the gatekeeper keys per viewer;
 //   upstream 403 PREVIEW_LIMIT_EXCEEDED surfaces untouched for the paywall.
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const productId = url.searchParams.get('productId');
   const page = url.searchParams.get('page');

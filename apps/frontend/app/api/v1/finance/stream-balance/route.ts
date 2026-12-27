@@ -1,8 +1,9 @@
 // SSOT Phase 081 Task 6 — Balance SSE stream proxy (auth passthrough)
 // Canonical: apps/frontend/app/api/v1/finance/stream-balance/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { clientIpHeaders } from '@/lib/client-ip';
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const tenant = new URL(req.url).searchParams.get('tenant') ?? 'default';
   const headers: Record<string, string> = { Accept: 'text/event-stream', 'x-tenant-id': tenant };
   const auth = req.headers.get('authorization');

@@ -1,10 +1,11 @@
 // SSOT Phase 035 Task 4 — Latest-audit proxy (JWT passthrough)
 // Canonical: apps/frontend/app/api/v1/line-sandbox/latest/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const qs = new URL(req.url).searchParams.toString();
   if (!new URL(req.url).searchParams.get('tenantId')) {
     return NextResponse.json({ message: 'Missing tenant id' }, { status: 400 });

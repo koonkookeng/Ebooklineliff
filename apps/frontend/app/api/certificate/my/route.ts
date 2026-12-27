@@ -1,10 +1,11 @@
 // SSOT Phase 048 — User certificates list proxy (JWT auth).
 // Canonical: apps/frontend/app/api/certificate/my/route.ts
+import { backendBaseUrl } from '../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const h: Record<string, string> = { 'content-type': 'application/json' };
   const auth = req.headers.get('authorization');
   const cookie = req.headers.get('cookie');

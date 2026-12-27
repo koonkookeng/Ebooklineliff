@@ -402,7 +402,7 @@ function sectionParity(): void {
     'apps/frontend/app/api/v1/live/sessions/[id]/raise/route.ts',
     'apps/frontend/app/api/v1/live/polls/[pollId]/vote2/route.ts',
   ]) {
-    assert.ok(readFileSync(p, 'utf8').includes('localhost:4000'), `proxy missing backend: ${p}`);
+    assert.ok(readFileSync(p, 'utf8').includes('backendBaseUrl'), `proxy missing backend: ${p}`);
   }
   const overlay = readFileSync('apps/frontend/components/live/LiveInteractionOverlay.tsx', 'utf8');
   assert.ok(overlay.includes('liveChatWindow') && overlay.includes('raiseHand'), 'overlay window-50 + raise');

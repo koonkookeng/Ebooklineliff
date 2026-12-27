@@ -1,9 +1,10 @@
 // SSOT Phase 109 §6 — KYC documents proxy (120s presigned URLs)
+import { backendBaseUrl } from '../../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request, { params }: { params: Promise<{ userId: string }> }) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const headers: Record<string, string> = {};
     const auth = req.headers.get('authorization');

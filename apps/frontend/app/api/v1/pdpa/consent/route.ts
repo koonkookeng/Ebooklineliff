@@ -1,10 +1,11 @@
 // SSOT Phase 129 §5 — PDPA consent proxy (JWT cookie passthrough)
 // Canonical: apps/frontend/app/api/v1/pdpa/consent/route.ts
 // (Phase 029 performance-proxy precedent; backend owns Zod + identity bind.)
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
-const BACKEND = process.env.BACKEND_URL ?? 'http://localhost:4000';
+const BACKEND = backendBaseUrl();
 
 function forwardHeaders(req: Request): Record<string, string> {
   const h: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' };

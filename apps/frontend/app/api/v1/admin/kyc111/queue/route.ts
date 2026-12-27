@@ -1,5 +1,6 @@
 // SSOT Phase 111 §3.2 — admin KYC queue proxy (masked + 300s doc URLs)
 // Canonical: apps/frontend/app/api/v1/admin/kyc111/queue/route.ts
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -13,7 +14,7 @@ function passthrough(req: Request, tenant: string): Record<string, string> {
 }
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const tenant = url.searchParams.get('tenant') ?? 'default';
   const forward = new URLSearchParams();

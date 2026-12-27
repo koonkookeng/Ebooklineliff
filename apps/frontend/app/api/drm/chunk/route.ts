@@ -1,10 +1,11 @@
 // SSOT Phase 049 — DRM chunk payload proxy (JWT forwarded).
 // Canonical: apps/frontend/app/api/drm/chunk/route.ts
+import { backendBaseUrl } from '../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const { searchParams } = new URL(req.url);
   const productId = searchParams.get('productId');
   const pageNumber = searchParams.get('pageNumber');

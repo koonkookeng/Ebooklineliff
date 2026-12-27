@@ -2,11 +2,12 @@
 // Canonical: apps/frontend/app/api/stream/get-signed-url/route.ts
 // - Identity rides the JWT cookie (server stamps userIds; Gate 4).
 // - 403/400 pass through untouched so the player can show re-auth UI.
+import { backendBaseUrl } from '../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const lessonId = url.searchParams.get('lessonId') ?? '';
   const h: Record<string, string> = {};

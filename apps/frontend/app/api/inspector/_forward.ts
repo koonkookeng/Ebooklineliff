@@ -1,8 +1,9 @@
 // SSOT Phase 110 §6 — inspector proxies (server-side auth forward)
+import { backendBaseUrl } from '../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 
 export function backendBase(): string {
-  return process.env.BACKEND_URL ?? 'http://localhost:4000';
+  return backendBaseUrl();
 }
 
 export function forwardHeaders(req: Request): Record<string, string> {

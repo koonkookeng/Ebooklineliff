@@ -1,10 +1,11 @@
 // SSOT Phase 096 — Squad detail proxy
 // Canonical: apps/frontend/app/api/v1/squads/detail/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const squadId = url.searchParams.get('squadId') ?? '';
   const tenant = url.searchParams.get('tenant') ?? 'default';

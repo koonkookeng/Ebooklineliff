@@ -3,11 +3,12 @@
 // - sendBeacon carries no Authorization header, so identity rides the JSON
 //   body {userId, input} (spec §5.2 verbatim) straight to the backend beacon
 //   endpoint, which runs the identical anti-cheat pipeline.
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const text = await req.text();
     if (!text) return NextResponse.json({ message: 'Empty beacon' }, { status: 400 });

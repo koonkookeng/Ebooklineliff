@@ -1,5 +1,6 @@
 // SSOT Phase 051 §8.1 — preview segment proxy (binary, token verified upstream).
 // Canonical: apps/frontend/app/api/v1/preview/video/segments/[segmentName]/route.ts
+import { backendBaseUrl } from '../../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -7,7 +8,7 @@ export async function GET(
   req: Request,
   ctx: { params: Promise<{ segmentName: string }> },
 ) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const { segmentName } = await ctx.params;
   const url = new URL(req.url);
   const lessonId = url.searchParams.get('lessonId');

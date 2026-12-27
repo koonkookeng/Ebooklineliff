@@ -1,9 +1,10 @@
 // SSOT Phase 019 §6 — Receipt (re-)request proxy (auth passthrough)
+import { backendBaseUrl } from '../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const body = await req.json();
     const h: Record<string, string> = { 'Content-Type': 'application/json' };

@@ -1,11 +1,12 @@
 // SSOT Phase 127 §2 — DR health proxy (fail-open passthrough)
 // Canonical: apps/frontend/app/api/v1/infra/health/route.ts
 // (Phase 029 performance-proxy precedent; backend owns the redacted verdict.)
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const res = await fetch(`${backend}/api/v1/infra/health`, {
       method: 'GET',

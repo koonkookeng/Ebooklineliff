@@ -1,9 +1,10 @@
 // SSOT Phase 014 §5.4 — v1 slip verification proxy (spec route, auth passthrough)
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const h: Record<string, string> = { 'Content-Type': 'application/json' };
   const auth = req.headers.get('authorization');
   const cookie = req.headers.get('cookie');

@@ -382,7 +382,7 @@ function sectionParity(): void {
     'apps/frontend/app/api/v1/points/claim/route.ts',
     'apps/frontend/app/api/v1/leaderboard/route.ts',
   ]) {
-    assert.ok(readFileSync(p, 'utf8').includes('localhost:4000'), `proxy missing backend: ${p}`);
+    assert.ok(readFileSync(p, 'utf8').includes('backendBaseUrl'), `proxy missing backend: ${p}`);
   }
   const barrel = readFileSync('packages/shared/src/index.ts', 'utf8');
   assert.ok(barrel.includes('squad-gamification.zod') && barrel.includes('CreateSquadInputSchema'));

@@ -4,6 +4,7 @@
 import { Controller, Get, Post, Query, Body, Req, Res, BadRequestException } from '@nestjs/common';
 import { AuthService } from '../services/auth.service';
 import { WebAuthService } from '../services/web-auth.service';
+import { extractRefreshToken } from '../../../common/auth/session-token';
 
 const SESSION_COOKIE = '__Host-next-auth.session-token';
 const REFRESH_COOKIE = '__Host-next-auth.refresh-token';
@@ -79,7 +80,7 @@ export class AuthWebhookController {
 
   @Post('refresh')
   async refresh(@Req() req: WebReq, @Res() reply: WebReply): Promise<void> {
-    const refreshToken = req.cookies?.[REFRESH_COOKIE];
+    const refreshToken = extractRefreshToken(req);
     if (!refreshToken) throw new BadRequestException('Missing refresh token');
     const result = await this.auth.refreshAccessToken(refreshToken, clientMeta(req));
     secureCookie(reply, SESSION_COOKIE, result.accessToken, result.expiresIn);

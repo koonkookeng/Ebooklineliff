@@ -3,11 +3,12 @@
 // - Forwards the Zod-gated EbookProgressSync to the NestJS sync gateway
 //   (POST /api/v1/sync/ebook). 4xx passes through (no retry storm); 5xx maps
 //   the hook to SYNC_ERROR + IndexedDB offline queue.
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const body = await req.json().catch(() => null);
     if (!body?.ebookId || typeof body?.lastPage !== 'number') {

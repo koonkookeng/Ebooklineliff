@@ -1,10 +1,11 @@
 // SSOT Phase 060 Task 2/4 — retina-chunk proxy (DPR variant passthrough).
 // Canonical: apps/frontend/app/api/v1/reader/retina-chunk/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const params = new URL(req.url).searchParams;
   const query = new URLSearchParams();
   for (const k of ['productId', 'page', 'pageNumber', 'deviceDpr', 'dpr', 'cssWidth', 'width', 'cssHeight', 'height']) {

@@ -1,5 +1,6 @@
 // SSOT Phase 068 — offline-license proxies (JWT passthrough).
 // Canonical: apps/frontend/app/api/v1/offline-license/[issue|status|revoke|quota]/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -14,7 +15,7 @@ function authHeaders(req: Request, json: boolean): Record<string, string> {
 }
 
 export async function POST(req: Request): Promise<NextResponse> {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const tail = new URL(req.url).pathname.split('/api/v1/offline-license/')[1] ?? 'issue';
   const body = await req.json().catch(() => null);
   try {
@@ -31,7 +32,7 @@ export async function POST(req: Request): Promise<NextResponse> {
 }
 
 export async function GET(req: Request): Promise<NextResponse> {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const tail = url.pathname.split('/api/v1/offline-license/')[1] ?? 'status';
   try {

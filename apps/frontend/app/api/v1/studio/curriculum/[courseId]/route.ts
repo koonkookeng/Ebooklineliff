@@ -1,10 +1,11 @@
 // SSOT Phase 078 — Curriculum structure proxy (owner-scoped tree)
 // Canonical: apps/frontend/app/api/v1/studio/curriculum/[courseId]/route.ts
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request, ctx: { params: Promise<{ courseId: string }> }) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const tenant = new URL(req.url).searchParams.get('tenant') ?? 'default';
   const headers: Record<string, string> = { Accept: 'application/json', 'x-tenant-id': tenant };
   const auth = req.headers.get('authorization');

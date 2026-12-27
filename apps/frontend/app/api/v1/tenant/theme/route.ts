@@ -2,6 +2,7 @@
 // Canonical: apps/frontend/app/api/v1/tenant/theme/route.ts
 // - GET ?slug= is public (branding carries no PII; middleware bypasses it).
 // - PUT forwards admin updates with auth passthrough (backend owns Zod + AA).
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -15,7 +16,7 @@ function passthrough(req: Request): Record<string, string> {
 }
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const slug = url.searchParams.get('slug');
   if (!slug) return NextResponse.json({ message: 'Missing tenant slug' }, { status: 400 });
@@ -31,7 +32,7 @@ export async function GET(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   let body: unknown = null;
   try {
     body = await req.json();

@@ -1,13 +1,14 @@
 // SSOT Phase 029 Task 8 — RUM telemetry proxy (public beacon → NestJS sink)
 // Canonical: apps/frontend/app/api/v1/performance/telemetry/route.ts
 // (Phase 028 csp-report proxy precedent: body capped, backend owns validation.)
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 const MAX_BYTES = 64 * 1024;
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   let raw = '';
   try {
     raw = await req.text();

@@ -1,4 +1,5 @@
 // SSOT Phase 013 §6 — Dynamic QR generate/regenerate proxy (auth + tenant passthrough)
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -14,7 +15,7 @@ function passthrough(req: Request): Record<string, string> {
 }
 
 async function forward(req: Request, path: string) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const body = await req.json();
     const res = await fetch(`${backend}${path}`, { method: 'POST', headers: { ...(passthrough(req)), ...clientIpHeaders(req) }, body: JSON.stringify(body) });

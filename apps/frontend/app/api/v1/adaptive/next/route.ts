@@ -1,10 +1,11 @@
 // SSOT Phase 093 — Adaptive next-question proxy (member JWT)
 // Canonical: apps/frontend/app/api/v1/adaptive/next/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const lessonId = url.searchParams.get('lessonId') ?? '';
   const tenant = url.searchParams.get('tenant') ?? 'default';

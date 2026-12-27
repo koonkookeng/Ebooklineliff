@@ -1,10 +1,11 @@
 // SSOT Phase 032 — Reverse-geocode proxy (JWT passthrough, 800ms budget)
 // Canonical: apps/frontend/app/api/v1/permission/reverse-geocode/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const qs = url.searchParams.toString();
   if (!url.searchParams.get('lat') || !url.searchParams.get('lng')) {

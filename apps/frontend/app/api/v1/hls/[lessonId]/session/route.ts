@@ -1,11 +1,12 @@
 // SSOT Phase 050 §5.3 — stream session bootstrap proxy (JWT cookie forward).
 // Canonical: apps/frontend/app/api/v1/hls/[lessonId]/session/route.ts
 // - Player renews the short-lived manifest token every 8s via this endpoint.
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request, ctx: { params: Promise<{ lessonId: string }> }) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const { lessonId } = await ctx.params;
   const body = await req.json().catch(() => ({}));
   const h: Record<string, string> = { 'content-type': 'application/json' };

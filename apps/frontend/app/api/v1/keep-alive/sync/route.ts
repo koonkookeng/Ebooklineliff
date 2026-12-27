@@ -1,11 +1,12 @@
 // SSOT Phase 031 Task 8 — Keep-alive sync proxy (JWT cookie passthrough)
 // Canonical: apps/frontend/app/api/v1/keep-alive/sync/route.ts
 // (Phase 029 performance-proxy precedent; backend owns Zod + identity bind.)
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   let body: unknown = null;
   try {
     body = await req.json();

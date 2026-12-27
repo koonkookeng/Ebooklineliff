@@ -8,11 +8,12 @@
 //   identity: the edge route grants full pages only to entitled readers and
 //   caps everyone else at previewPages (F-001/C-025).
 // - 404/503 pass through so the hook can enter ERROR + IndexedDB fallback.
+import { backendBaseUrl } from '../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const tenantId = url.searchParams.get('tenantId');
   const productId = url.searchParams.get('productId');

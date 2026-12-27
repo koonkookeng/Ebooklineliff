@@ -1,10 +1,11 @@
 // SSOT Phase 069 — network ping proxy (no-store passthrough, <100 bytes).
 // Canonical: apps/frontend/app/api/v1/network/ping/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const tenantId = new URL(req.url).searchParams.get('tenantId');
   try {
     const res = await fetch(

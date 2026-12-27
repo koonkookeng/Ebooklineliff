@@ -2,6 +2,7 @@
 // Canonical: apps/frontend/app/api/v1/hls/[lessonId]/segments/[segmentName]/route.ts
 // - Forwards x-user-id so the Redis sliding-window guard keys per viewer;
 //   upstream 429s surface with retry-after so the player can back off.
+import { backendBaseUrl } from '../../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -9,7 +10,7 @@ export async function GET(
   req: Request,
   ctx: { params: Promise<{ lessonId: string; segmentName: string }> },
 ) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const { lessonId, segmentName } = await ctx.params;
   const token = new URL(req.url).searchParams.get('token');
   if (!token) return NextResponse.json({ message: 'Missing segment token' }, { status: 400 });

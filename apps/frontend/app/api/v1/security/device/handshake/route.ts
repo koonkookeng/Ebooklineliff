@@ -1,5 +1,6 @@
 // SSOT Phase 119 — device session proxies (handshake/heartbeat/key/evict)
 // Canonical: apps/frontend/app/api/v1/security/device/handshake/route.ts
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -13,7 +14,7 @@ function postHeaders(req: Request, tenant: string): Record<string, string> {
 }
 
 async function forward(req: Request, path: string, search = '') {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const tenant = new URL(req.url).searchParams.get('tenant') ?? 'default';
   const body = await req.json().catch(() => null);
   const res = await fetch(`${backend}${path}${search}`, { method: 'POST', headers: { ...(postHeaders(req, tenant)), ...clientIpHeaders(req) }, body: JSON.stringify(body) });

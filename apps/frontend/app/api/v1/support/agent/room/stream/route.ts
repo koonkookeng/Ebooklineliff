@@ -1,8 +1,9 @@
 // SSOT Phase 103 — Agent room SSE proxy (passthrough)
 // Canonical: apps/frontend/app/api/v1/support/agent/room/stream/route.ts
+import { backendBaseUrl } from '../../../../../../../lib/backend-url';
 import { clientIpHeaders } from '@/lib/client-ip';
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const tenantId = url.searchParams.get('tenantId') ?? '';
   const h: Record<string, string> = { Accept: 'text/event-stream' };

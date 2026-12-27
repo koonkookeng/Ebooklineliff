@@ -1,10 +1,11 @@
 // SSOT Phase 057 §3.2 — Force-sync fallback proxy (REST when SSE is down)
 // Canonical: apps/frontend/app/api/v1/sync/force/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const body = await req.json().catch(() => null);
     if (!body?.productId || !body?.contentType) {

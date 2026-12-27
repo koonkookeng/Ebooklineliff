@@ -1,10 +1,11 @@
 // SSOT Phase 075 §6 — Inventory stock proxy (tenant-isolated ledger)
 // Canonical: apps/frontend/app/api/v1/inventory/stock/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const tenant = url.searchParams.get('tenant') ?? 'default';
   const warehouseId = url.searchParams.get('warehouseId') ?? '';

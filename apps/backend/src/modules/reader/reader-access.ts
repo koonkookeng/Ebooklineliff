@@ -8,6 +8,7 @@
 // - Structural ports keep this file tsx-importable (no Nest decorators).
 import { ForbiddenException } from '@nestjs/common';
 import { PREVIEW_EBOOK_DEFAULT_PAGES, isEbookPageAllowed } from '@repo/shared';
+import { extractSessionToken } from '../../common/auth/session-token';
 
 export interface ReaderAccessRequest {
   headers?: Record<string, string | undefined>;
@@ -34,15 +35,7 @@ export async function resolveOptionalUserId(
   req: ReaderAccessRequest,
 ): Promise<string | null> {
   if (req.user?.id) return req.user.id;
-  const headers = req.headers ?? {};
-  const auth = headers['authorization'] ?? headers['Authorization'];
-  let token: string | undefined;
-  if (typeof auth === 'string' && auth.startsWith('Bearer ') && auth.length > 12) {
-    token = auth.slice('Bearer '.length);
-  } else {
-    const cookies = req.cookies ?? {};
-    token = cookies['__Host-next-auth.session-token'] ?? cookies['__Host-session-token'];
-  }
+  const token = extractSessionToken(req);
   if (!token) return null;
   try {
     return (await jwt.validate(token)).sub;

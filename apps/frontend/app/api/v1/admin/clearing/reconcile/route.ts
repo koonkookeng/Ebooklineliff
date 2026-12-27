@@ -1,10 +1,11 @@
 // SSOT Phase 114 Task 7 — admin reconcile proxy (statement batch)
 // Canonical: apps/frontend/app/api/v1/admin/clearing/reconcile/route.ts
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const tenant = new URL(req.url).searchParams.get('tenant') ?? 'default';
   const h: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json', 'x-tenant-id': tenant };
   const auth = req.headers.get('authorization');

@@ -373,7 +373,7 @@ function sectionParity(): void {
     'apps/frontend/app/api/v1/share/metrics/route.ts',
   ]) {
     const src = readFileSync(p, 'utf8');
-    assert.ok(src.includes('localhost:4000') || src.includes('BACKEND_URL'), `proxy missing backend: ${p}`);
+    assert.ok(src.includes('backendBaseUrl') || src.includes('BACKEND_URL'), `proxy missing backend: ${p}`);
   }
   const flexProxy = readFileSync('apps/frontend/app/api/v1/share/flex-generate/route.ts', 'utf8');
   assert.ok(flexProxy.includes('x-tenant-id'), 'tenant passthrough');

@@ -1,5 +1,6 @@
 // SSOT Phase 074 §5 — Builder draft proxies (auth passthrough)
 // Canonical: apps/frontend/app/api/builder/draft/save/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -13,7 +14,7 @@ function forward(req: Request, tenant: string): Record<string, string> {
 }
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const tenant = new URL(req.url).searchParams.get('tenant') ?? 'default';
   const body = await req.json().catch(() => null);
   try {

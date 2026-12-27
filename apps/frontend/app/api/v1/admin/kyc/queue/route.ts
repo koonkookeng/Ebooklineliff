@@ -1,5 +1,6 @@
 // SSOT Phase 085 Task 7 — Admin review proxies (admin role enforced server-side)
 // Canonical: apps/frontend/app/api/v1/admin/kyc/queue/route.ts
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -13,7 +14,7 @@ function passthrough(req: Request, tenant: string): Record<string, string> {
 }
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const tenant = new URL(req.url).searchParams.get('tenant') ?? 'default';
   try {
     const res = await fetch(`${backend}/api/v1/admin/kyc/queue`, { headers: { ...(passthrough(req, tenant)), ...clientIpHeaders(req) } });

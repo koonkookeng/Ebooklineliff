@@ -1,4 +1,5 @@
 // SSOT Phase 041 — highlight save/delete proxy (see annotations/route.ts header).
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -12,7 +13,7 @@ function headersOf(req: Request): Record<string, string> {
 }
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object') return NextResponse.json({ message: 'Invalid highlight input' }, { status: 400 });
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const highlightId = new URL(req.url).searchParams.get('highlightId');
   if (!highlightId) return NextResponse.json({ message: 'Missing highlight id' }, { status: 400 });
   try {

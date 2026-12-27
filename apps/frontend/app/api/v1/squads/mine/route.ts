@@ -1,10 +1,11 @@
 // SSOT Phase 096 — Squad mine/detail proxies
 // Canonical: apps/frontend/app/api/v1/squads/mine/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 function forward(req: Request): { backend: string; h: Record<string, string> } {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const tenant = new URL(req.url).searchParams.get('tenant') ?? 'default';
   const h: Record<string, string> = { Accept: 'application/json', 'x-tenant-id': tenant };
   const auth = req.headers.get('authorization');

@@ -1,10 +1,11 @@
 // SSOT Phase 049 — DRM session grant proxy (JWT forwarded).
 // Canonical: apps/frontend/app/api/drm/session/route.ts
+import { backendBaseUrl } from '../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== 'object' || !('productId' in body) || !('pageNumber' in body)) {
     return NextResponse.json({ message: 'Missing productId/pageNumber' }, { status: 400 });

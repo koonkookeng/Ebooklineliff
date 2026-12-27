@@ -1,5 +1,6 @@
 // SSOT Phase 106 — Security role matrix proxy (tenant-scoped read/write)
 // Canonical: apps/frontend/app/api/v1/security/roles/[roleId]/route.ts
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -13,7 +14,7 @@ function forwardHeaders(req: Request, tenantFallback: string): Record<string, st
 }
 
 export async function GET(req: Request, ctx: { params: Promise<{ roleId: string }> }): Promise<NextResponse> {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const tenantId = url.searchParams.get('tenantId') ?? 'default';
   try {
@@ -28,7 +29,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ roleId: string 
 }
 
 export async function PUT(req: Request, ctx: { params: Promise<{ roleId: string }> }): Promise<NextResponse> {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const tenantId = url.searchParams.get('tenantId') ?? 'default';
   try {

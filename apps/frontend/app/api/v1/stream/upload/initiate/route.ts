@@ -3,11 +3,12 @@
 // - upload/initiate|complete (POST), upload/[videoId]/status (GET),
 //   upload/webhook (worker secret, no auth forward), manifest (GET),
 //   key (GET, binary no-store), progress (POST).
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 function backend(): string {
-  return process.env.BACKEND_URL ?? 'http://localhost:4000';
+  return backendBaseUrl();
 }
 
 function authHeaders(req: Request, json: boolean): Record<string, string> {

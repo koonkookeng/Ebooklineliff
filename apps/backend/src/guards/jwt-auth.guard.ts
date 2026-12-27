@@ -4,19 +4,7 @@
 import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { JwtStrategy } from '../modules/auth/strategies/jwt.strategy';
-
-function extractToken(req: Record<string, unknown>): string | null {
-  const headers = (req['headers'] ?? {}) as Record<string, string | undefined>;
-  const auth = headers['authorization'] ?? headers['Authorization'];
-  if (typeof auth === 'string' && auth.startsWith('Bearer ') && auth.length > 12) {
-    return auth.slice('Bearer '.length);
-  }
-  const cookies = (req['cookies'] ?? {}) as Record<string, string | undefined>;
-  const fromCookie =
-    cookies['__Host-next-auth.session-token'] ?? cookies['__Host-session-token'];
-  if (typeof fromCookie === 'string' && fromCookie.length > 10) return fromCookie;
-  return null;
-}
+import { extractSessionToken, type RequestLike } from '../common/auth/session-token';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -28,7 +16,7 @@ export class JwtAuthGuard implements CanActivate {
     const httpReq = context.switchToHttp().getRequest?.() as Record<string, unknown> | undefined;
     const req = gqlReq ?? httpReq;
     if (!req) throw new UnauthorizedException('Missing request context');
-    const token = extractToken(req);
+    const token = extractSessionToken(req as RequestLike);
     if (!token) throw new UnauthorizedException('Missing session token');
     const payload = await this.strategy.validate(token);
     (req as Record<string, unknown>)['user'] = {

@@ -43,7 +43,7 @@ function main(): void {
     assert.ok(client.includes('fetchCertData'), 'real fetch helper present');
     assert.ok(client.includes('void load()'), 'auto-loads verification');
     assert.ok(api.includes('/api/v1/certificate/verify?certNo='), 'API proxy forwards to backend verify endpoint');
-    assert.ok(api.includes("process.env.BACKEND_URL ?? 'http://localhost:4000'"), 'API proxy uses BACKEND_URL');
+    assert.ok(api.includes('backendBaseUrl()'), 'API proxy uses BACKEND_URL');
     assert.ok(!client.includes('MOCK'), 'no mock data');
     assert.ok(!client.includes('FAKE'), 'no fake data');
     ok('wiring: real /api/certificate/verify proxy + backend forwarding, no fake data');

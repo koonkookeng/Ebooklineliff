@@ -1,10 +1,11 @@
 // SSOT Phase 066 BDD-2 — preferences offline-sync proxy (JWT passthrough).
 // Canonical: apps/frontend/app/api/v1/preferences/sync/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const body = await req.json().catch(() => null);
   const h: Record<string, string> = { 'content-type': 'application/json' };
   const auth = req.headers.get('authorization');

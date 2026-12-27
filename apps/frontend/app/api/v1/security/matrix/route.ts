@@ -1,10 +1,11 @@
 // SSOT Phase 106 — Security evaluate/revoke/scoped-token proxy (LIFF client seam)
 // Canonical: apps/frontend/app/api/v1/security/matrix/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request): Promise<NextResponse> {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
     // LIFF local persist seam (usePermission.persist): { bitmask, scopes } with no

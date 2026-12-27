@@ -1,10 +1,11 @@
 // SSOT Phase 153 §2.1/§6 — Admin finance proxy (receiving banks + slip queue).
 // Canonical: apps/frontend/app/api/v1/admin/finance/[...path]/route.ts
 // Single passthrough keeps auth/cookie/tenant headers intact; no secrets leak.
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
-const BACKEND = process.env.BACKEND_URL ?? 'http://localhost:4000';
+const BACKEND = backendBaseUrl();
 
 async function forward(
   req: Request,

@@ -1,10 +1,11 @@
 // SSOT Phase 048 — Certificate issuance proxy (JWT auth, creator/admin).
 // Canonical: apps/frontend/app/api/certificate/issue/route.ts
+import { backendBaseUrl } from '../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const body = await req.json().catch(() => null);
 
   if (!body || typeof body !== 'object' || !('courseId' in body)) {

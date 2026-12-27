@@ -1,9 +1,10 @@
 // SSOT Phase 043 — upload status proxy (see initiate/route.ts header).
+import { backendBaseUrl } from '../../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request, { params }: { params: Promise<{ videoId: string }> }) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const { videoId } = await params;
   if (!videoId) return NextResponse.json({ message: 'Missing video id' }, { status: 400 });
   const h: Record<string, string> = {};

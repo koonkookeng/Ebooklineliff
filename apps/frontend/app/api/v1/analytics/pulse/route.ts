@@ -2,11 +2,12 @@
 // Canonical: apps/frontend/app/api/v1/analytics/pulse/route.ts
 // - sendBeacon posts Blob bodies; Next parses JSON (400 on malformed).
 // - Identity rides the JWT cookie (server stamps userIds; Gate 4).
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ success: false, status: 'INVALID' }, { status: 400 });

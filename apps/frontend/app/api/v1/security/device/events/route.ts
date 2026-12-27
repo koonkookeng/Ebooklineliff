@@ -1,8 +1,9 @@
 // SSOT Phase 119 — SSE eviction feed proxy (stream passthrough)
 // Canonical: apps/frontend/app/api/v1/security/device/events/route.ts
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { clientIpHeaders } from '@/lib/client-ip';
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const tenant = url.searchParams.get('tenant') ?? 'default';
   const sessionToken = url.searchParams.get('sessionToken') ?? '';

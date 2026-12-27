@@ -3,9 +3,10 @@
 // - Pipes the NestJS SSE room stream (GET /api/v1/sync/stream) to the
 //   EventSource hook with event-stream headers preserved. Upstream failure
 //   surfaces as 503 so the hook enters SYNC_ERROR + offline queue.
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { clientIpHeaders } from '@/lib/client-ip';
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const qs = new URL(req.url).search;
   try {
     const upstream = await fetch(`${backend}/api/v1/sync/stream${qs}`, {

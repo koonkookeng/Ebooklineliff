@@ -1,4 +1,5 @@
 // SSOT Phase 011 §6 — Cart read proxy (auth + tenant passthrough)
+import { backendBaseUrl } from '../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -15,7 +16,7 @@ function passthrough(req: Request): Record<string, string> {
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const res = await fetch(
       `${backend}/api/v1/cart?${url.searchParams.toString()}`,

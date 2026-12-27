@@ -1,10 +1,11 @@
 // SSOT Phase 059 §5.1 — navigation-preference proxy (JWT passthrough).
 // Canonical: apps/frontend/app/api/v1/reader/navigation-preference/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const h: Record<string, string> = {};
   const auth = req.headers.get('authorization');
   const cookie = req.headers.get('cookie');

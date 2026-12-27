@@ -283,8 +283,11 @@ services:
         NEXT_PUBLIC_LIFF_URL_BASE: ${NEXT_PUBLIC_LIFF_URL_BASE:-}
         NEXT_PUBLIC_LINE_OA_URL: ${NEXT_PUBLIC_LINE_OA_URL:-}
         NEXT_PUBLIC_BASE_DOMAIN: ${NEXT_PUBLIC_BASE_DOMAIN:-}
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}
-        NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:-}
+        # Pin local browser origins (Docker backend is published on :3001).
+        # Explicit values avoid a stale shell/exported NEXT_PUBLIC_API_URL
+        # leaking into the build and being baked into the client bundle.
+        NEXT_PUBLIC_API_URL: http://localhost:3001
+        NEXT_PUBLIC_BACKEND_URL: http://localhost:3001
     container_name: omni-frontend
     restart: unless-stopped
     ports:

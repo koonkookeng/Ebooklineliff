@@ -337,7 +337,7 @@ function sectionParity(): void {
     'apps/frontend/app/api/v1/gifts/claim/route.ts',
     'apps/frontend/app/api/v1/gifts/detail/route.ts',
   ]) {
-    assert.ok(readFileSync(p, 'utf8').includes('localhost:4000'), `proxy missing backend: ${p}`);
+    assert.ok(readFileSync(p, 'utf8').includes('backendBaseUrl'), `proxy missing backend: ${p}`);
   }
   const barrel = readFileSync('packages/shared/src/index.ts', 'utf8');
   assert.ok(barrel.includes('gift-contract') && barrel.includes('CreateGiftOrderInputSchema'));

@@ -265,7 +265,7 @@ function sectionParity(): void {
   const hook = readFileSync('apps/frontend/hooks/useCertificateVerification.ts', 'utf8');
   assert.ok(hook.includes('LIFF_INIT') && hook.includes('SUCCESS') && hook.includes('ERROR'), '5-state hook');
   const proxy = readFileSync('apps/frontend/app/api/v1/certificates/public/verify/[certificateNo]/route.ts', 'utf8');
-  assert.ok(proxy.includes('localhost:4000') && !proxy.includes('authorization'), 'public proxy (no auth)');
+  assert.ok(proxy.includes('backendBaseUrl') && !proxy.includes('authorization'), 'public proxy (no auth)');
   const barrel = readFileSync('packages/shared/src/index.ts', 'utf8');
   assert.ok(barrel.includes('certificate-verification.schema') && barrel.includes('VerificationStatusEnum'));
   // 048 regression pins: issuance crypto + presentation routes untouched.

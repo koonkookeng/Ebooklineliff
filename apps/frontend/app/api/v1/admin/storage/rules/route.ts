@@ -1,5 +1,6 @@
 // SSOT Phase 123 Task 7 — lifecycle rules proxy (admin scope)
 // Canonical: apps/frontend/app/api/v1/admin/storage/rules/route.ts
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -21,7 +22,7 @@ function getHeaders(req: Request, tenant: string): Record<string, string> {
 }
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const tenant = tenantOf(req);
   const bucket = url.searchParams.get('bucket') ?? 'omni-commerce-vault';
@@ -37,7 +38,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const tenant = tenantOf(req);
   try {
     const body = await req.json().catch(() => ({}));

@@ -2,9 +2,10 @@
 // Canonical: apps/frontend/app/api/v1/stream/key-by-job/route.ts
 // - GET ?jobId= → backend DRM gate (JWT + entitlement) → raw AES-128 bytes.
 // - Distinct from the Phase 043 videoId+token key route (job-scoped studio keys).
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { clientIpHeaders } from '@/lib/client-ip';
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const jobId = new URL(req.url).searchParams.get('jobId');
   if (!jobId) return new Response('Missing job id', { status: 400 });
   const h: Record<string, string> = {};

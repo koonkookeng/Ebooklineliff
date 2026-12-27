@@ -1,10 +1,11 @@
 // SSOT Phase 101 — Viewer join/leave proxies (member JWT)
 // Canonical: apps/frontend/app/api/v1/live/sessions/[id]/viewers/join/route.ts
+import { backendBaseUrl } from '../../../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const h: Record<string, string> = { 'Content-Type': 'application/json', 'x-tenant-id': new URL(req.url).searchParams.get('tenant') ?? 'default' };
   const auth = req.headers.get('authorization');
   const cookie = req.headers.get('cookie');

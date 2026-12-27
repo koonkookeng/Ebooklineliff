@@ -282,7 +282,7 @@ function sectionParity(): void {
   const player = readFileSync('apps/frontend/components/stream/LivePlayerWithVODFallback.tsx', 'utf8');
   assert.ok(player.length > 200 && !player.includes('AUTO-SCAFFOLD') && !player.includes('hls.js'), 'VOD player zero-dep');
   assert.ok(player.includes('PROCESSING_VOD') && player.includes('SUCCESS_VOD_READY') && player.includes('ERROR'), '5 states');
-  assert.ok(readFileSync('apps/frontend/app/api/v1/live-access/vod-status/route.ts', 'utf8').includes('localhost:4000'), 'proxy backend');
+  assert.ok(readFileSync('apps/frontend/app/api/v1/live-access/vod-status/route.ts', 'utf8').includes('backendBaseUrl'), 'proxy backend');
   const barrel = readFileSync('packages/shared/src/index.ts', 'utf8');
   assert.ok(barrel.includes('live-to-vod.schema') && barrel.includes('StreamWebhookEventSchema'));
   ok('Parity: pipeline/worker/adapters/lesson/webhook/GQL/player/proxy/barrel (zero-dep)');

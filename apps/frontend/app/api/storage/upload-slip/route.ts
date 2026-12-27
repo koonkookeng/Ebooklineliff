@@ -1,4 +1,5 @@
 // SSOT Phase 012 §6 — Slip upload proxy (base64 → R2 SigV4)
+import { backendBaseUrl } from '../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -14,7 +15,7 @@ function passthrough(req: Request): Record<string, string> {
 }
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const body = await req.json();
     const res = await fetch(`${backend}/api/v1/storage/upload-slip`, { method: 'POST', headers: { ...(passthrough(req)), ...clientIpHeaders(req) }, body: JSON.stringify(body) });

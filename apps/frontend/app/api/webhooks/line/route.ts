@@ -7,15 +7,10 @@
 //   /oa        — Phase 034 follow/unfollow friendship sync
 // Deliver to both so follow events are never dropped; LINE only checks the status.
 import { NextRequest, NextResponse } from 'next/server';
-
-const BACKEND_URL =
-  process.env.BACKEND_URL ??
-  process.env.NEXT_PUBLIC_BACKEND_URL ??
-  process.env.NEXT_PUBLIC_API_URL ??
-  'http://localhost:4000';
+import { backendBaseUrl } from '../../../../lib/backend-url';
 
 // Backend applies a global prefix (main.ts: app.setGlobalPrefix('api/v1')).
-const BASE = `${BACKEND_URL.replace(/\/$/, '')}/api/v1/webhooks/line`;
+const BASE = `${backendBaseUrl()}/api/v1/webhooks/line`;
 const MESSAGING_TARGET = `${BASE}/messaging`;
 const OA_TARGET = `${BASE}/oa`;
 

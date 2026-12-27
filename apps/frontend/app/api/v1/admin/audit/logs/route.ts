@@ -1,5 +1,6 @@
 // SSOT Phase 118 — audit console read proxies (logs/verify)
 // Canonical: apps/frontend/app/api/v1/admin/audit/logs/route.ts
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -17,7 +18,7 @@ function getHeaders(req: Request): Record<string, string> {
 }
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const forward = new URLSearchParams();
   for (const k of ['actorId', 'actionCategory', 'integrityStatus', 'page', 'limit']) {

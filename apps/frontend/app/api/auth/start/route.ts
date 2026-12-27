@@ -10,6 +10,7 @@ import {
   clearPersonaCookie,
   clearStateCookie,
   normalizePersonaCookie,
+  personaFromCookie,
   postToBackend,
   publicAppOrigin,
   resolvePublicOrigin,
@@ -81,7 +82,14 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     }
     const out = NextResponse.redirect(authorizeUrl);
     applyStateCookie(out, data.state, req);
-    if (persona) applyPersonaCookie(out, persona, req);
+    if (persona) {
+      applyPersonaCookie(out, persona, req);
+    } else if (personaFromCookie(req)) {
+      // A generic /login flow must not inherit a stale persona cookie from an
+      // abandoned explicit-persona attempt (it would wrongly gate/route the
+      // callback as CLIENT/CREATOR/ADMIN).
+      clearPersonaCookie(out, req);
+    }
     console.info(
       `[auth/start] redirect provider=${providerKey} persona=${persona ?? 'none'} host=${authorizeUrl.hostname}`,
     );

@@ -1,5 +1,6 @@
 // SSOT Phase 034 Task 6 — OA friendship proxies (JWT passthrough)
 // Canonical: apps/frontend/app/api/v1/line-oa/friendship/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -13,7 +14,7 @@ function passthrough(req: Request): Record<string, string> {
 }
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const qs = new URL(req.url).searchParams.toString();
   try {
     const res = await fetch(`${backend}/api/v1/line-oa/friendship?${qs}`, { headers: { ...(passthrough(req)), ...clientIpHeaders(req) } });

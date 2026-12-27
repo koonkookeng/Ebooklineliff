@@ -1,4 +1,5 @@
 // SSOT Phase 041 — preferences GET/PUT proxy (see annotations/route.ts header).
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -12,7 +13,7 @@ function headersOf(req: Request): Record<string, string> {
 }
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const res = await fetch(`${backend}/api/v1/reader-control/preferences`, { headers: { ...(headersOf(req)), ...clientIpHeaders(req) } });
     const data = await res.json().catch(() => null);
@@ -23,7 +24,7 @@ export async function GET(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object') return NextResponse.json({ message: 'Invalid preference input' }, { status: 400 });

@@ -1,4 +1,5 @@
 // SSOT Phase 017 §6 — Wallet balance proxy (tenant passthrough, zero-egress)
+import { backendBaseUrl } from '../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -12,7 +13,7 @@ function headersOf(req: Request): Record<string, string> {
 }
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const res = await fetch(`${backend}/api/v1/wallet/balance`, { headers: { ...(headersOf(req)), ...clientIpHeaders(req) } });
     const data = await res.json();

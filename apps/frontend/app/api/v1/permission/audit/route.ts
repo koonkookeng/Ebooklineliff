@@ -1,5 +1,6 @@
 // SSOT Phase 032 — Permission audit proxy (JWT passthrough, backend owns Zod)
 // Canonical: apps/frontend/app/api/v1/permission/audit/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -13,7 +14,7 @@ function passthrough(req: Request): Record<string, string> {
 }
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   let body: unknown = null;
   try {
     body = await req.json();
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
 }
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const res = await fetch(`${backend}/api/v1/permission/audit`, { headers: { ...(passthrough(req)), ...clientIpHeaders(req) } });
     const data = await res.json().catch(() => null);

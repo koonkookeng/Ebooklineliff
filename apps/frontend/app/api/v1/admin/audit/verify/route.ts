@@ -1,10 +1,11 @@
 // SSOT Phase 118 — audit chain verify proxy
 // Canonical: apps/frontend/app/api/v1/admin/audit/verify/route.ts
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const take = url.searchParams.get('take') ?? '1000';
   // ?tenant= is client-controlled; only the edge/JWT header is forwarded.

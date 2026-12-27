@@ -1,9 +1,10 @@
 // SSOT Phase 045 BDD-3 — Lesson heartbeat proxy (see lesson-state header).
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== 'object') return NextResponse.json({ message: 'Invalid lesson progress' }, { status: 400 });
   const h: Record<string, string> = { 'content-type': 'application/json' };

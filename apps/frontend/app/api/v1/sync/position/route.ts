@@ -1,5 +1,6 @@
 // SSOT Phase 070 — cross-device position proxy (JWT passthrough).
 // Canonical: apps/frontend/app/api/v1/sync/position/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -14,7 +15,7 @@ function authHeaders(req: Request, json: boolean): Record<string, string> {
 }
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const qs = new URL(req.url).search;
   try {
     const res = await fetch(`${backend}/api/v1/sync/position${qs}`, { headers: { ...(authHeaders(req, false)), ...clientIpHeaders(req) } });
@@ -26,7 +27,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const body = await req.json().catch(() => null);
   try {
     const res = await fetch(`${backend}/api/v1/sync/position`, {

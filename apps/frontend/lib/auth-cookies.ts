@@ -9,6 +9,9 @@ import type { NextRequest, NextResponse } from 'next/server';
 import { sanitizeNextPath } from '@repo/shared';
 import { personaHomePath, personaRouteOwner } from './persona-routes';
 import { clientIpHeaders } from './client-ip';
+import { backendBaseUrl } from './backend-url';
+
+export { backendBaseUrl };
 
 export const SESSION_COOKIE = '__Host-next-auth.session-token';
 export const REFRESH_COOKIE = '__Host-next-auth.refresh-token';
@@ -33,15 +36,6 @@ export const REFRESH_MAX_AGE_SEC = 7 * 24 * 60 * 60;
 export const STATE_MAX_AGE_SEC = 10 * 60;
 
 const BACKEND_TIMEOUT_MS = 10_000;
-
-export function backendBaseUrl(): string {
-  return (
-    process.env.BACKEND_URL ??
-    process.env.NEXT_PUBLIC_BACKEND_URL ??
-    process.env.NEXT_PUBLIC_API_URL ??
-    'http://localhost:3001'
-  ).replace(/\/+$/, '');
-}
 
 function firstHeader(value: string | null): string | null {
   const first = value?.split(',')[0]?.trim();
@@ -151,6 +145,9 @@ export function readSessionCookie(req: NextRequest): string | undefined {
 export function readStateCookie(req: NextRequest): string | undefined {
   return readCookieDual(req, STATE_COOKIE, STATE_COOKIE_PLAIN);
 }
+export function readRefreshCookie(req: NextRequest): string | undefined {
+  return readCookieDual(req, REFRESH_COOKIE, REFRESH_COOKIE_PLAIN);
+}
 
 export interface SessionCookiePayload {
   accessToken: string;
@@ -164,6 +161,13 @@ export function applySessionCookies(res: NextResponse, session: SessionCookiePay
   const refreshName = req ? refreshCookieNameFor(req) : REFRESH_COOKIE;
   res.cookies.set(sessionName, session.accessToken, cookieOptions(session.expiresIn ?? ACCESS_MAX_AGE_SEC, secure));
   res.cookies.set(refreshName, session.refreshToken, cookieOptions(REFRESH_MAX_AGE_SEC, secure));
+  // Expire the alternate naming scheme so a stale cookie left from the other
+  // protocol cannot shadow the fresh session on dual-read.
+  const otherSessionName = sessionName === SESSION_COOKIE ? SESSION_COOKIE_PLAIN : SESSION_COOKIE;
+  const otherRefreshName = refreshName === REFRESH_COOKIE ? REFRESH_COOKIE_PLAIN : REFRESH_COOKIE;
+  const otherSecure = otherSessionName === SESSION_COOKIE;
+  res.cookies.set(otherSessionName, '', cookieOptions(0, otherSecure));
+  res.cookies.set(otherRefreshName, '', cookieOptions(0, otherSecure));
 }
 
 /**
@@ -184,14 +188,10 @@ export function bearerFromCookie(cookieHeader: string | null | undefined): strin
   return null;
 }
 
-export function clearSessionCookies(res: NextResponse, req?: NextRequest): void {
-  if (req) {
-    const secure = isSecureRequest(req);
-    res.cookies.set(sessionCookieNameFor(req), '', cookieOptions(0, secure));
-    res.cookies.set(refreshCookieNameFor(req), '', cookieOptions(0, secure));
-    return;
-  }
-  // No request context: expire both naming schemes.
+export function clearSessionCookies(res: NextResponse, _req?: NextRequest): void {
+  // Always expire both naming schemes: browsers keep Secure cookies on
+  // localhost and older sessions may have used the other scheme, so clearing
+  // only the current one can leave a stale token behind.
   res.cookies.set(SESSION_COOKIE, '', cookieOptions(0, true));
   res.cookies.set(SESSION_COOKIE_PLAIN, '', cookieOptions(0, false));
   res.cookies.set(REFRESH_COOKIE, '', cookieOptions(0, true));
@@ -204,28 +204,26 @@ function stateCookieOptions(maxAge: number, secure = true) {
 
 export function applyStateCookie(res: NextResponse, state: string, req?: NextRequest): void {
   const secure = req ? isSecureRequest(req) : true;
-  res.cookies.set(req ? stateCookieNameFor(req) : STATE_COOKIE, state, stateCookieOptions(STATE_MAX_AGE_SEC, secure));
+  const name = req ? stateCookieNameFor(req) : STATE_COOKIE;
+  res.cookies.set(name, state, stateCookieOptions(STATE_MAX_AGE_SEC, secure));
+  const other = name === STATE_COOKIE ? STATE_COOKIE_PLAIN : STATE_COOKIE;
+  res.cookies.set(other, '', stateCookieOptions(0, other === STATE_COOKIE));
 }
 
-export function clearStateCookie(res: NextResponse, req?: NextRequest): void {
-  if (req) {
-    res.cookies.set(stateCookieNameFor(req), '', stateCookieOptions(0, isSecureRequest(req)));
-    return;
-  }
+export function clearStateCookie(res: NextResponse, _req?: NextRequest): void {
   res.cookies.set(STATE_COOKIE, '', stateCookieOptions(0, true));
   res.cookies.set(STATE_COOKIE_PLAIN, '', stateCookieOptions(0, false));
 }
 
 export function applyPersonaCookie(res: NextResponse, persona: PersonaCookieValue, req?: NextRequest): void {
   const secure = req ? isSecureRequest(req) : true;
-  res.cookies.set(req ? personaCookieNameFor(req) : PERSONA_COOKIE, persona, stateCookieOptions(STATE_MAX_AGE_SEC, secure));
+  const name = req ? personaCookieNameFor(req) : PERSONA_COOKIE;
+  res.cookies.set(name, persona, stateCookieOptions(STATE_MAX_AGE_SEC, secure));
+  const other = name === PERSONA_COOKIE ? PERSONA_COOKIE_PLAIN : PERSONA_COOKIE;
+  res.cookies.set(other, '', stateCookieOptions(0, other === PERSONA_COOKIE));
 }
 
-export function clearPersonaCookie(res: NextResponse, req?: NextRequest): void {
-  if (req) {
-    res.cookies.set(personaCookieNameFor(req), '', stateCookieOptions(0, isSecureRequest(req)));
-    return;
-  }
+export function clearPersonaCookie(res: NextResponse, _req?: NextRequest): void {
   res.cookies.set(PERSONA_COOKIE, '', stateCookieOptions(0, true));
   res.cookies.set(PERSONA_COOKIE_PLAIN, '', stateCookieOptions(0, false));
 }

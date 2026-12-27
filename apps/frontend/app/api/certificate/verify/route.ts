@@ -1,10 +1,11 @@
 // SSOT Phase 048 — Certificate verification proxy (public, no auth).
 // Canonical: apps/frontend/app/api/certificate/verify/route.ts
+import { backendBaseUrl } from '../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const { searchParams } = new URL(req.url);
   const certNo = searchParams.get('certNo');
 

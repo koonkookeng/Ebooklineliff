@@ -1,10 +1,11 @@
 // SSOT Phase 115 Task 7 — override initiate/approve/verify proxies
 // Canonical: apps/frontend/app/api/v1/admin/reconciliation/initiate/route.ts
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 async function forward(req: Request, path: string) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const tenant = new URL(req.url).searchParams.get('tenant') ?? 'default';
   const h: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json', 'x-tenant-id': tenant };
   const auth = req.headers.get('authorization');

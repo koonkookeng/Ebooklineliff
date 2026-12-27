@@ -2,10 +2,11 @@
 // Canonical: apps/frontend/app/api/v1/resolver/resolve/route.ts
 // Forwards user-agent + client IP so the backend classifier (detectEnvironment)
 // and rate limiter see the real caller, not the proxy.
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const code = url.searchParams.get('code');
   if (!code) return NextResponse.json({ message: 'Missing short code' }, { status: 400 });

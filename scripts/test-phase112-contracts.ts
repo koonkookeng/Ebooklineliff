@@ -514,7 +514,7 @@ async function main(): Promise<void> {
     'apps/frontend/app/api/v1/moderation/rescan/route.ts',
     'apps/frontend/app/api/v1/moderation/appeals/submit/route.ts',
   ]) {
-    assert.ok(readFileSync(p, 'utf8').includes('localhost:4000'), `proxy backend: ${p}`);
+    assert.ok(readFileSync(p, 'utf8').includes('backendBaseUrl'), `proxy backend: ${p}`);
   }
   const barrel = readFileSync('packages/shared/src/index.ts', 'utf8');
   for (const e of ['ModerationCheckPayloadSchema', 'CreatorAppealPayloadSchema', 'severityFor', 'MODERATION_SCAN_SLA_MS', 'NSFW_FLAG_THRESHOLD']) {

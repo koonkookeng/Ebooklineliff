@@ -1,8 +1,9 @@
 // SSOT Phase 101 — Room SSE proxy (token handshake, passthrough)
 // Canonical: apps/frontend/app/api/v1/live/sessions/[id]/room/stream/route.ts
+import { backendBaseUrl } from '../../../../../../../../lib/backend-url';
 import { clientIpHeaders } from '@/lib/client-ip';
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const token = new URL(req.url).searchParams.get('token') ?? '';
   const h: Record<string, string> = { Accept: 'text/event-stream' };
   const auth = req.headers.get('authorization');

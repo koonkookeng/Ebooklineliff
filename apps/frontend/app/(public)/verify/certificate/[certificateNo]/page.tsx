@@ -6,6 +6,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import type { CertificateVerificationPayload } from '@repo/shared';
 import { VerifyClient } from './verify-client';
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 
 interface PageProps {
   params: Promise<{ certificateNo: string }>;
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 async function fetchVerifySSR(certificateNo: string, hash?: string): Promise<CertificateVerificationPayload | null> {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const q = hash ? `?hash=${encodeURIComponent(hash)}` : '';
   try {
     const res = await fetch(

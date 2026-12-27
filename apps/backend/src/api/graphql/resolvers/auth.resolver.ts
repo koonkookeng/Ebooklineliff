@@ -1,5 +1,6 @@
 // SSOT Phase 005 §3.2 + Phase 006 §3.2 — Auth intents (flat args, input-object, me, logout aliases)
 // Delegates to AuthService (single logic point); Phase 004 accessToken alias retained.
+import { extractRefreshToken } from '../../../common/auth/session-token';
 import { Resolver, Mutation, Args, Query, Context } from '@nestjs/graphql';
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { AuthenticateLineLiffInputSchema, LiffAuthInputSchema } from '@repo/shared';
@@ -110,7 +111,7 @@ export class AuthResolver {
 
   @Mutation('refreshAccessToken')
   async refreshAccessToken(@Context() ctx: GraphQLContext) {
-    const refreshToken = ctx.req.cookies?.['__Host-next-auth.refresh-token'];
+    const refreshToken = extractRefreshToken(ctx.req);
     if (!refreshToken) throw new UnauthorizedException('Missing refresh token');
     const result = await this.auth.refreshAccessToken(refreshToken, reqMeta(ctx));
     return toPayload(result, ctx.tenantId);

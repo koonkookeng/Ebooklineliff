@@ -140,6 +140,22 @@ export class EmailAuthService {
   }
 
   private resolvePublicBaseUrl(requestAppUrl: string): string {
+    let parsedRequest: URL | null = null;
+    try {
+      parsedRequest = new URL(requestAppUrl);
+    } catch {
+      parsedRequest = null;
+    }
+    // Keep localhost magic-link round-trips on localhost even when
+    // WEB_APP_URL pins the public ngrok tunnel (mirrors the BFF's
+    // publicAppOrigin so the cookie lands on the origin the browser used).
+    if (
+      parsedRequest &&
+      (parsedRequest.protocol === 'https:' || parsedRequest.protocol === 'http:') &&
+      (parsedRequest.hostname === 'localhost' || parsedRequest.hostname === '127.0.0.1')
+    ) {
+      return parsedRequest.origin;
+    }
     const configured = (process.env.WEB_APP_URL ?? '').trim();
     if (configured) {
       let url: URL;

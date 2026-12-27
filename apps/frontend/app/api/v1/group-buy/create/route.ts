@@ -1,10 +1,11 @@
 // SSOT Phase 090 Task 5 — Group create proxy (creator JWT)
 // Canonical: apps/frontend/app/api/v1/group-buy/create/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const tenant = new URL(req.url).searchParams.get('tenant') ?? 'default';
   const body = await req.json().catch(() => null);
   const h: Record<string, string> = { 'Content-Type': 'application/json', 'x-tenant-id': tenant };

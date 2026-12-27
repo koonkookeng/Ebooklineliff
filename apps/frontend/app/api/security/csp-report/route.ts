@@ -5,13 +5,14 @@
 // - Proxy caps the body at 64KB (CSP_MAX_BYTES, Gate 5) and forwards raw bytes;
 //   validation + severity + sinks live in the backend CspReportController.
 // - Always 204 (beacon semantics; never leak policy shape to reporters).
+import { backendBaseUrl } from '../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 const MAX_BYTES = 64 * 1024;
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const length = Number(req.headers.get('content-length') ?? '0');
   if (length > MAX_BYTES) return new NextResponse(null, { status: 204 });
   let raw = '';

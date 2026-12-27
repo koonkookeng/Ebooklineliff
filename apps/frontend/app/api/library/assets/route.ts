@@ -1,9 +1,10 @@
 // SSOT Phase 018 §6 — Library assets proxy (auth passthrough, zero-egress)
+import { backendBaseUrl } from '../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const qs = new URL(req.url).search;
     const h: Record<string, string> = { 'Content-Type': 'application/json' };

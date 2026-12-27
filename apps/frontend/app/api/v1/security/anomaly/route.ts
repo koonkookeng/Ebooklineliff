@@ -5,6 +5,7 @@
 // controller is in scope and no /graphql rewrite exists in this repo. The
 // proxy only forwards allow-listed operations with fixed query documents
 // (variables-only user input; no string interpolation).
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 
 const QUERIES: Record<string, string> = {
@@ -18,7 +19,7 @@ const MUTATIONS: Record<string, string> = {
 };
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const tenant = new URL(req.url).searchParams.get('tenant') ?? 'default';
   const h: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json', 'x-tenant-id': tenant };
   const auth = req.headers.get('authorization');

@@ -1,10 +1,11 @@
 // SSOT Phase 118 — audit append proxy (admin actions; in-txn preferred)
 // Canonical: apps/frontend/app/api/v1/admin/audit/append/route.ts
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   // ?tenant= is client-controlled; only the edge/JWT header is forwarded.
   const tenant = req.headers.get('x-tenant-id');
   const h: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' };

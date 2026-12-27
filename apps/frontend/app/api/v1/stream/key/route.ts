@@ -2,9 +2,10 @@
 // Canonical: apps/frontend/app/api/v1/stream/key/route.ts
 // - Forwards videoId+token; streams raw key bytes with no-store (never
 //   logged, never cached) for the HLS keyinfo URI.
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { clientIpHeaders } from '@/lib/client-ip';
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const videoId = url.searchParams.get('videoId');
   const token = url.searchParams.get('token');

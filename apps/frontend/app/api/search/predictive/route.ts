@@ -1,4 +1,5 @@
 // SSOT Phase 009 §6.1 — LIFF predictive proxy (tenant header passthrough, R2 zero-egress images)
+import { backendBaseUrl } from '../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -6,7 +7,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const q = url.searchParams.get('q') ?? '';
   const limit = url.searchParams.get('limit') ?? '5';
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const forwarded: Record<string, string> = {};
     for (const name of ['x-persona-type', 'x-2fa-verified', 'x-locale', 'x-currency', 'x-country', 'x-idempotency-key']) {

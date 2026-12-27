@@ -362,7 +362,7 @@ function sectionParity(): void {
     'apps/frontend/app/api/v1/flash-sale/campaign/route.ts',
     'apps/frontend/app/api/v1/flash-sale/reserve/route.ts',
   ]) {
-    assert.ok(readFileSync(p, 'utf8').includes('localhost:4000'), `proxy missing backend: ${p}`);
+    assert.ok(readFileSync(p, 'utf8').includes('backendBaseUrl'), `proxy missing backend: ${p}`);
   }
   const barrel = readFileSync('packages/shared/src/index.ts', 'utf8');
   assert.ok(barrel.includes('flash-sale-contract') && barrel.includes('ReserveStockInputSchema'));

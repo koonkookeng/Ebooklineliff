@@ -1,9 +1,10 @@
 // SSOT Phase 044 — Transcode status proxy (see transcode/route.ts header).
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request, { params }: { params: Promise<{ jobId: string }> }) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const { jobId } = await params;
   if (!jobId) return NextResponse.json({ message: 'Missing job id' }, { status: 400 });
   const h: Record<string, string> = {};

@@ -553,7 +553,7 @@ async function main(): Promise<void> {
     'apps/frontend/app/api/v1/security/device/revoke-device/route.ts',
     'apps/frontend/app/api/v1/security/device/events/route.ts',
   ]) {
-    assert.ok(readFileSync(p, 'utf8').includes('localhost:4000'), `proxy backend: ${p}`);
+    assert.ok(readFileSync(p, 'utf8').includes('backendBaseUrl'), `proxy backend: ${p}`);
   }
   const barrel = readFileSync('packages/shared/src/index.ts', 'utf8');
   for (const e of ['BoundDeviceTypeEnum', 'SessionStatusEnum', 'DeviceFingerprintPayloadSchema', 'fraudScore', 'EVICTION_SLA_MS', 'DEVICE_PLAN_LIMIT']) {

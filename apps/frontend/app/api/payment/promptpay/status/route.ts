@@ -1,9 +1,10 @@
 // SSOT Phase 013 §6 — QR status proxy (lazy expiry read)
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const h: Record<string, string> = { 'Content-Type': 'application/json' };
   const auth = req.headers.get('authorization');
   const cookie = req.headers.get('cookie');

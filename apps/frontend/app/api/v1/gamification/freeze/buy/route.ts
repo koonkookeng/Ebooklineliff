@@ -1,10 +1,11 @@
 // SSOT Phase 083 — Streak-freeze purchase proxy (points-gated server-side)
 // Canonical: apps/frontend/app/api/v1/gamification/freeze/buy/route.ts
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const tenant = new URL(req.url).searchParams.get('tenant') ?? 'default';
   const h: Record<string, string> = { 'Content-Type': 'application/json', 'x-tenant-id': tenant };
   const auth = req.headers.get('authorization');

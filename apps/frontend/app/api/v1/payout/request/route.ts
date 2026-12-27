@@ -1,10 +1,11 @@
 // SSOT Phase 086 BDD-1 — Seller payout request proxy (KYC-gated server-side)
 // Canonical: apps/frontend/app/api/v1/payout/request/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const tenant = url.searchParams.get('tenant') ?? 'default';
   const body = await req.json().catch(() => null);

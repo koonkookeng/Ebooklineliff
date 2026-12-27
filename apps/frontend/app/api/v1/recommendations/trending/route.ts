@@ -1,10 +1,11 @@
 // SSOT Phase 104 — Trending slate proxy (member JWT + tenant, cold-start)
 // Canonical: apps/frontend/app/api/v1/recommendations/trending/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const tenant = url.searchParams.get('tenant') ?? 'default';
   const limit = url.searchParams.get('limit') ?? '6';

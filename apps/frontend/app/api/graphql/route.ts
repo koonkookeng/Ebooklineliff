@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { bearerFromCookie } from '../../../lib/auth-cookies';
 import { clientIpHeaders } from '@/lib/client-ip';
-
-const BACKEND_URL =
-  process.env.BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+import { backendBaseUrl } from '../../../lib/backend-url';
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,7 +18,7 @@ export async function POST(req: NextRequest) {
     const tenant = req.headers.get('x-tenant-id');
     if (tenant) headers['X-Tenant-Id'] = tenant;
 
-    const res = await fetch(`${BACKEND_URL}/graphql`, {
+    const res = await fetch(`${backendBaseUrl()}/graphql`, {
       method: 'POST',
       headers: { ...headers, ...clientIpHeaders(req) },
       body,

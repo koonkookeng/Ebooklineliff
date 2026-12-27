@@ -1,9 +1,10 @@
 // SSOT Phase 105 — Public verification proxy (NO auth forward — public page)
 // Canonical: apps/frontend/app/api/v1/certificates/public/verify/[certificateNo]/route.ts
+import { backendBaseUrl } from '../../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 
 export async function GET(req: Request, { params }: { params: Promise<{ certificateNo: string }> }) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const hash = new URL(req.url).searchParams.get('hash');
   const q = hash ? `?hash=${encodeURIComponent(hash)}` : '';
   // Forward client identity so the backend rate-limits per visitor, not per Next server.

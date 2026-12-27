@@ -2,11 +2,12 @@
 // Canonical: apps/frontend/app/api/v1/reader/progress/route.ts
 // - POST {productId,lastPage,readDurationSec} → NestJS single-upsert (<50ms).
 // - Offline callers queue via lib/reader/offline-chunk-cache and replay here.
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const h: Record<string, string> = { 'content-type': 'application/json' };
   const auth = req.headers.get('authorization');
   const cookie = req.headers.get('cookie');

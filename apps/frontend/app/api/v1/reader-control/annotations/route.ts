@@ -3,11 +3,12 @@
 // - annotations GET, bookmark POST (toggle), highlight POST/DELETE,
 //   preferences GET/PUT → NestJS api/v1/reader-control/*.
 // - Non-OK statuses pass through so callers enter ERROR + offline paths.
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 function backend(): string {
-  return process.env.BACKEND_URL ?? 'http://localhost:4000';
+  return backendBaseUrl();
 }
 
 function forwardHeaders(req: Request, json: boolean): Record<string, string> {

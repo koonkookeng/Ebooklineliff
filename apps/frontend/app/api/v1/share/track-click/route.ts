@@ -1,9 +1,10 @@
 // SSOT Phase 080 BDD-2 — Click-attribution proxy (public: recipients may be anonymous)
 // Canonical: apps/frontend/app/api/v1/share/track-click/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 
 export async function POST(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const body = await req.json().catch(() => null);
   const h: Record<string, string> = { 'Content-Type': 'application/json' };
   const auth = req.headers.get('authorization');

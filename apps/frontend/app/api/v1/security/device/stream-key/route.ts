@@ -1,5 +1,6 @@
 // SSOT Phase 119 — stream-key + evict + devices proxies
 // Canonical: apps/frontend/app/api/v1/security/device/stream-key/route.ts
+import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -13,7 +14,7 @@ function getHeaders(req: Request, tenant: string): Record<string, string> {
 }
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const tenant = url.searchParams.get('tenant') ?? 'default';
   const sessionToken = url.searchParams.get('sessionToken') ?? '';

@@ -4,11 +4,12 @@
 //   gateway (GET /api/v1/reader/chunk); the backend derives the tenant from
 //   the JWT (query is fallback only) and enforces the entitlement gate.
 // - Non-OK statuses pass through so the hook enters ERROR + offline fallback.
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const productId = url.searchParams.get('productId');
   const page = url.searchParams.get('page');

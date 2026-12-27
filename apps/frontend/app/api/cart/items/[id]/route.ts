@@ -1,4 +1,5 @@
 // SSOT Phase 011 §6 — Cart item update/remove proxy
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -15,7 +16,7 @@ function passthrough(req: Request): Record<string, string> {
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const body = await req.json();
     const res = await fetch(`${backend}/api/cart/items/${encodeURIComponent(id)}`, {
@@ -32,7 +33,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 
 export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   try {
     const res = await fetch(`${backend}/api/cart/items/${encodeURIComponent(id)}`, {
       method: 'DELETE',

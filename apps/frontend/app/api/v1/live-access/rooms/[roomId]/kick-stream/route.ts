@@ -1,8 +1,9 @@
 // SSOT Phase 100 BDD-2 — Kick SSE proxy (passthrough, <2s delivery)
 // Canonical: apps/frontend/app/api/v1/live-access/rooms/[roomId]/kick-stream/route.ts
+import { backendBaseUrl } from '../../../../../../../lib/backend-url';
 import { clientIpHeaders } from '@/lib/client-ip';
 export async function GET(req: Request, { params }: { params: Promise<{ roomId: string }> }) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const userId = url.searchParams.get('userId') ?? '';
   const h: Record<string, string> = { Accept: 'text/event-stream' };

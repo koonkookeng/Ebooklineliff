@@ -5,6 +5,7 @@
 //   embedded in customPath). Unknown/expired → /store (never a 500, Gate 9).
 // - Passes UA + referer + IP so the backend classifier/rate-limiter see the
 //   real caller; click logging + Redis stream attribution happen backend-side.
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { ShortCodeParamSchema } from '@repo/shared';
 
@@ -22,7 +23,7 @@ export async function GET(req: Request, { params }: RouteParams): Promise<NextRe
   if (!ShortCodeParamSchema.safeParse({ shortCode }).success) {
     return NextResponse.redirect(storeUrl(req), { headers: { 'Cache-Control': 'no-store' } });
   }
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const h: Record<string, string> = {};
   const ua = req.headers.get('user-agent');
   const ref = req.headers.get('referer');

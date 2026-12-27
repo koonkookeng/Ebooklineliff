@@ -570,7 +570,7 @@ async function main(): Promise<void> {
     'apps/frontend/app/api/v1/campaigns/claim/route.ts',
     'apps/frontend/app/api/v1/campaigns/stack/route.ts',
   ]) {
-    assert.ok(readFileSync(p, 'utf8').includes('localhost:4000'), `proxy backend: ${p}`);
+    assert.ok(readFileSync(p, 'utf8').includes('backendBaseUrl'), `proxy backend: ${p}`);
   }
   const barrel = readFileSync('packages/shared/src/index.ts', 'utf8');
   for (const e of ['ValidateCouponInputSchema', 'CampaignDiscountBreakdownSchema', 'CouponValidationResponseSchema', 'stackingCompatible', 'COUPON_VALIDATE_BUDGET_MS', 'COUPON_RESERVATION_TTL_SEC']) {

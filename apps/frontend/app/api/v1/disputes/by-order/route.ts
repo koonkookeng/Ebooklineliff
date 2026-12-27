@@ -1,5 +1,6 @@
 // SSOT Phase 113 Task 6 — dispute read/cancel proxies
 // Canonical: apps/frontend/app/api/v1/disputes/by-order/route.ts
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
@@ -13,7 +14,7 @@ function getHeaders(req: Request, tenant: string): Record<string, string> {
 }
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const url = new URL(req.url);
   const tenant = url.searchParams.get('tenant') ?? 'default';
   const orderId = url.searchParams.get('orderId') ?? '';

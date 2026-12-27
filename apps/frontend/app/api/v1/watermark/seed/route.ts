@@ -3,11 +3,12 @@
 // - GET ?productId= → NestJS GET /api/v1/watermark/seed (same handler as GQL).
 // - Seed JSON is <1KB (Gate 6 zero-egress); non-OK passes through so the hook
 //   enters ERROR + content lock.
+import { backendBaseUrl } from '../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
 
 export async function GET(req: Request) {
-  const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
+  const backend = backendBaseUrl();
   const productId = new URL(req.url).searchParams.get('productId');
   if (!productId) return NextResponse.json({ message: 'Missing product id' }, { status: 400 });
   const h: Record<string, string> = {};
