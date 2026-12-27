@@ -352,7 +352,8 @@ async function main(): Promise<void> {
   const mainSrc = readFileSync('apps/backend/src/main.ts', 'utf8');
   assert.ok(!mainSrc.includes('origin: true,'), 'no reflected CORS origin');
   assert.ok(mainSrc.includes('CORS origin denied') && mainSrc.includes('credentials: true'), 'CORS allowlist wired');
-  assert.ok(mainSrc.includes('R2_CORS_RULES'), 'single origin SSOT');
+  const corsOrigins = readFileSync('apps/backend/src/infra/security/cors-origins.ts', 'utf8');
+  assert.ok(corsOrigins.includes('R2_CORS_RULES'), 'single origin SSOT');
   const apollo = readFileSync('apps/backend/src/infra/apollo/apollo-server.module.ts', 'utf8');
   assert.ok(apollo.includes('GraphqlRateLimitGuard') && apollo.includes('APP_GUARD'), 'GraphQL budget registered');
   assert.ok(apollo.includes('introspection: !IS_PRODUCTION') && apollo.includes('playground: !IS_PRODUCTION'), 'prod introspection off');

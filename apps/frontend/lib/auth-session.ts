@@ -59,8 +59,8 @@ export function getSessionCookie(): string | null {
 
 export function clearSessionCookie(): void {
   if (typeof document === 'undefined') return;
-  document.cookie = `${SESSION_COOKIE}=; Path=/; Max-Age=0; SameSite=Strict; Secure`;
-  document.cookie = `${SESSION_COOKIE_PLAIN}=; Path=/; Max-Age=0; SameSite=Strict`;
+  document.cookie = `${SESSION_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax; Secure`;
+  document.cookie = `${SESSION_COOKIE_PLAIN}=; Path=/; Max-Age=0; SameSite=Lax`;
 }
 
 export function tenantHeaders(tenantId: string): Record<string, string> {

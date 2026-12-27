@@ -5,20 +5,11 @@ import { ValidationPipe, Logger } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { AppConfigSchema } from '@repo/shared';
 import { loadEnvFiles, loadFileSecrets } from './infra/config/env-loader';
-import { R2_CORS_RULES } from './infra/security/cloudflare-cors.config';
+import { isCorsOriginAllowed, resolveCorsAllowedOrigins } from './infra/security/cors-origins';
 import helmet from '@fastify/helmet';
 import cors, { type OriginFunction } from '@fastify/cors';
 
 const IS_PRODUCTION = process.env['NODE_ENV'] === 'production';
-
-/** §8.2: browser CORS is the LINE LIFF + official web origins only. */
-function allowedOrigins(): Set<string> {
-  const extra = (process.env['CORS_ALLOWED_ORIGINS'] ?? '')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
-  return new Set([...R2_CORS_RULES[0].AllowedOrigins, ...extra]);
-}
 
 async function bootstrap() {
   const logger = new Logger('NestJS-Fastify-Core');
@@ -45,14 +36,11 @@ async function bootstrap() {
   // whose key order/whitespace can differ and reject valid callbacks.
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, { rawBody: true });
   await app.register(helmet, { contentSecurityPolicy: false });
-  const origins = allowedOrigins();
-  // Never reflect arbitrary origins with credentials (the previous
-  // `origin: true` let any site read authenticated responses). Requests
-  // without Origin (server-to-server, webhooks, health) stay allowed.
+  // §8.2: browser CORS is the LINE LIFF + official web origins + configured
+  // public app origins only. Never reflect arbitrary origins with credentials.
+  const origins = resolveCorsAllowedOrigins();
   const corsOrigin: OriginFunction = (origin, cb) => {
-    if (!origin) return cb(null, true);
-    if (origins.has(origin)) return cb(null, true);
-    if (!IS_PRODUCTION && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return cb(null, true);
+    if (isCorsOriginAllowed(origin, origins, IS_PRODUCTION)) return cb(null, true);
     cb(new Error('CORS origin denied'), false);
   };
   await app.register(cors, {

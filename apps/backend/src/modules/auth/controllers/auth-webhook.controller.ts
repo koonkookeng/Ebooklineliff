@@ -30,7 +30,7 @@ function secureCookie(reply: WebReply, name: string, value: string, maxAgeSec: n
     `Max-Age=${maxAgeSec}`,
     'HttpOnly',
     'Secure',
-    'SameSite=Strict',
+    'SameSite=Lax',
   ];
   void reply.header('Set-Cookie', parts.join('; '));
 }

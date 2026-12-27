@@ -308,11 +308,11 @@ async function main(): Promise<void> {
     assert.equal(setCookies.length, 2, 'access + refresh cookies set');
     for (const cookie of setCookies) {
       assert.ok(cookie.startsWith('__Host-next-auth.'), `__Host- prefix: ${cookie}`);
-      for (const attr of ['Path=/', 'HttpOnly', 'Secure', 'SameSite=Strict']) {
+      for (const attr of ['Path=/', 'HttpOnly', 'Secure', 'SameSite=Lax']) {
         assert.ok(cookie.includes(attr), `${attr} missing in ${cookie}`);
       }
     }
-    ok('__Host- session/refresh cookies are HttpOnly + Secure + SameSite=Strict');
+    ok('__Host- session/refresh cookies are HttpOnly + Secure + SameSite=Lax');
   }
 
   // Phase 005 REVIEW: the Next.js edge middleware fails closed in production

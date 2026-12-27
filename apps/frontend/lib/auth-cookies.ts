@@ -3,8 +3,10 @@
 //
 // The backend is on a different origin (and port) than the browser in local dev,
 // so only Next.js route handlers can set cookies the browser will send back to
-// the app. All auth cookies are HttpOnly + Secure + SameSite=Strict and use the
-// `__Host-` prefix (which itself enforces Secure/Path=/ and forbids Domain).
+// the app. All auth cookies are HttpOnly + SameSite=Lax (`__Host-` + Secure on
+// HTTPS, which also enforces Path=/ and forbids Domain). Lax is required so the
+// session cookie is sent on the top-level redirect after an OAuth provider
+// callback; Strict makes the first post-login page request look anonymous.
 import type { NextRequest, NextResponse } from 'next/server';
 import { sanitizeNextPath } from '@repo/shared';
 import { personaHomePath, personaRouteOwner } from './persona-routes';
@@ -93,13 +95,13 @@ export function safeNextPath(next: unknown): string {
 interface CookieOptions {
   httpOnly: true;
   secure: boolean;
-  sameSite: 'strict';
+  sameSite: 'lax';
   path: '/';
   maxAge: number;
 }
 
 function cookieOptions(maxAge: number, secure = true): CookieOptions {
-  return { httpOnly: true, secure, sameSite: 'strict', path: '/', maxAge };
+  return { httpOnly: true, secure, sameSite: 'lax', path: '/', maxAge };
 }
 
 /**

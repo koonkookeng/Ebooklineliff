@@ -306,7 +306,7 @@ async function main(): Promise<void> {
     assert.equal(cookies.get('__Host-next-auth.session-token')?.value, 'access-token-secret-value');
     assert.equal(cookies.get('__Host-next-auth.session-token')?.httpOnly, true);
     assert.equal(cookies.get('__Host-next-auth.session-token')?.secure, true);
-    assert.equal(cookies.get('__Host-next-auth.session-token')?.sameSite, 'strict');
+    assert.equal(cookies.get('__Host-next-auth.session-token')?.sameSite, 'lax');
     assert.equal(cookies.get('__Host-next-auth.refresh-token')?.value, 'refresh-token-secret-value');
     assert.equal(cookies.get('__Host-webauth-state')?.maxAgeZero, true);
     assert.equal(cookies.get('__Host-webauth-persona')?.maxAgeZero, true);

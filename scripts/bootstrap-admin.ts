@@ -320,7 +320,7 @@ function printHuman(result: BootstrapResult): void {
     console.log(result.accessToken);
     console.log('\nSet it in the browser on http://localhost:3000:');
     console.log(
-      `document.cookie = "__Host-next-auth.session-token=${result.accessToken}; Path=/; Secure; SameSite=Strict";`,
+      `document.cookie = "__Host-next-auth.session-token=${result.accessToken}; Path=/; Secure; SameSite=Lax";`,
     );
     console.log('\nNever use this token in production.');
   }

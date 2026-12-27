@@ -177,7 +177,7 @@ export class QrAuthWebhookController {
       userAgent: req.headers['user-agent'] ?? 'desktop-web',
     });
     const cookie = (name: string, value: string, maxAge: number) =>
-      `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`;
+      `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
     void reply.header('Set-Cookie', [
       cookie(SESSION_COOKIE, result.accessToken, result.expiresIn),
       cookie(REFRESH_COOKIE, result.refreshToken, 7 * 24 * 60 * 60),

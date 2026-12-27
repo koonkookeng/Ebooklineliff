@@ -48,7 +48,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           out.cookies.set(sessionCookieNameFor(req), parsed.accessToken, {
             httpOnly: true,
             secure: isSecureRequest(req),
-            sameSite: 'strict',
+            sameSite: 'lax',
             path: '/',
             maxAge: typeof parsed.expiresIn === 'number' ? parsed.expiresIn : ACCESS_MAX_AGE_SEC,
           });

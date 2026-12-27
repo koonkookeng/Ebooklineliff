@@ -303,6 +303,115 @@ async function main(): Promise<void> {
     ok('no stale localhost:4000 fallback remains in frontend or contracts');
   }
 
+  // 9. Auth cookies use SameSite=Lax. Strict cookies are dropped by browsers
+  // on the top-level redirect after a cross-site OAuth provider callback, so
+  // the callback succeeds but the landing page still redirects to /login.
+  {
+    const cookies = await import('../apps/frontend/lib/auth-cookies');
+    const httpsReq = new NextRequest('https://fade-spider-rippling.ngrok-free.dev/api/auth/callback/google', {
+      headers: { host: 'fade-spider-rippling.ngrok-free.dev', 'x-forwarded-proto': 'https' },
+    });
+    const sessionRes = NextResponse.json({ ok: true });
+    cookies.applySessionCookies(
+      sessionRes,
+      { accessToken: 'a.b.c', refreshToken: 'r-1', expiresIn: 900 },
+      httpsReq,
+    );
+    for (const rawCookie of rawSetCookies(sessionRes)) {
+      if (
+        /^(__Host-)?next-auth\.(session|refresh)-token=/.test(rawCookie) &&
+        !/max-age=0/i.test(rawCookie)
+      ) {
+        assert.match(rawCookie, /SameSite=lax/i, `session cookie must be Lax: ${rawCookie}`);
+      }
+    }
+    const stateRes = NextResponse.json({ ok: true });
+    cookies.applyStateCookie(stateRes, 'state-1', httpsReq);
+    assert.match(
+      rawSetCookies(stateRes).find((c) => c.startsWith('__Host-webauth-state=state-1')) ?? '',
+      /SameSite=lax/i,
+    );
+    const personaRes = NextResponse.json({ ok: true });
+    cookies.applyPersonaCookie(personaRes, 'ADMIN', httpsReq);
+    assert.match(
+      rawSetCookies(personaRes).find((c) => c.startsWith('__Host-webauth-persona=ADMIN')) ?? '',
+      /SameSite=lax/i,
+    );
+    const localReq = new NextRequest('http://localhost:3000/api/auth/start', {
+      headers: { host: 'localhost:3000' },
+    });
+    const localState = NextResponse.json({ ok: true });
+    cookies.applyStateCookie(localState, 'state-2', localReq);
+    assert.match(
+      rawSetCookies(localState).find((c) => c.startsWith('webauth-state=state-2')) ?? '',
+      /SameSite=lax/i,
+    );
+
+    const { execFileSync } = await import('node:child_process');
+    let scan = '';
+    try {
+      scan = execFileSync(
+        'grep',
+        [
+          '-RIn',
+          '--exclude-dir=node_modules',
+          '--exclude-dir=.next',
+          '--exclude-dir=.next-dev',
+          '--exclude-dir=dist',
+          '--exclude-dir=.git',
+          '-E',
+          "SameSite=Strict|sameSite:[[:space:]]*['\"]strict['\"]",
+          'apps/frontend',
+          'apps/backend/src',
+          'scripts/bootstrap-admin.ts',
+        ],
+        { encoding: 'utf8' },
+      );
+    } catch (err) {
+      if ((err as { status?: number }).status !== 1) throw err;
+    }
+    assert.equal(scan.trim(), '', `SameSite=Strict auth cookie remains:\n${scan}`);
+    ok('session/state/persona cookies are SameSite=Lax (survive provider redirect)');
+  }
+
+  // 10. Backend CORS allowlist normalizes configured origins and merges the
+  // deployment public URLs so a stale shell CORS_ALLOWED_ORIGINS cannot lock
+  // out localhost or the active tunnel.
+  {
+    const { isCorsOriginAllowed, normalizeOrigin, resolveCorsAllowedOrigins } = await import(
+      '../apps/backend/src/infra/security/cors-origins'
+    );
+    assert.equal(normalizeOrigin(' https://fade-spider-rippling.ngrok-free.dev/login?x=1 '), 'https://fade-spider-rippling.ngrok-free.dev');
+    assert.equal(normalizeOrigin('http://localhost:3000/'), 'http://localhost:3000');
+    assert.equal(normalizeOrigin('ftp://example.com'), null);
+    assert.equal(normalizeOrigin('not-a-url'), null);
+    assert.equal(normalizeOrigin(undefined), null);
+
+    const origins = resolveCorsAllowedOrigins({
+      CORS_ALLOWED_ORIGINS: ' http://localhost:3000/ , https://extra.example/path ',
+      FRONTEND_URL: 'https://frontend.example/',
+      WEB_APP_URL: 'https://fade-spider-rippling.ngrok-free.dev',
+      NEXT_PUBLIC_WEB_APP_URL: 'https://web.example/app',
+    } as NodeJS.ProcessEnv);
+    for (const expected of [
+      'https://liff.omnichannel.com',
+      'http://localhost:3000',
+      'https://extra.example',
+      'https://frontend.example',
+      'https://fade-spider-rippling.ngrok-free.dev',
+      'https://web.example',
+    ]) {
+      assert.ok(origins.has(expected), `CORS allowlist includes ${expected}`);
+    }
+    assert.equal(origins.has('not-a-url'), false);
+    assert.equal(isCorsOriginAllowed(undefined, origins, true), true);
+    assert.equal(isCorsOriginAllowed('https://fade-spider-rippling.ngrok-free.dev', origins, true), true);
+    assert.equal(isCorsOriginAllowed('http://localhost:3456', origins, false), true);
+    assert.equal(isCorsOriginAllowed('http://localhost:3456', origins, true), false);
+    assert.equal(isCorsOriginAllowed('https://evil.example', origins, false), false);
+    ok('CORS allowlist normalizes origins and merges FRONTEND_URL/WEB_APP_URL');
+  }
+
   restoreEnv();
 }
 
