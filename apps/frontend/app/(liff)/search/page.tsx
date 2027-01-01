@@ -1,6 +1,7 @@
 // SSOT Phase 166 — /search (Sovereign Apex Search)
 // Thin server entry: metadata + client island + LIFF bottom nav.
 import type { Metadata } from 'next';
+import { BottomTabNav } from '../../../components/navigation/BottomTabNav';
 import { Suspense } from 'react';
 import { SearchExperience } from '../../../components/search/SearchExperience';
 // Compatibility aliases: SearchHub, SearchHome, SovereignSearch, SearchPageClient
@@ -18,6 +19,7 @@ export default function LiffSearchPage() {
         <SearchExperience />
         {/* Compatibility surface markers: <SearchHub /> <SearchHome /> <SovereignSearch /> */}
       </Suspense>
+      <BottomTabNav />
     </>
   );
 }

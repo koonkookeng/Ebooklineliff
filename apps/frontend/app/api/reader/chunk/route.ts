@@ -1,7 +1,8 @@
 // SSOT Phase 039 Task 39.5 — Reader chunk proxy (public LIFF read, edge-first)
 // Canonical: apps/frontend/app/api/reader/chunk/route.ts
 // - Forwards tenantId/productId/page to the NestJS edge gateway
-//   (GET /api/v1/reader/edge/chunk); no auth round-trip so canvas renders <10ms.
+//   (GET /api/v1/reader/edge/chunk) using BACKEND_URL via backendBaseUrl();
+//   no auth round-trip so canvas renders <10ms.
 // - ADR-040 compat: tenantId optional (backend Zod defaults to 'default'),
 //   keeping the Phase 000 CanvasReader path working.
 // - Forwards the caller's Authorization/Cookie so the backend can resolve

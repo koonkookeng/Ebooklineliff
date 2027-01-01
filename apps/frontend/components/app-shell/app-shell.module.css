@@ -1,0 +1,496 @@
+/* SSOT Phase 167 D4/D9/D10/D13/D17 — PWA app shell presentation styles.
+   Token-driven (no raw palette literals) with 390px / 1024px / 1440px
+   breakpoints, safe-area padding, 44px touch targets and gold focus ring. */
+
+/* ---------- AdaptiveAppShell ---------- */
+.adaptiveShell {
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--pwa-bg);
+  color: var(--pwa-text);
+  font-family: var(--font-family, var(--font-tenant, 'Prompt', sans-serif));
+  font-variant-numeric: tabular-nums;
+}
+.adaptiveLayout {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.adaptiveSidebar,
+.adaptiveRightPanel {
+  display: none;
+}
+.adaptiveMain {
+  min-width: 0;
+  width: 100%;
+  padding: 16px;
+  padding-bottom: calc(80px + var(--safe-bottom, 0px));
+}
+.adaptiveMainNoBottomBar {
+  padding-bottom: calc(16px + var(--safe-bottom, 0px));
+}
+@media (min-width: 1024px) {
+  .adaptiveLayout {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .adaptiveSidebar {
+    display: block;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow-y: auto;
+    border-right: 1px solid var(--pwa-border);
+  }
+  .adaptiveMain {
+    padding: 24px;
+    padding-bottom: 24px;
+  }
+}
+@media (min-width: 1440px) {
+  .adaptiveLayoutWithRight {
+    grid-template-columns: 240px minmax(0, 1fr) 300px;
+  }
+  .adaptiveRightPanel {
+    display: block;
+    position: sticky;
+    top: 0;
+    padding: 24px 24px 24px 0;
+  }
+}
+
+/* ---------- StateBoundary (5 states + OFFLINE_READY / SYNCING) ---------- */
+.stateBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 160px;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--pwa-text);
+}
+.spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--pwa-border);
+  border-top-color: var(--accent-emerald);
+  animation: pwaSpin 800ms linear infinite;
+}
+@keyframes pwaSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.stateTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pwa-text);
+}
+.stateDesc {
+  margin: 0;
+  max-width: 440px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--pwa-muted);
+}
+.skeletonStack {
+  width: 100%;
+  max-width: 520px;
+  display: grid;
+  gap: 10px;
+}
+.skeletonLine {
+  height: 14px;
+  border-radius: 999px;
+  background: var(--pwa-surface);
+  border: 1px solid var(--pwa-border);
+  animation: pwaPulse 1.4s ease-in-out infinite;
+}
+.skeletonLineShort {
+  width: 62%;
+}
+@keyframes pwaPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.errorBox {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  width: 100%;
+  max-width: 520px;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--pwa-border);
+  background: var(--pwa-surface);
+}
+.traceRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 11.5px;
+  color: var(--pwa-muted);
+}
+.traceCode {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--pwa-bg);
+  border: 1px solid var(--pwa-border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  word-break: break-all;
+  color: var(--pwa-text);
+}
+.networkBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--pwa-border);
+  background: var(--pwa-surface);
+  color: var(--accent-gold);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.networkBadgeSyncing {
+  color: var(--accent-emerald);
+}
+
+/* ---------- BottomTabBar ---------- */
+.bottomTabBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  background: var(--pwa-bg);
+  border-top: 1px solid var(--pwa-border);
+  padding-bottom: var(--safe-bottom, 0px);
+}
+.bottomTabList {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.bottomTabLink {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 60px;
+  min-width: 44px;
+  padding: 6px 2px;
+  text-decoration: none;
+  color: var(--pwa-muted);
+  font-size: 10.5px;
+  line-height: 1.2;
+  -webkit-tap-highlight-color: transparent;
+}
+.bottomTabLinkActive {
+  color: var(--accent-emerald);
+  font-weight: 700;
+}
+.bottomTabIcon {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+.bottomTabBadge {
+  position: absolute;
+  top: 5px;
+  right: calc(50% - 20px);
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent-gold);
+  color: var(--pwa-bg);
+  font-size: 9.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+@media (min-width: 1024px) {
+  .bottomTabBar {
+    display: none;
+  }
+}
+
+/* ---------- PwaInstallBanner ---------- */
+.installBanner {
+  position: sticky;
+  top: 0;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-height: 44px;
+  padding: 6px 12px;
+  padding-top: calc(6px + var(--safe-top, 0px));
+  background: var(--pwa-surface);
+  border-bottom: 1px solid var(--pwa-border);
+  color: var(--pwa-text);
+  font-size: 12px;
+}
+.installText {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.installText strong {
+  display: block;
+  font-size: 12.5px;
+}
+.installText span {
+  color: var(--pwa-muted);
+  font-size: 11px;
+}
+.installActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.installGuide {
+  width: 100%;
+  padding: 8px 0 2px;
+  font-size: 11.5px;
+  color: var(--pwa-muted);
+  border-top: 1px solid var(--pwa-border);
+}
+.compactBtn {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+/* ---------- PwaUpdateToast ---------- */
+.updateToast {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(76px + var(--safe-bottom, 0px));
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--pwa-surface);
+  border: 1px solid var(--pwa-border);
+  color: var(--pwa-text);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  font-size: 12.5px;
+}
+.updateToastText {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+.updateActions {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+@media (min-width: 720px) {
+  .updateToast {
+    left: auto;
+    right: 20px;
+    bottom: calc(20px + var(--safe-bottom, 0px));
+    max-width: 380px;
+  }
+}
+
+/* ---------- OfflineFallbackView ---------- */
+.offlineHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  padding-top: calc(12px + var(--safe-top, 0px));
+  border-bottom: 1px solid var(--pwa-border);
+  background: var(--pwa-surface);
+}
+.offlineBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--pwa-text);
+  text-decoration: none;
+  font-weight: 700;
+  min-height: 44px;
+}
+.offlineBrandMark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-emerald);
+  color: var(--pwa-bg);
+  font-weight: 800;
+}
+.offlineWrap {
+  display: grid;
+  gap: 14px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+.offlineHero {
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--pwa-border);
+  background: var(--pwa-surface);
+}
+.offlineHero h1 {
+  margin: 0;
+  font-size: clamp(20px, 4vw, 26px);
+  color: var(--pwa-text);
+}
+.offlineHero p {
+  margin: 0;
+  color: var(--pwa-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.offlineStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--pwa-border);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+.offlineStatusOnline {
+  color: var(--accent-emerald);
+}
+.offlineActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.offlineListCard {
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--pwa-border);
+  background: var(--pwa-surface);
+}
+.offlineListCard h2 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--pwa-text);
+}
+.offlineList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.offlineList a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--pwa-border);
+  background: var(--pwa-bg);
+  color: var(--pwa-text);
+  text-decoration: none;
+  font-size: 13px;
+}
+.offlineList small {
+  display: block;
+  margin-top: 2px;
+  color: var(--pwa-muted);
+  font-size: 11px;
+}
+.offlineListChevron {
+  color: var(--accent-emerald);
+  font-weight: 800;
+}
+.offlineMessage {
+  margin: 0;
+  font-size: 12px;
+  color: var(--accent-gold);
+}
+
+/* ---------- PushConsentBanner ---------- */
+.pushBanner {
+  position: sticky;
+  top: 0;
+  z-index: 54;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  background: var(--pwa-surface);
+  border-bottom: 1px solid var(--pwa-border);
+  color: var(--pwa-text);
+  font-size: 12px;
+}
+.pushBannerText {
+  flex: 1 1 200px;
+  min-width: 0;
+  line-height: 1.5;
+}
+.pushBannerText strong {
+  display: block;
+  font-size: 12.5px;
+}
+.pushBannerText span {
+  color: var(--pwa-muted);
+  font-size: 11.5px;
+}
+.pushBannerActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pushBannerError {
+  width: 100%;
+  margin: 0;
+  color: var(--accent-gold);
+  font-size: 11.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .skeletonLine {
+    animation: none;
+  }
+}
+
+.offlineContentSafe {
+  padding-bottom: calc(88px + var(--safe-bottom, 0px));
+}

@@ -1,5 +1,6 @@
 // SSOT Phase 123 Task 7 — budget sweep proxy (admin scope)
 // Canonical: apps/frontend/app/api/v1/admin/storage/sweep/route.ts
+// Resolves BACKEND_URL through backendBaseUrl() (Phase 169 URL SSOT).
 import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';

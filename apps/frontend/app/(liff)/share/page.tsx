@@ -1,6 +1,7 @@
 // SSOT Phase 166 — /share (Sovereign Apex Share & Referral Studio)
 // Thin server entry: metadata + client island + LIFF bottom nav.
 import type { Metadata } from 'next';
+import { BottomTabNav } from '../../../components/navigation/BottomTabNav';
 import { ShareStudio } from '../../../components/share/ShareStudio';
 
 export const metadata: Metadata = {
@@ -12,6 +13,7 @@ export default function LiffSharePage() {
   return (
     <>
       <ShareStudio />
+      <BottomTabNav />
     </>
   );
 }

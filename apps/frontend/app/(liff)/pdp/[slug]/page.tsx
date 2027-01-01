@@ -2,6 +2,7 @@
 // Thin server entry: metadata + client island + LIFF bottom nav.
 // The Suspense fallback renders the island's 'LIFF_INIT' state while loading.
 import type { Metadata } from 'next';
+import { BottomTabNav } from '../../../../components/navigation/BottomTabNav';
 import { Suspense } from 'react';
 import { ProductDetailPage } from '../../../../components/pdp/ProductDetailPage';
 
@@ -16,6 +17,7 @@ export default function LiffPdpPage() {
       <Suspense fallback={<ProductDetailPage uiState="LIFF_INIT" />}>
         <ProductDetailPage />
       </Suspense>
+      <BottomTabNav />
     </>
   );
 }

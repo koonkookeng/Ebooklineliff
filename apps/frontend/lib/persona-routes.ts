@@ -20,6 +20,7 @@ export function isPublicPersonaRoute(pathname: string): boolean {
   return (
     pathname === '/' ||
     pathname === '/storefront' ||
+    pathname === '/offline' ||
     pathname.startsWith('/login') ||
     pathname.startsWith('/signup') ||
     pathname.startsWith('/auth') ||

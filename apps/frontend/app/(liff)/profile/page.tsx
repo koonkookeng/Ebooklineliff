@@ -9,6 +9,7 @@ import { useLiffAuth } from '@/providers/LiffAuthProvider';
 import { AddressBookManager } from '@/components/identity/AddressBookManager';
 import { LevelBadge } from '@/components/identity/LevelBadge';
 import { DailyAttendanceCalendar } from '@/components/gamification/DailyAttendanceCalendar';
+import { PushTopicPreferences } from '@/components/pwa/PushTopicPreferences';
 import { Skeleton } from '@/components/ui';
 import { gameApi, type GamificationProfile } from '@/lib/gamification/gamification-client';
 import styles from '../group5.module.css';
@@ -460,6 +461,18 @@ function ProfileInner() {
                 </div>
               </section>
             </div>
+
+            <section className={styles.card}>
+              <div className={styles.cardHeader}>
+                <div>
+                  <h2 className={styles.cardTitle}>การแจ้งเตือน (Web Push)</h2>
+                  <p className={styles.cardDesc}>
+                    เปิด/ปิดการแจ้งเตือนรายหมวด — หมวดความปลอดภัย (Critical) เปิดเสมอและปิดไม่ได้
+                  </p>
+                </div>
+              </div>
+              <PushTopicPreferences tenantId={slug} />
+            </section>
 
             <section className={styles.card}>
               <div className={styles.cardHeader}>

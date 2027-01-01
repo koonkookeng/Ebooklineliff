@@ -18,6 +18,9 @@ import { PERSONA_DEFINITIONS, personaHomePath, type PersonaId } from '../../lib/
 import { personaRouteOwner } from '../../lib/persona-routes';
 import { useCartStore } from '../../stores/useCartStore';
 import { AccountMenu } from './AccountMenu';
+import { BottomTabBar } from '../app-shell/BottomTabBar';
+import { purgePwaUserData } from '../../lib/pwa/cache-purge';
+import { useCapability } from '../../platform/application/use-capability';
 import s from './persona-templates.module.css';
 
 const IMMERSIVE_PREFIXES = [
@@ -39,16 +42,36 @@ function TenantSwitcher({ label }: { label: string }) {
   const router = useRouter();
   const pathname = usePathname() ?? '/';
   const tenant = useTenantParam();
+  const [switching, setSwitching] = useState(false);
   return (
     <label className={s.tenantSwitch}>
       {label}
       <select
         aria-label="เลือก Tenant / บริษัท"
         value={tenant}
+        disabled={switching}
         onChange={(e) => {
-          const next = new URLSearchParams(window.location.search);
-          next.set('tenant', e.target.value);
-          router.replace(`${pathname}?${next.toString()}`);
+          const nextTenant = e.target.value;
+          if (nextTenant === tenant) return;
+          setSwitching(true);
+          // Phase 167 D7: purge tenant-scoped caches, IDB, push + badge before switch.
+          void purgePwaUserData('tenant-switch')
+            .catch(() => undefined)
+            .finally(() => {
+              try {
+                window.dispatchEvent(
+                  new CustomEvent('pwa-tenant-switch', {
+                    detail: { tenantId: nextTenant, purged: true },
+                  }),
+                );
+              } catch {
+                // custom event unavailable in older WebViews
+              }
+              const next = new URLSearchParams(window.location.search);
+              next.set('tenant', nextTenant);
+              router.replace(`${pathname}?${next.toString()}`);
+              setSwitching(false);
+            });
         }}
       >
         <option value="default">default (ปัจจุบัน)</option>
@@ -109,6 +132,14 @@ const CLIENT_BOTTOM = [
   { href: '/cart', label: 'ตะกร้า', icon: '🛒' },
   { href: '/profile', label: 'โปรไฟล์', icon: '👤' },
 ];
+
+// Phase 166 pages that mount their own BottomTabNav in the LINE shell.
+const PAGE_OWNED_BOTTOM_NAV = ['/storefront', '/campaigns', '/search', '/catalog', '/flash-sale', '/pdp/', '/share'];
+function pageOwnsBottomNav(pathname: string): boolean {
+  return PAGE_OWNED_BOTTOM_NAV.some((route) =>
+    route.endsWith('/') ? pathname.startsWith(route) : pathname === route,
+  );
+}
 
 const BUYER_NAV: Array<{ title: string; links: Array<{ href: string; label: string; icon: string }> }> = [
   {
@@ -309,6 +340,8 @@ function ShellSwitcher() {
 
 export function ClientMainTemplate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '/';
+  const tenant = useTenantParamSafe();
+  const platform = useCapability('platform');
   const cart = useCartStore();
   const cartCount = [...cart.digitalItems, ...cart.physicalItems].reduce((sum, i) => sum + (i.quantity || 0), 0);
   const [trustOpen, setTrustOpen] = useState(false);
@@ -368,22 +401,25 @@ export function ClientMainTemplate({ children }: { children: React.ReactNode }) 
           </div>
         </div>
       ) : null}
-      <nav className={s.bottomBar} aria-label="เมนูหลักมือถือ">
-        <ul className={s.bottomBarList}>
-          {CLIENT_BOTTOM.map((t) => {
-            const active = pathname === t.href || pathname.startsWith(`${t.href}/`) || (t.href === '/storefront' && pathname === '/');
-            return (
-              <li key={t.href}>
-                <Link href={t.href} className={`${s.bottomLink} ${active ? s.bottomLinkActive : ''}`} aria-current={active ? 'page' : undefined}>
-                  <span className={s.bottomIcon} aria-hidden="true">{t.icon}</span>
-                  {t.label}
-                  {t.href === '/cart' && cartCount > 0 ? <span className={s.cartBadgeInline}>{cartCount}</span> : null}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      {platform === 'LINE_LIFF' && !pageOwnsBottomNav(pathname) ? (
+        <nav className={s.bottomBar} aria-label="เมนูหลักมือถือ">
+          <ul className={s.bottomBarList}>
+            {CLIENT_BOTTOM.map((t) => {
+              const active = pathname === t.href || pathname.startsWith(`${t.href}/`) || (t.href === '/storefront' && pathname === '/');
+              return (
+                <li key={t.href}>
+                  <Link href={t.href} className={`${s.bottomLink} ${active ? s.bottomLinkActive : ''}`} aria-current={active ? 'page' : undefined}>
+                    <span className={s.bottomIcon} aria-hidden="true">{t.icon}</span>
+                    {t.label}
+                    {t.href === '/cart' && cartCount > 0 ? <span className={s.cartBadgeInline}>{cartCount}</span> : null}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      ) : null}
+      <BottomTabBar persona="CLIENT" tenant={tenant} cartCount={cartCount} />
     </div>
   );
 }
@@ -419,6 +455,7 @@ export function CreatorMainTemplate({ children }: { children: React.ReactNode })
           <main className={s.content}>{children}</main>
         </div>
       </div>
+      <BottomTabBar persona="CREATOR" tenant={tenant} />
     </div>
   );
 }
@@ -471,6 +508,7 @@ export function AdminMainTemplate({ children }: { children: React.ReactNode }) {
           <main className={s.content}>{children}</main>
         </div>
       </div>
+      <BottomTabBar persona="ADMIN" tenant={tenant} />
     </div>
   );
 }

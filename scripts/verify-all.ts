@@ -9,6 +9,7 @@
 // - Zero new deps (node:child_process only). Never auto-runs on import.
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
+import { delimiter } from 'node:path';
 
 export const TSX = 'node_modules/tsx/dist/cli.mjs';
 export const TSC = 'node_modules/typescript/bin/tsc';
@@ -104,11 +105,22 @@ export function summarize(results: readonly StepResult[]): VerifySummary {
 }
 
 /** Real runner: child process, captured output, failure keeps the tail. */
+// pnpm keeps workspace deps out of the root node_modules; contract suites that
+// import backend/frontend modules (Nest/Next) need the workspace bins on
+// NODE_PATH when spawned from the repo root.
+const WORKSPACE_NODE_PATH = ['apps/backend/node_modules', 'apps/frontend/node_modules'].join(delimiter);
+
 export const execRunner: StepRunner = (step) => {
   const started = Date.now();
   try {
     execFileSync(step.command, step.args, {
-      env: { ...process.env, ...step.env },
+      env: {
+        ...process.env,
+        ...step.env,
+        NODE_PATH: process.env.NODE_PATH
+          ? `${WORKSPACE_NODE_PATH}${delimiter}${process.env.NODE_PATH}`
+          : WORKSPACE_NODE_PATH,
+      },
       stdio: 'pipe',
       encoding: 'utf8',
     });

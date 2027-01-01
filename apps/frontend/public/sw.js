@@ -1,26 +1,61 @@
 /**
- * SSOT Phase 062 §6.1 — Offline PWA Service Worker (vanilla engine)
+ * SSOT Phase 167 D8/D12/D13/D18 — Offline PWA Service Worker (vanilla engine)
  * Canonical: apps/frontend/public/sw.js
  * (legacy src/frontend/public/sw.js)
- * - RISK_CALL deviation: hand-rolled CacheFirst/NetworkFirst/StaleWhile-
- *   Revalidate instead of workbox-* (zero-new-dep LIFF policy; ~2KB vs
- *   ~100KB+). Same budgets: chunks ≤100 entries/7d, tenant namespaces,
- *   CacheStorage ≤150MB/tenant, bulk-POST bg queue 24h.
- * - Reader chunks: CacheFirst (offline canvas); static: SWR; bulk sync:
- *   NetworkFirst + persisted bg queue (IDB via the page — SW keeps a
- *   lightweight Cache fallback of the last request body).
- * - Volatile RAM is the page's sliding window (<30MB); the SW never holds
- *   chunk bodies in memory (streams straight to Cache).
+ * - Keeps the Phase 062 budget deviation: hand-rolled cache strategies
+ *   instead of any third-party toolkit (zero-new-dep policy).
+ * - Caching matrix (D8): static CacheFirst; catalog SWR; user data NetworkFirst
+ *   (3s timeout); checkout/finance/admin/auth/payments/KYC NetworkOnly.
+ * - Reader chunks remain CacheFirst (`ebook-chunks`) with 100 entries / 7d.
+ * - Push notifications + notificationclick + app badge + background sync +
+ *   logout/tenant-switch cache purge messages. Never caches `tenant-` data for
+ *   NetworkOnly finance/identity routes (Zero Stale Financial Data).
  */
 'use strict';
 
-const SW_VERSION = 'zene-pwa-v062-1';
+const SW_VERSION = 'zene-pwa-v167-1';
+const STATIC_CACHE = 'static-assets-v1';
+const CATALOG_CACHE = 'tenant-catalog-v1';
+const USER_DATA_CACHE = 'tenant-user-data-v1';
 const CHUNK_BASE = 'ebook-chunks';
-const STATIC_BASE = 'static-assets';
+const OFFLINE_PATH = '/offline';
 const BULK_PATH = '/api/v1/offline-sync/bulk';
+const DEFAULT_ICON = '/icons/icon-192.png';
+const DEFAULT_BADGE = '/icons/badge-72.png';
 const CHUNK_MAX_ENTRIES = 100;
 const CHUNK_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const STATIC_MAX_ENTRIES = 150;
+const STATIC_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const CATALOG_MAX_ENTRIES = 80;
+const CATALOG_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const USER_DATA_MAX_ENTRIES = 50;
+const USER_DATA_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+const USER_DATA_TIMEOUT_MS = 3000;
 const MAX_MB_PER_TENANT = 150;
+const PURGE_PREFIXES = ['tenant-', 'api-'];
+const NETWORK_ONLY_PATTERNS = [
+  /^\/checkout(?:\/|$)/,
+  /^\/finance(?:\/|$)/,
+  /^\/admin(?:\/|$)/,
+  /^\/api\/auth(?:\/|$)/,
+  /^\/api\/payments(?:\/|$)/,
+  /^\/api\/v1\/auth(?:\/|$)/,
+  /^\/api\/v1\/payment(?:\/|$)/,
+  /^\/api\/v1\/kyc(?:\/|$)/,
+  /^\/api\/v1\/admin(?:\/|$)/,
+  /^\/api\/v1\/finance(?:\/|$)/,
+  /^\/api\/v1\/payout(?:\/|$)/,
+  /^\/api\/v1\/creator\/payout(?:\/|$)/,
+  /^\/api\/v1\/affiliate\/payout(?:\/|$)/,
+  /^\/api\/pwa\/push-subscription(?:\/|$)/,
+  /^\/wallet(?:\/|$)/,
+  /^\/receipt(?:s)?(?:\/|$)/,
+  /^\/api\/checkout(?:\/|$)/,
+  /^\/api\/wallet(?:\/|$)/,
+  /^\/api\/receipts(?:\/|$)/,
+  /^\/api\/v1\/wallet(?:\/|$)/,
+  /^\/api\/v1\/receipts(?:\/|$)/,
+];
 
 function tenantOf(url) {
   try {
@@ -31,11 +66,79 @@ function tenantOf(url) {
   }
 }
 
-function cacheName(base, tenant) {
-  return `${base}-${tenant || 'default'}-v1`;
+function chunkCacheName(tenant) {
+  return `${CHUNK_BASE}-${tenant || 'default'}-v1`;
 }
 
-async function trimChunkCache(cache, tenant) {
+function isNetworkOnlyPath(pathname) {
+  return NETWORK_ONLY_PATTERNS.some((re) => re.test(pathname));
+}
+
+function isPurgeableCacheName(name) {
+  return PURGE_PREFIXES.some((prefix) => name.startsWith(prefix));
+}
+
+function isStaticAsset(request, pathname) {
+  if (
+    pathname.startsWith('/_next/static/') ||
+    pathname.startsWith('/icons/') ||
+    pathname.startsWith('/fonts/')
+  ) {
+    return true;
+  }
+  return (
+    request.destination === 'style' ||
+    request.destination === 'script' ||
+    request.destination === 'font'
+  );
+}
+
+function isCatalogPath(pathname) {
+  return (
+    pathname === '/storefront' ||
+    pathname === '/catalog' ||
+    pathname.startsWith('/catalog/') ||
+    pathname.startsWith('/pdp/') ||
+    pathname.startsWith('/api/catalog/') ||
+    pathname.startsWith('/api/categories/') ||
+    pathname.startsWith('/api/v1/catalog') ||
+    pathname.startsWith('/api/v1/categories')
+  );
+}
+
+function isUserDataPath(pathname) {
+  return (
+    pathname === '/cart' ||
+    pathname.startsWith('/cart/') ||
+    pathname.startsWith('/api/library/') ||
+    pathname.startsWith('/api/orders/') ||
+    pathname.startsWith('/api/v1/library') ||
+    pathname.startsWith('/api/v1/orders') ||
+    pathname.startsWith('/api/v1/cart')
+  );
+}
+
+// ---------- cache helpers ----------
+function stampResponse(response) {
+  const headers = new Headers(response.headers);
+  headers.set('x-zene-cached-at', String(Date.now()));
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+async function putCache(cache, request, response) {
+  if (!response || !response.ok || response.status !== 200) return;
+  try {
+    await cache.put(request, stampResponse(response.clone()));
+  } catch {
+    await enforceQuota().catch(() => undefined);
+  }
+}
+
+async function trimCache(cache, maxEntries, maxAgeMs) {
   try {
     const keys = await cache.keys();
     const now = Date.now();
@@ -44,21 +147,24 @@ async function trimChunkCache(cache, tenant) {
       const res = await cache.match(req);
       const stamped = res ? res.headers.get('x-zene-cached-at') : null;
       const age = stamped ? now - Number(stamped) : 0;
-      if (!stamped || age > CHUNK_MAX_AGE_MS) {
+      if (stamped && age > maxAgeMs) {
         await cache.delete(req);
       } else {
         fresh.push({ req, age });
       }
     }
     fresh.sort((a, b) => b.age - a.age);
-    while (fresh.length > CHUNK_MAX_ENTRIES) {
+    while (fresh.length > maxEntries) {
       const evict = fresh.pop();
       if (evict) await cache.delete(evict.req);
     }
   } catch {
-    // trimming best-effort; quota errors handled below
+    // trimming best-effort
   }
-  void tenant;
+}
+
+async function trimChunkCache(cache) {
+  await trimCache(cache, CHUNK_MAX_ENTRIES, CHUNK_MAX_AGE_MS);
 }
 
 async function enforceQuota() {
@@ -78,8 +184,28 @@ async function enforceQuota() {
   }
 }
 
+// ---------- strategies ----------
+async function cacheFirst(event, request, cacheName, maxEntries, maxAgeMs) {
+  const cache = await caches.open(cacheName);
+  const hit = await cache.match(request);
+  if (hit) {
+    event.waitUntil(trimCache(cache, maxEntries, maxAgeMs));
+    return hit;
+  }
+  try {
+    const res = await fetch(request);
+    if (res && res.ok) {
+      await putCache(cache, request, res);
+      event.waitUntil(trimCache(cache, maxEntries, maxAgeMs));
+    }
+    return res;
+  } catch {
+    return Response.error();
+  }
+}
+
 async function cacheFirstChunk(event) {
-  const cache = await caches.open(cacheName(CHUNK_BASE, tenantOf(event.request.url)));
+  const cache = await caches.open(chunkCacheName(tenantOf(event.request.url)));
   const hit = await cache.match(event.request);
   if (hit) {
     event.waitUntil(trimChunkCache(cache));
@@ -88,15 +214,8 @@ async function cacheFirstChunk(event) {
   try {
     const res = await fetch(event.request);
     if (res && res.ok) {
-      const stamped = new Response(res.body, {
-        status: res.status,
-        statusText: res.statusText,
-        headers: new Headers(res.headers),
-      });
-      stamped.headers.set('x-zene-cached-at', String(Date.now()));
-      event.waitUntil(
-        cache.put(event.request, stamped).then(() => trimChunkCache(cache)).catch(() => enforceQuota()),
-      );
+      await putCache(cache, event.request, res);
+      event.waitUntil(trimChunkCache(cache));
     }
     return res;
   } catch {
@@ -104,23 +223,91 @@ async function cacheFirstChunk(event) {
   }
 }
 
-async function staleWhileRevalidate(event) {
-  const cache = await caches.open(cacheName(STATIC_BASE, tenantOf(event.request.url)));
-  const hit = await cache.match(event.request);
-  const network = fetch(event.request)
-    .then((res) => {
-      if (res && res.ok) event.waitUntil(cache.put(event.request, res.clone()).catch(() => undefined));
+async function staleWhileRevalidate(event, request, cacheName, maxEntries, maxAgeMs) {
+  const cache = await caches.open(cacheName);
+  const hit = await cache.match(request);
+  const network = fetch(request)
+    .then(async (res) => {
+      if (res && res.ok) {
+        await putCache(cache, request, res.clone());
+        event.waitUntil(trimCache(cache, maxEntries, maxAgeMs));
+      }
       return res;
     })
     .catch(() => hit || Response.error());
-  return hit || network;
+  if (hit) {
+    event.waitUntil(network.then(() => undefined).catch(() => undefined));
+    return hit;
+  }
+  return network;
+}
+
+async function networkFirst(event, request, cacheName, maxEntries, maxAgeMs, timeoutMs) {
+  const cache = await caches.open(cacheName);
+  const hit = await cache.match(request);
+  const network = fetch(request)
+    .then(async (res) => {
+      if (res && res.ok) {
+        await putCache(cache, request, res.clone());
+        event.waitUntil(trimCache(cache, maxEntries, maxAgeMs));
+      }
+      return res;
+    })
+    .catch(() => {
+      if (hit) return hit;
+      throw new Error('offline');
+    });
+  if (!hit) {
+    try {
+      return await network;
+    } catch (err) {
+      if (request.mode === 'navigate') return offlineFallback(event);
+      throw err;
+    }
+  }
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(hit), timeoutMs));
+  const winner = await Promise.race([network, timeout]);
+  event.waitUntil(network.then(() => undefined).catch(() => undefined));
+  return winner;
+}
+
+async function offlineFallback(event) {
+  try {
+    const cache = await caches.open(STATIC_CACHE);
+    const cached = await cache.match(OFFLINE_PATH);
+    if (cached) return cached;
+    const res = await fetch(OFFLINE_PATH);
+    if (res && res.ok) {
+      event.waitUntil(putCache(cache, OFFLINE_PATH, res.clone()));
+      return res;
+    }
+  } catch {
+    // fall through to inline fallback
+  }
+  return new Response(
+    '<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ออฟไลน์</title></head><body style="font-family:sans-serif;background:#0B1220;color:#e2e8f0;padding:24px"><h1>ออฟไลน์</h1><p>ไม่สามารถเชื่อมต่อเครือข่ายได้ กรุณาลองใหม่อีกครั้ง</p><a href="/offline" style="color:#10B981">หน้าออฟไลน์</a></body></html>',
+    { status: 503, headers: { 'content-type': 'text/html; charset=utf-8' } },
+  );
+}
+
+async function handleNavigation(event, request) {
+  try {
+    return await fetch(request);
+  } catch {
+    try {
+      const cached = await caches.match(request);
+      if (cached) return cached;
+    } catch {
+      // cache lookup failed
+    }
+    return offlineFallback(event);
+  }
 }
 
 async function bulkWithQueue(event) {
   try {
     return await fetch(event.request.clone());
   } catch {
-    // Offline: persist the payload into the page-owned IDB outbox via clients.
     try {
       const body = await event.request.clone().json().catch(() => null);
       const clients = await self.clients.matchAll({ includeUncontrolled: true });
@@ -137,8 +324,32 @@ async function bulkWithQueue(event) {
   }
 }
 
+// ---------- lifecycle ----------
 self.addEventListener('install', (event) => {
-  event.waitUntil(self.skipWaiting().catch(() => undefined));
+  event.waitUntil(
+    (async () => {
+      try {
+        const cache = await caches.open(STATIC_CACHE);
+        await Promise.allSettled([
+          cache.add(OFFLINE_PATH),
+          cache.add('/icons/icon-192.png'),
+          cache.add('/icons/icon-512.png'),
+          cache.add('/icons/badge-72.png'),
+        ]);
+      } catch {
+        // precache is best-effort
+      }
+      // Do NOT skipWaiting here (D17): an updated worker must stay waiting so
+      // the page can show "พบเวอร์ชันใหม่" and preserve in-progress forms. The
+      // message handler below skips waiting only after the user taps update.
+      try {
+        const clients = await self.clients.matchAll({ includeUncontrolled: true });
+        for (const client of clients) client.postMessage({ type: 'PWA_INSTALLED', version: SW_VERSION });
+      } catch {
+        // no clients
+      }
+    })(),
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -146,36 +357,90 @@ self.addEventListener('activate', (event) => {
     (async () => {
       const names = await caches.keys();
       await Promise.all(
-        names.map((n) => {
-          if (n.startsWith(CHUNK_BASE) || n.startsWith(STATIC_BASE)) return undefined;
-          if (n === SW_VERSION) return undefined;
-          return caches.delete(n);
+        names.map((name) => {
+          if (
+            name === STATIC_CACHE ||
+            name === CATALOG_CACHE ||
+            name === USER_DATA_CACHE ||
+            name.startsWith(CHUNK_BASE) ||
+            isPurgeableCacheName(name)
+          ) {
+            return undefined;
+          }
+          if (/^(static-assets|tenant-catalog|tenant-user-data)-/.test(name)) return caches.delete(name);
+          return undefined;
         }),
       );
       await self.clients.claim().catch(() => undefined);
+      try {
+        const clients = await self.clients.matchAll({ includeUncontrolled: true });
+        for (const client of clients) client.postMessage({ type: 'PWA_ACTIVATED', version: SW_VERSION });
+      } catch {
+        // no clients
+      }
     })(),
   );
 });
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' && !(request.method === 'POST' && request.url.includes(BULK_PATH))) return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (request.method === 'POST' && url.pathname.includes(BULK_PATH)) {
     event.respondWith(bulkWithQueue(event));
     return;
   }
-  if (url.pathname.includes('/api/reader/chunk') || url.pathname.includes('/api/v1/reader/retina-chunk')) {
+  if (request.method !== 'GET') return;
+  const pathname = url.pathname;
+  if (pathname === '/sw.js') return;
+
+  if (isNetworkOnlyPath(pathname)) {
+    event.respondWith(
+      fetch(request).catch((err) => {
+        if (request.mode === 'navigate') return offlineFallback(event);
+        throw err;
+      }),
+    );
+    return;
+  }
+
+  if (pathname.includes('/api/reader/chunk') || pathname.includes('/api/v1/reader/retina-chunk')) {
     event.respondWith(cacheFirstChunk(event));
     return;
   }
-  const dest = request.destination;
-  if (dest === 'style' || dest === 'script' || dest === 'image' || dest === 'font') {
-    event.respondWith(staleWhileRevalidate(event));
+
+  if (isStaticAsset(request, pathname)) {
+    event.respondWith(cacheFirst(event, request, STATIC_CACHE, STATIC_MAX_ENTRIES, STATIC_MAX_AGE_MS));
+    return;
+  }
+
+  if (isCatalogPath(pathname)) {
+    event.respondWith(
+      staleWhileRevalidate(event, request, CATALOG_CACHE, CATALOG_MAX_ENTRIES, CATALOG_MAX_AGE_MS),
+    );
+    return;
+  }
+
+  if (isUserDataPath(pathname)) {
+    event.respondWith(
+      networkFirst(
+        event,
+        request,
+        USER_DATA_CACHE,
+        USER_DATA_MAX_ENTRIES,
+        USER_DATA_MAX_AGE_MS,
+        USER_DATA_TIMEOUT_MS,
+      ),
+    );
+    return;
+  }
+
+  if (request.mode === 'navigate') {
+    event.respondWith(handleNavigation(event, request));
   }
 });
 
+// ---------- background sync ----------
 self.addEventListener('sync', (event) => {
   if (event.tag === 'sync-user-progress' || event.tag === 'sync-offline-progress') {
     event.waitUntil(
@@ -196,10 +461,216 @@ self.addEventListener('sync', (event) => {
       })(),
     );
   }
+  // Phase 167: offline_queue replay (6 context headers enforced page-side).
+  if (event.tag === 'sync-pwa-offline-queue') {
+    event.waitUntil(
+      (async () => {
+        const clients = await self.clients.matchAll({ includeUncontrolled: true });
+        for (const client of clients) client.postMessage({ type: 'PWA_REPLAY_OFFLINE_QUEUE' });
+      })(),
+    );
+  }
 });
 
+// ---------- push / notification / badging ----------
+async function readPushMeta() {
+  // Never create an empty DB from the SW before the page defines its stores.
+  try {
+    if (typeof indexedDB.databases === 'function') {
+      const databases = await indexedDB.databases();
+      if (!databases.some((entry) => entry.name === 'omni-apex-pwa-db')) return null;
+    }
+  } catch {
+    // indexedDB.databases unsupported: fall through to guarded open
+  }
+  return new Promise((resolve) => {
+    try {
+      const request = indexedDB.open('omni-apex-pwa-db', 1);
+      request.onerror = () => resolve(null);
+      request.onsuccess = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains('push_meta')) {
+          db.close();
+          resolve(null);
+          return;
+        }
+        try {
+          const tx = db.transaction('push_meta', 'readonly');
+          const getReq = tx.objectStore('push_meta').get('current');
+          getReq.onsuccess = () => {
+            db.close();
+            resolve(getReq.result || null);
+          };
+          getReq.onerror = () => {
+            db.close();
+            resolve(null);
+          };
+        } catch {
+          db.close();
+          resolve(null);
+        }
+      };
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function updateAppBadge(unreadCount) {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.setAppBadge === 'function') {
+      if (typeof unreadCount === 'number' && unreadCount > 0) {
+        navigator.setAppBadge(unreadCount).catch(() => undefined);
+      } else if (typeof unreadCount === 'number') {
+        navigator.clearAppBadge?.();
+      }
+    }
+  } catch {
+    // Badging API best-effort
+  }
+}
+
+self.addEventListener('push', (event) => {
+  event.waitUntil(
+    (async () => {
+      let payload = {};
+      try {
+        if (event.data) {
+          payload = event.data.json();
+        }
+      } catch {
+        try {
+          const text = event.data ? event.data.text() : '';
+          payload = { title: 'Omni-Apex', body: text, tag: 'pwa-message', topic: 'security_alert', url: '/' };
+        } catch {
+          payload = {};
+        }
+      }
+      const topic = typeof payload.topic === 'string' ? payload.topic : 'security_alert';
+      const meta = await readPushMeta();
+      if (
+        meta &&
+        Array.isArray(meta.topics) &&
+        topic !== 'security_alert' &&
+        !meta.topics.includes(topic)
+      ) {
+        return;
+      }
+      const unreadCount =
+        typeof payload.unreadCount === 'number' && Number.isFinite(payload.unreadCount)
+          ? Math.max(0, Math.floor(payload.unreadCount))
+          : undefined;
+      const url = typeof payload.url === 'string' && payload.url.startsWith('/') ? payload.url : '/';
+      const title = typeof payload.title === 'string' && payload.title ? payload.title : 'Omni-Apex';
+      const tag = typeof payload.tag === 'string' && payload.tag ? payload.tag : `pwa-${topic}`;
+      const critical = topic === 'security_alert' || Boolean(payload.requireInteraction);
+      const options = {
+        body: typeof payload.body === 'string' ? payload.body : '',
+        icon: typeof payload.icon === 'string' && payload.icon ? payload.icon : DEFAULT_ICON,
+        badge: typeof payload.badge === 'string' && payload.badge ? payload.badge : DEFAULT_BADGE,
+        tag,
+        renotify: true,
+        requireInteraction: critical,
+        data: { url, topic, unreadCount: unreadCount ?? null },
+        actions: [
+          { action: 'open', title: 'เปิดดู' },
+          { action: 'dismiss', title: 'ปิด' },
+        ],
+      };
+      await self.registration.showNotification(title, options);
+      updateAppBadge(unreadCount);
+      try {
+        const clients = await self.clients.matchAll({ includeUncontrolled: true });
+        for (const client of clients) {
+          client.postMessage({ type: 'PWA_PUSH_RECEIVED', payload: { topic, tag, url, unreadCount } });
+        }
+      } catch {
+        // no clients to notify
+      }
+    })(),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  if (event.action === 'dismiss') return;
+  const data = event.notification.data || {};
+  const targetPath = typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/';
+  event.waitUntil(
+    (async () => {
+      let targetUrl = targetPath;
+      try {
+        targetUrl = new URL(targetPath, self.location.origin).href;
+      } catch {
+        targetUrl = new URL('/', self.location.origin).href;
+      }
+      const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of all) {
+        try {
+          if (client.url === targetUrl && 'focus' in client) return client.focus();
+          if (typeof client.navigate === 'function') {
+            const navigated = await client.navigate(targetUrl);
+            if (navigated && 'focus' in navigated) return navigated.focus();
+          }
+          if ('focus' in client) {
+            client.postMessage({ type: 'PWA_NOTIFICATION_CLICK', url: targetPath });
+            return client.focus();
+          }
+        } catch {
+          // try next client
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+      return undefined;
+    })(),
+  );
+});
+
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const clients = await self.clients.matchAll({ includeUncontrolled: true });
+        for (const client of clients) {
+          client.postMessage({ type: 'PWA_PUSH_SUBSCRIPTION_CHANGE' });
+        }
+      } catch {
+        // no clients
+      }
+    })(),
+  );
+});
+
+// ---------- messages ----------
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  const data = event.data || {};
+  if (data.type === 'SKIP_WAITING') {
     self.skipWaiting().catch(() => undefined);
+    return;
+  }
+  if (data.type === 'PURGE_PWA_CACHES') {
+    event.waitUntil(
+      (async () => {
+        const names = await caches.keys();
+        const deleted = [];
+        for (const name of names) {
+          if (!isPurgeableCacheName(name)) continue;
+          const ok = await caches.delete(name);
+          if (ok) deleted.push(name);
+        }
+        if (event.source && event.source.postMessage) {
+          event.source.postMessage({ type: 'PWA_CACHE_PURGED', deleted });
+        }
+      })(),
+    );
+    return;
+  }
+  if (data.type === 'PWA_SYNC_NOW') {
+    event.waitUntil(
+      (async () => {
+        const clients = await self.clients.matchAll({ includeUncontrolled: true });
+        for (const client of clients) client.postMessage({ type: 'PWA_REPLAY_OFFLINE_QUEUE' });
+      })(),
+    );
   }
 });

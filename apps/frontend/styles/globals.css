@@ -369,3 +369,111 @@ body {
   opacity: 0.4;
   cursor: default;
 }
+
+/* ==========================================================================
+ * Phase 167 — PWA app-like foundation (Deep Navy Slate / Emerald / Gold)
+ * Tokens are additive: tenant brand vars (--primary-color, --accent-color)
+ * injected by middleware/company theme remain the brand source, while PWA
+ * shells consume --surface-color / --accent-emerald / --accent-gold.
+ * ========================================================================== */
+:root {
+  --pwa-bg: #0B1220;
+  --pwa-surface: #111B2E;
+  --surface-color: #111B2E;
+  --accent-emerald: #10B981;
+  --accent-gold: #D4AF37;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --font-family: var(--font-tenant, 'Prompt', sans-serif);
+}
+
+html,
+body {
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Accessibility: gold focus ring on Deep Navy Slate + >=44px touch target */
+:focus-visible {
+  outline: 2px solid #D4AF37;
+  outline-offset: 2px;
+}
+
+.pwa-touch-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* PWA standalone shell paints the Deep Navy Slate canvas edge-to-edge. */
+@media (display-mode: standalone) {
+  html,
+  body {
+    background-color: var(--pwa-bg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Phase 167 D9/D11/D15 — shared PWA text/surface tokens + button variants */
+:root {
+  --pwa-text: #e8eef7;
+  --pwa-muted: #93a7bf;
+  --pwa-border: rgba(148, 163, 184, 0.22);
+  --pwa-destructive: #ef4444;
+}
+
+.pwa-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--pwa-border);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+.pwa-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.pwa-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.pwa-btn-primary {
+  background: var(--accent-emerald);
+  border-color: transparent;
+  color: var(--pwa-bg);
+}
+.pwa-btn-critical {
+  background: var(--accent-gold);
+  border-color: transparent;
+  color: var(--pwa-bg);
+}
+.pwa-btn-destructive {
+  background: var(--pwa-destructive);
+  border-color: transparent;
+  color: #ffffff;
+}
+.pwa-btn-ghost {
+  background: transparent;
+  color: var(--pwa-text);
+}

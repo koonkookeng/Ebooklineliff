@@ -1,6 +1,7 @@
 // SSOT Phase 166 — /catalog (Sovereign Apex Catalog)
 // Thin server entry: metadata + client island + LIFF bottom nav.
 import type { Metadata } from 'next';
+import { BottomTabNav } from '../../../components/navigation/BottomTabNav';
 import { CatalogHome } from '../../../components/catalog/CatalogHome';
 
 export const metadata: Metadata = {
@@ -12,6 +13,7 @@ export default function LiffCatalogPage() {
   return (
     <>
       <CatalogHome />
+      <BottomTabNav />
     </>
   );
 }

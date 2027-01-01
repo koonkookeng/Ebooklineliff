@@ -215,6 +215,11 @@ export async function middleware(req: NextRequest) {
     // maintenance page and its readiness feed must stay reachable.
     pathname === '/maintenance' ||
     pathname.startsWith('/maintenance/') ||
+    // Phase 167: offline fallback + installable manifest + telemetry beacons
+    // must stay reachable without a session (PWA install/offline flows).
+    pathname === '/offline' ||
+    pathname === '/manifest.webmanifest' ||
+    pathname === '/api/telemetry/pwa' ||
     pathname === '/storefront' ||
     pathname === '/signup' ||
     pathname.startsWith('/signup/') ||

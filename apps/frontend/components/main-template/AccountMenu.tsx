@@ -19,6 +19,7 @@ import {
   personaRouteOwner,
   type PersonaId,
 } from '../../lib/persona-routes';
+import { purgePwaUserData } from '../../lib/pwa/cache-purge';
 import s from './persona-templates.module.css';
 
 interface AccountUser {
@@ -201,6 +202,9 @@ export function AccountMenu({ persona }: { persona?: PersonaId }) {
     } catch {
       // The redirect still clears the client-side session cache below.
     } finally {
+      // Phase 167 D7: purge tenant caches, IDB queues, push subscription +
+      // app badge on logout so no PDPA/financial data survives the session.
+      await purgePwaUserData('logout').catch(() => undefined);
       setMemoryUser(null);
       clearSessionCookie();
       setOpen(false);

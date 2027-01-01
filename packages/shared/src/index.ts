@@ -3194,3 +3194,5 @@ export type {
 } from './schemas/telemetry';
 // Phase 153 — internal slip approval, HR-06 amount policy, receiving banks.
 export * from './schemas/slip-approval.schema';
+// Phase 167 — PWA core foundation (manifests, SW matrix, IDB, push, telemetry).
+export * from './schemas/pwa-web.schema';

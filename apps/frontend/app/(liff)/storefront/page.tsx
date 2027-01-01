@@ -2,6 +2,7 @@
 // Thin server entry: metadata + client island + LIFF bottom nav.
 // The client island owns the 5-state machine ('LIFF_INIT' → IDLE → LOADING → SUCCESS/ERROR).
 import type { Metadata } from 'next';
+import { BottomTabNav } from '../../../components/navigation/BottomTabNav';
 import { StorefrontHome } from '../../../components/storefront/StorefrontHome';
 
 export const metadata: Metadata = {
@@ -13,6 +14,7 @@ export default function LiffStorefrontPage() {
   return (
     <>
       <StorefrontHome />
+      <BottomTabNav />
     </>
   );
 }

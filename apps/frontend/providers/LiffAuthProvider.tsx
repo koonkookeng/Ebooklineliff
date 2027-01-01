@@ -18,6 +18,7 @@ import React, {
   useState,
 } from 'react';
 import type { UserProfileAuth } from '@repo/shared';
+import { purgePwaUserData } from '../lib/pwa/cache-purge';
 
 export type LiffAuthStatus = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
 
@@ -192,6 +193,8 @@ export function LiffAuthProvider({
     } catch {
       // storage already memory-only; nothing to clear
     }
+    // Phase 167 D7: clear tenant caches + IndexedDB + push subscription/badge.
+    void purgePwaUserData('logout').catch(() => undefined);
     tokenRef.current = null;
     setUser(null);
     setStatus('IDLE');
