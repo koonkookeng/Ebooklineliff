@@ -12,6 +12,31 @@ import { clearAppBadge, unsubscribePwaPush } from './push-subscription';
 import { clearClientDb } from '../../infrastructure/client-pwa/idb-client';
 import { newIdempotencyKey } from '../context-headers';
 
+/** Resolve active persona from the shell dataset / session cookie for headers. */
+function resolvePurgePersona(): PwaPersona {
+  try {
+    if (typeof document !== 'undefined') {
+      const datasetPersona = document.documentElement?.dataset?.pwaPersona;
+      if (datasetPersona === 'CLIENT' || datasetPersona === 'CREATOR' || datasetPersona === 'ADMIN') {
+        return datasetPersona;
+      }
+      for (const name of ['__Host-webauth-persona', 'webauth-persona']) {
+        const prefix = `${name}=`;
+        const entry = document.cookie
+          .split(';')
+          .map((part) => part.trim())
+          .find((part) => part.startsWith(prefix));
+        if (!entry) continue;
+        const value = decodeURIComponent(entry.slice(prefix.length)).trim().toUpperCase();
+        if (value === 'CLIENT' || value === 'CREATOR' || value === 'ADMIN') return value;
+      }
+    }
+  } catch {
+    // storage/cookie unavailable
+  }
+  return 'CLIENT';
+}
+
 /** Phase 171: delete the current push subscription server-side with 6 headers. */
 async function revokeNotificationSubscription(persona: PwaPersona = 'CLIENT'): Promise<boolean> {
   if (typeof fetch === 'undefined') return false;
@@ -125,12 +150,54 @@ export async function purgePwaUserData(
   reason: PurgeReason,
   deps: PurgePwaDeps = {},
 ): Promise<PurgePwaResult> {
+  // Phase 171 canonical cleanup sequence:
+  // DELETE /api/notifications/subscriptions/current → unsubscribe() →
+  // clearAppBadge() → purge user/tenant caches + IndexedDB. Each step is
+  // best-effort + bounded so a failing API never leaves cached tenant data.
+
+  const persona = resolvePurgePersona();
+
+  // 1) DELETE /api/notifications/subscriptions/current with idempotency key.
+  try {
+    await withTimeout(
+      (deps.revokeNotifications ?? (() => revokeNotificationSubscription(persona)))(),
+      1500,
+      false,
+    );
+  } catch {
+    // best-effort: server-side cleanup is idempotent on next login
+  }
+
+  // 2) Unsubscribe browser push subscription.
+  let pushUnsubscribed = false;
+  try {
+    pushUnsubscribed = await withTimeout(
+      (deps.unsubscribePush ?? unsubscribePwaPush)({ notifyBackend: true, persona }),
+      2000,
+      false,
+    );
+  } catch {
+    pushUnsubscribed = false;
+  }
+
+  // 3) Clear app badge (server-driven unread count → 0).
+  let badgeCleared = false;
+  try {
+    await withTimeout((deps.clearBadge ?? clearAppBadge)(), 1000, undefined);
+    badgeCleared = true;
+  } catch {
+    badgeCleared = false;
+  }
+
+  // 4) Purge tenant-/api- CacheStorage buckets.
   const cacheStorage = deps.cacheStorage === undefined ? defaultCacheStorage() : deps.cacheStorage;
   const deletedCaches = cacheStorage ? await withTimeout(purgeCacheNames(cacheStorage), 1500, []) : [];
   const post = deps.postToServiceWorker ?? defaultPostToSw;
   if (deletedCaches.length > 0) {
     post({ type: 'PURGE_PWA_CACHES', caches: deletedCaches });
   }
+
+  // 5) Purge IndexedDB stores (pwa db, client db, chunks + notification outbox).
   let idbPurged = false;
   try {
     await withTimeout((deps.purgeIdb ?? purgePwaIdb)(), 1500, undefined);
@@ -150,29 +217,7 @@ export async function purgePwaUserData(
   } catch {
     // best-effort
   }
-  // Phase 171: DELETE /api/notifications/subscriptions/current with idempotency key.
-  try {
-    await withTimeout((deps.revokeNotifications ?? revokeNotificationSubscription)(), 1500, false);
-  } catch {
-    // best-effort
-  }
-  let pushUnsubscribed = false;
-  try {
-    pushUnsubscribed = await withTimeout(
-      (deps.unsubscribePush ?? unsubscribePwaPush)({ notifyBackend: true }),
-      2000,
-      false,
-    );
-  } catch {
-    pushUnsubscribed = false;
-  }
-  let badgeCleared = false;
-  try {
-    await withTimeout((deps.clearBadge ?? clearAppBadge)(), 1000, undefined);
-    badgeCleared = true;
-  } catch {
-    badgeCleared = false;
-  }
+
   // Clear local step-up 2FA freshness so the next login re-challenges.
   try {
     if (typeof window !== 'undefined') {

@@ -542,20 +542,83 @@ const ADMIN_PUSH_TRIGGERS = {
   CIRCUIT_BREAKER_OPEN: { topic: 'security_alert', url: '/admin', critical: true },
 };
 
+// Phase 171: deep-link allowlist (mirrors @repo/notifications contract).
+// External / protocol-relative / unknown destinations are rejected before
+// focus/navigate/openWindow.
+const PUSH_DEEP_LINK_ALLOWLIST = [
+  '/',
+  '/library',
+  '/orders',
+  '/receipt/',
+  '/checkout/slip-upload',
+  '/wallet',
+  '/flash-sale',
+  '/live/',
+  '/security/unusual-activity',
+  '/profile/kyc',
+  '/dispute',
+  '/merchant',
+  '/merchant/products',
+  '/merchant/studio',
+  '/fulfillment',
+  '/seller/finance',
+  '/inventory',
+  '/courses/',
+  '/creator/appeals',
+  '/creator/kyc',
+  '/admin',
+  '/admin/users',
+  '/admin/kyc-queue',
+  '/admin/kyc',
+  '/admin/finance/clearing',
+  '/admin/reconciliation',
+  '/finance/receiving-banks',
+  '/finance/slip-review',
+  '/financial-clearinghouse',
+  '/dashboard/audit-logs',
+  '/dashboard/storage-management',
+  '/notifications',
+  '/moderation',
+  '/hr-dashboard',
+  '/sandbox',
+  '/super-admin/tenants',
+];
+
+function isAllowedPushDeepLink(value) {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return false;
+  if (value.includes('\\') || /[\u0000-\u001f]/.test(value)) return false;
+  try {
+    const parsed = new URL(value, self.location.origin);
+    if (parsed.origin !== self.location.origin) return false;
+  } catch {
+    return false;
+  }
+  const pathOnly = value.split('?')[0];
+  return PUSH_DEEP_LINK_ALLOWLIST.some((prefix) => {
+    if (prefix === '/') return pathOnly === '/';
+    return pathOnly === prefix || pathOnly.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`);
+  });
+}
+
 function resolvePushTrigger(payload) {
   const type = typeof payload.type === 'string' ? payload.type : '';
   const mapping =
     PUSH_TRIGGERS[type] || CREATOR_PUSH_TRIGGERS[type] || ADMIN_PUSH_TRIGGERS[type] || null;
   if (!mapping) return null;
-  let url = typeof payload.url === 'string' && payload.url.startsWith('/') ? payload.url : mapping.url;
-  if (type === 'LIVE_STARTING' && payload.sessionId) url = `/live/${payload.sessionId}`;
-  if (type === 'SLIP_APPROVED' && payload.orderId) url = `/receipt/${payload.orderId}`;
+  let url = isAllowedPushDeepLink(payload.url) ? payload.url : mapping.url;
+  if (type === 'LIVE_STARTING' && payload.sessionId) {
+    url = `/live/${encodeURIComponent(String(payload.sessionId))}`;
+  }
+  if (type === 'SLIP_APPROVED' && payload.orderId) {
+    url = `/receipt/${encodeURIComponent(String(payload.orderId))}`;
+  }
   if (type === 'SLIP_ACTION_REQUIRED' && payload.orderId) {
     url = `/checkout/slip-upload?orderId=${encodeURIComponent(String(payload.orderId))}`;
   }
   if (type === 'HLS_READY' && payload.courseId) {
     url = `/courses/${encodeURIComponent(String(payload.courseId))}/builder`;
   }
+  if (!isAllowedPushDeepLink(url)) url = mapping.url;
   return { topic: mapping.topic, url, critical: mapping.critical, type };
 }
 
@@ -567,8 +630,14 @@ try {
     notificationChannel = new BroadcastChannel(NOTIFICATION_BC_NAME);
     notificationChannel.addEventListener('message', (event) => {
       const msg = event.data || {};
-      if (msg.type === 'NOTIFICATION_BADGE_SYNC' && typeof msg.unreadCount === 'number') {
-        updateAppBadge(msg.unreadCount);
+      if (msg.type === 'NOTIFICATION_BADGE_SYNC') {
+        const badgeCount =
+          typeof msg.unreadBadgeCount === 'number'
+            ? msg.unreadBadgeCount
+            : typeof msg.unreadCount === 'number'
+              ? msg.unreadCount
+              : undefined;
+        if (typeof badgeCount === 'number') updateAppBadge(badgeCount);
       }
     });
   }
@@ -670,7 +739,7 @@ self.addEventListener('push', (event) => {
           : undefined;
       const url = trigger
         ? trigger.url
-        : typeof payload.url === 'string' && payload.url.startsWith('/')
+        : isAllowedPushDeepLink(payload.url)
           ? payload.url
           : '/';
       const title = typeof payload.title === 'string' && payload.title ? payload.title : 'Omni-Apex';
@@ -727,7 +796,7 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   if (event.action === 'dismiss') return;
   const data = event.notification.data || {};
-  const targetPath = typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/';
+  const targetPath = isAllowedPushDeepLink(data.url) ? data.url : '/';
   event.waitUntil(
     (async () => {
       let targetUrl = targetPath;
@@ -806,10 +875,22 @@ self.addEventListener('message', (event) => {
     );
   }
   if (data.type === 'PWA_BADGE_SYNC') {
-    updateAppBadge(data.unreadCount);
+    const pwaBadgeCount =
+      typeof data.unreadBadgeCount === 'number'
+        ? data.unreadBadgeCount
+        : typeof data.unreadCount === 'number'
+          ? data.unreadCount
+          : undefined;
+    updateAppBadge(pwaBadgeCount);
   }
   if (data.type === 'NOTIFICATION_BADGE_SYNC') {
-    updateAppBadge(data.unreadCount);
+    const notifBadgeCount =
+      typeof data.unreadBadgeCount === 'number'
+        ? data.unreadBadgeCount
+        : typeof data.unreadCount === 'number'
+          ? data.unreadCount
+          : undefined;
+    updateAppBadge(notifBadgeCount);
     try {
       if (notificationChannel) notificationChannel.postMessage(data);
     } catch {

@@ -5,9 +5,10 @@
 // - Unread badge is always the server value (via badge API/BroadcastChannel);
 //   never incremented locally.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type {
-  NotificationFeedItem,
-  NotificationPersona,
+import {
+  isAllowedDeepLink,
+  type NotificationFeedItem,
+  type NotificationPersona,
 } from '../domain/notification.types';
 import {
   createNotificationApiClient,
@@ -180,7 +181,8 @@ export function NotificationBellPopover({
           <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <strong style={{ fontSize: 13 }}>การแจ้งเตือนล่าสุด</strong>
             <a
-              href="/notifications"
+              href={`/notifications?tenant=${encodeURIComponent(tenantId)}&persona=${encodeURIComponent(persona)}`}
+              data-notification-center-link="true"
               style={{ fontSize: 12, color: '#6EE7B7', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}
             >
               เปิดศูนย์การแจ้งเตือน
@@ -200,33 +202,51 @@ export function NotificationBellPopover({
             <p style={{ fontSize: 12, color: '#93A7BF' }}>ไม่มีการแจ้งเตือน</p>
           ) : (
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {items.map((item) => (
-                <li key={item.id}>
-                  <a
-                    href={item.deepLink}
-                    onClick={() => setOpen(false)}
-                    style={{
-                      display: 'block',
-                      minHeight: 44,
-                      padding: '8px 10px',
-                      borderRadius: 10,
-                      border: item.readAt
-                        ? '1px solid rgba(148,163,184,0.2)'
-                        : '1px solid rgba(16,185,129,0.4)',
-                      background: item.readAt ? '#0B1220' : 'rgba(16,185,129,0.08)',
-                      color: '#E8EEF7',
-                      textDecoration: 'none',
-                      fontSize: 12,
-                    }}
-                  >
+              {items.map((item) => {
+                const allowed = isAllowedDeepLink(item.deepLink);
+                const body = (
+                  <>
                     <strong style={{ display: 'block', fontSize: 13 }}>{item.title}</strong>
                     <span style={{ color: '#CBD5E1' }}>{item.bodyMasked.slice(0, 120)}</span>
                     <span style={{ display: 'block', color: '#93A7BF', marginTop: 4 }}>
                       traceId: {item.traceId}
                     </span>
-                  </a>
-                </li>
-              ))}
+                    {!allowed ? (
+                      <span style={{ display: 'block', color: '#FDA4AF', marginTop: 4 }}>
+                        Deep link ไม่อยู่ใน Allowlist — ถูกบล็อก
+                      </span>
+                    ) : null}
+                  </>
+                );
+                const itemStyle = {
+                  display: 'block',
+                  minHeight: 44,
+                  padding: '8px 10px',
+                  borderRadius: 10,
+                  border: item.readAt
+                    ? '1px solid rgba(148,163,184,0.2)'
+                    : '1px solid rgba(16,185,129,0.4)',
+                  background: item.readAt ? '#0B1220' : 'rgba(16,185,129,0.08)',
+                  color: '#E8EEF7',
+                  textDecoration: 'none',
+                  fontSize: 12,
+                } as const;
+                return (
+                  <li key={item.id}>
+                    {allowed ? (
+                      <a
+                        href={item.deepLink}
+                        onClick={() => setOpen(false)}
+                        style={itemStyle}
+                      >
+                        {body}
+                      </a>
+                    ) : (
+                      <div style={itemStyle}>{body}</div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

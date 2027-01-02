@@ -38,6 +38,8 @@ export interface NotificationCenterServiceDeps {
   broadcast?: NotificationBroadcastAdapter;
   outbox?: NotificationOutboxPort;
   isOnline?: () => boolean;
+  /** Unique per service instance so same-persona tabs can sync without self-looping. */
+  tabId?: string;
   onStateChange?: (state: NotificationCenterState) => void;
 }
 
@@ -72,6 +74,12 @@ export function createNotificationCenterService(
     outbox,
     isOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLine),
   } = deps;
+  let tabSequence = 0;
+  const tabId =
+    deps.tabId ??
+    `${persona.toLowerCase()}-tab-${Date.now().toString(36)}-${(tabSequence += 1).toString(36)}-${Math.random()
+      .toString(36)
+      .slice(2, 8)}`;
 
   let state: NotificationCenterState = {
     persona,
@@ -109,7 +117,18 @@ export function createNotificationCenterService(
       type: 'NOTIFICATION_BADGE_SYNC',
       unreadBadgeCount: normalized,
       source: persona,
+      tabId,
     });
+  }
+
+  /** A message is "mine" when it has no tabId (legacy) and matches persona. */
+  function isOwnBroadcast(message: { source?: string; tabId?: string }): boolean {
+    if (message.source !== persona) return false;
+    return !message.tabId || message.tabId === tabId;
+  }
+
+  function publishFeedUpdated(): void {
+    broadcast?.publish({ type: 'NOTIFICATION_FEED_UPDATED', source: persona, tabId });
   }
 
   function applyPage(page: NotificationFeedPage, append: boolean): void {
@@ -174,8 +193,8 @@ export function createNotificationCenterService(
       const target = state.items.find((item) => item.id === id);
       if (target && !target.readAt) {
         state.items = state.items.map((item) => (item.id === id ? { ...item, readAt } : item));
-        // Server badge is authoritative; optimistic decrement is display only.
-        publishBadge(Math.max(0, state.unreadBadgeCount - 1));
+        // Badge count is strictly server-driven: wait for the API response
+        // (or outbox replay) to publish `unreadBadgeCount`.
         emit();
       }
       if (!isOnline()) {
@@ -195,6 +214,7 @@ export function createNotificationCenterService(
       const res = await api.markRead(id, idempotencyKey);
       if (res.ok && res.data) {
         publishBadge(res.data.unreadBadgeCount);
+        publishFeedUpdated();
         emit();
       } else if (res.status === 0) {
         await outbox?.enqueue({
@@ -238,6 +258,7 @@ export function createNotificationCenterService(
       const res = await api.markAllRead(idempotencyKey);
       if (res.ok && res.data) {
         publishBadge(res.data.unreadBadgeCount);
+        publishFeedUpdated();
         emit();
       } else if (res.status === 0) {
         await outbox?.enqueue({
@@ -303,12 +324,19 @@ export function createNotificationCenterService(
     },
 
     handleBroadcast(message) {
-      if (message.type === 'NOTIFICATION_BADGE_SYNC' && message.source !== persona) {
+      if (message.type === 'NOTIFICATION_BADGE_SYNC' && !isOwnBroadcast(message)) {
         state.unreadBadgeCount = Math.max(0, Math.floor(message.unreadBadgeCount));
         if (badge) void badge.syncFromServer(state.unreadBadgeCount);
         emit();
       }
-      if (message.type === 'NOTIFICATION_FEED_UPDATED') {
+      if (message.type === 'NOTIFICATION_FEED_UPDATED' && !isOwnBroadcast(message)) {
+        void service.load(state.category);
+      }
+      if (message.type === 'NOTIFICATION_PUSH_RECEIVED') {
+        if (typeof message.unreadCount === 'number') {
+          state.unreadBadgeCount = Math.max(0, Math.floor(message.unreadCount));
+          if (badge) void badge.syncFromServer(state.unreadBadgeCount);
+        }
         void service.load(state.category);
       }
       if (message.type === 'NOTIFICATION_LOGOUT_CLEANUP') {

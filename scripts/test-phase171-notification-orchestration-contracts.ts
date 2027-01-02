@@ -57,6 +57,8 @@ import {
   type PushPermissionAdapter,
 } from '../packages/notifications/src/infrastructure/push-permission.adapter';
 import { createNotificationCenterService } from '../packages/notifications/src/application/notification-center.service';
+import { isSharedPersonaRoute, personaRouteOwner } from '../apps/frontend/lib/persona-routes';
+import { purgePwaUserData } from '../apps/frontend/lib/pwa/cache-purge';
 import { createPushLifecycleService } from '../packages/notifications/src/application/push-lifecycle.service';
 import {
   createConsentQuietHoursService,
@@ -581,6 +583,40 @@ async function testCenterServiceAndOutbox(): Promise<void> {
   assert.equal(service.getState().items.length, 0);
   service.handleBroadcast({ type: 'NOTIFICATION_BADGE_SYNC', unreadBadgeCount: 3, source: 'CLIENT' });
   assert.equal(service.getState().unreadBadgeCount, 0, 'logout cleared count and own broadcast must not loop');
+
+  // Multi-tab same-persona sync: other tabId applies, own/legacy same-source ignored.
+  const tabA = createNotificationCenterService({
+    api: fakeApi,
+    persona: 'CLIENT',
+    tenantId: 'default',
+    tabId: 'tab-a',
+  });
+  const tabB = createNotificationCenterService({
+    api: fakeApi,
+    persona: 'CLIENT',
+    tenantId: 'default',
+    tabId: 'tab-b',
+  });
+  tabB.handleBroadcast({
+    type: 'NOTIFICATION_BADGE_SYNC',
+    unreadBadgeCount: 8,
+    source: 'CLIENT',
+    tabId: 'tab-a',
+  });
+  assert.equal(tabB.getState().unreadBadgeCount, 8, 'same-persona other tab must sync');
+  tabA.handleBroadcast({
+    type: 'NOTIFICATION_BADGE_SYNC',
+    unreadBadgeCount: 2,
+    source: 'CLIENT',
+    tabId: 'tab-a',
+  });
+  assert.equal(tabA.getState().unreadBadgeCount, 0, 'own tabId broadcast must not loop');
+  tabA.handleBroadcast({
+    type: 'NOTIFICATION_BADGE_SYNC',
+    unreadBadgeCount: 2,
+    source: 'CLIENT',
+  });
+  assert.equal(tabA.getState().unreadBadgeCount, 0, 'legacy same-source no-tabId still ignored');
   service.resetForTenant('tenant-b');
   assert.equal(service.getState().tenantId, 'tenant-b');
   assert.equal(service.getState().items.length, 0);
@@ -799,12 +835,31 @@ function testRoutesAndIntegration(): void {
   const prefRoute = read('apps/frontend/app/api/notifications/preferences/route.ts');
   assert.ok(prefRoute.includes('criticalSecurityBypass = true'));
 
+  // Shared /notifications ownership: all personas allowed (no fixed owner).
+  assert.equal(isSharedPersonaRoute('/notifications'), true);
+  assert.equal(isSharedPersonaRoute('/notifications/preferences'), true);
+  assert.equal(isSharedPersonaRoute('/admin'), false);
+  assert.equal(personaRouteOwner('/notifications'), null);
+  assert.equal(personaRouteOwner('/admin'), 'ADMIN');
+  const adminShell = read('apps/frontend/components/app-shell/AdminGroupRouteShell.tsx');
+  assert.ok(adminShell.includes('isSharedPersonaRoute'));
+  assert.ok(adminShell.includes('PersonaMainTemplate'));
+  const adminLayout = read('apps/frontend/app/(admin)/layout.tsx');
+  assert.ok(adminLayout.includes('AdminGroupRouteShell'));
+  for (const marker of ['TenantShellProvider', 'StepUpAuthProvider', 'AdminHqShell', 'dynamic = \'force-dynamic\'']) {
+    assert.ok(adminLayout.includes(marker), `admin layout missing ${marker}`);
+  }
+
   // Shared page preserves Phase 024 stats/logs and integrates new center.
   const page = read('apps/frontend/app/(admin)/notifications/page.tsx');
   assert.ok(page.includes('/api/v1/admin/notifications/stats'));
   assert.ok(page.includes('/api/v1/admin/notifications/logs'));
   assert.ok(page.includes('NotificationCenterView'));
   assert.ok(page.includes("'LIFF_INIT'") || page.includes('MSG_INIT'));
+  assert.ok(page.includes('data-notification-center-host'));
+  assert.ok(page.includes('const isAdmin = persona ==='));
+  assert.ok(page.includes('if (!isAdmin) return;'));
+  assert.ok(page.includes('if (!isAdmin) {'));
   const centerView = read('packages/notifications/src/presentation/NotificationCenterView.tsx');
   for (const state of ['LIFF_INIT', 'IDLE', 'LOADING', 'SUCCESS', 'ERROR']) {
     assert.ok(centerView.includes(state), `NotificationCenterView missing state ${state}`);
@@ -860,9 +915,16 @@ function testRoutesAndIntegration(): void {
     'NOTIFICATION_OUTBOX_REPLAY',
     'notification-outbox',
     'pushsubscriptionchange',
+    'unreadBadgeCount',
+    "addEventListener('push'",
+    'showNotification(',
+    'openWindow(',
+    'client.focus()',
   ]) {
     assert.ok(sw.includes(marker), `SW missing ${marker}`);
   }
+  assert.match(sw, /msg\.unreadBadgeCount[\s\S]*msg\.unreadCount/);
+  assert.match(sw, /data\.unreadBadgeCount[\s\S]*data\.unreadCount/);
   for (const link of ['/library', '/receipt/', '/checkout/slip-upload?orderId=', '/dashboard/storage-management']) {
     assert.ok(sw.includes(link), `SW missing deep link ${link}`);
   }
@@ -875,6 +937,54 @@ function testRoutesAndIntegration(): void {
   ok('BFF routes with 6 headers/no-store, shared /notifications integration, logout purge + SW markers');
 }
 
+async function testCleanupSequence(): Promise<void> {
+  const order: string[] = [];
+  const result = await purgePwaUserData('logout', {
+    cacheStorage: {
+      keys: async () => ['tenant-old', 'static-assets-v1'],
+      delete: async (name: string) => {
+        order.push(`cache:${name}`);
+        return true;
+      },
+    },
+    purgeIdb: async () => {
+      order.push('idb');
+    },
+    clearClientDb: async () => {
+      order.push('clientdb');
+    },
+    purgeTenantDbs: async () => {
+      order.push('tenantdb');
+    },
+    revokeNotifications: async () => {
+      order.push('revoke');
+      return true;
+    },
+    unsubscribePush: async () => {
+      order.push('unsubscribe');
+      return true;
+    },
+    clearBadge: async () => {
+      order.push('badge');
+    },
+    postToServiceWorker: (message) => {
+      const type = (message as { type?: string }).type;
+      if (type) order.push(`sw:${type}`);
+    },
+  });
+  assert.deepEqual(order.slice(0, 3), ['revoke', 'unsubscribe', 'badge']);
+  assert.ok(order.indexOf('cache:tenant-old') > order.indexOf('badge'), 'cache purge after badge clear');
+  assert.ok(order.indexOf('idb') > order.indexOf('cache:tenant-old'), 'idb purge after cache purge');
+  assert.equal(order.includes('cache:static-assets-v1'), false);
+  assert.equal(result.reason, 'logout');
+  assert.equal(result.pushUnsubscribed, true);
+  assert.equal(result.badgeCleared, true);
+  assert.equal(result.idbPurged, true);
+  assert.deepEqual(result.deletedCaches, ['tenant-old']);
+  assert.equal(order[order.length - 1], 'sw:PWA_LOGOUT_CLEANUP');
+  ok('logout cleanup order: server revoke → unsubscribe → clear badge → cache/IDB purge');
+}
+
 async function main(): Promise<void> {
   console.log('Phase 171 — Notification orchestration contracts');
   testStructureAndDomain();
@@ -883,6 +993,7 @@ async function main(): Promise<void> {
   await testCenterServiceAndOutbox();
   await testPushLifecycle();
   testRoutesAndIntegration();
+  await testCleanupSequence();
   console.log(`\n✅ Phase 171 contracts passed (${passed} groups)`);
 }
 

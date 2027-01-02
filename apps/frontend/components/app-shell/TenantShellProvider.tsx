@@ -24,7 +24,11 @@ import {
   type TenantPwaConfig,
 } from '@repo/shared';
 import { manifestHref, resolvePwaPersona, resolveTenantPwaConfig } from '../../lib/pwa/manifest-resolver';
-import { personaRouteOwner } from '../../lib/persona-routes';
+import {
+  isSharedPersonaRoute,
+  personaForRole,
+  personaRouteOwner,
+} from '../../lib/persona-routes';
 import { purgePwaUserData } from '../../lib/pwa/cache-purge';
 import { useCapability } from '../../platform/application/use-capability';
 
@@ -80,6 +84,28 @@ function queryParam(name: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** Session persona cookie written by the web-auth BFF on login. */
+function readPersonaCookie(): PwaPersona | null {
+  if (typeof document === 'undefined') return null;
+  try {
+    for (const name of ['__Host-webauth-persona', 'webauth-persona']) {
+      const prefix = `${name}=`;
+      const entry = document.cookie
+        .split(';')
+        .map((part) => part.trim())
+        .find((part) => part.startsWith(prefix));
+      if (!entry) continue;
+      const value = decodeURIComponent(entry.slice(prefix.length)).trim().toUpperCase();
+      if (value === 'CLIENT' || value === 'CREATOR' || value === 'ADMIN') {
+        return value as PwaPersona;
+      }
+    }
+  } catch {
+    // cookie access blocked / malformed
+  }
+  return null;
 }
 
 function detectStandaloneMode(): boolean {
@@ -143,12 +169,6 @@ export function TenantShellProvider({
     } else if (previousTenantRef.current === null) {
       previousTenantRef.current = tenantId;
     }
-    const urlPersona = queryParam('persona');
-    if (urlPersona) setQueryPersona(resolvePwaPersona(urlPersona));
-    else {
-      const owner = personaRouteOwner(pathname);
-      if (owner) setQueryPersona(owner);
-    }
 
     setStandalone(detectStandaloneMode());
     const mql =
@@ -186,16 +206,59 @@ export function TenantShellProvider({
   }, []);
 
   // Keep persona in sync with route changes (URL query overrides path owner).
+  // Shared routes (/notifications) have no fixed owner: resolve from the
+  // session cookie (or /api/auth/me role fallback) so every persona gets its
+  // own chrome without redirecting through middleware.
   useEffect(() => {
+    let cancelled = false;
     const urlPersona = queryParam('persona');
     if (urlPersona) {
       setQueryPersona(resolvePwaPersona(urlPersona));
-      return;
+      return () => {
+        cancelled = true;
+      };
     }
     const owner = personaRouteOwner(pathname);
-    if (owner) setQueryPersona(owner);
-    else setQueryPersona(null);
-  }, [pathname]);
+    if (owner) {
+      setQueryPersona(owner);
+      return () => {
+        cancelled = true;
+      };
+    }
+    if (!fixedPersona && isSharedPersonaRoute(pathname)) {
+      const cookiePersona = readPersonaCookie();
+      if (cookiePersona) {
+        setQueryPersona(cookiePersona);
+        return () => {
+          cancelled = true;
+        };
+      }
+      setQueryPersona(null);
+      if (typeof fetch === 'function') {
+        void fetch('/api/auth/me', {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data: { user?: { role?: unknown } } | null) => {
+            if (cancelled) return;
+            const role = typeof data?.user?.role === 'string' ? data.user.role : '';
+            const resolved = role ? personaForRole(role) : null;
+            if (resolved) setQueryPersona(resolved);
+          })
+          .catch(() => undefined);
+      }
+      return () => {
+        cancelled = true;
+      };
+    }
+    setQueryPersona(null);
+    return () => {
+      cancelled = true;
+    };
+  }, [fixedPersona, pathname]);
 
   // Tenant-switch purge (skip the initial hydration assignment).
   useEffect(() => {

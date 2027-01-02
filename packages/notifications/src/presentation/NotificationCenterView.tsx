@@ -107,11 +107,13 @@ export function NotificationCenterView({
   const [busy, setBusy] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [topError, setTopError] = useState<string | null>(null);
+  const [errorTraceId, setErrorTraceId] = useState<string | null>(null);
   const pullStartY = useRef<number | null>(null);
 
   const refreshAll = useCallback(
     async (category?: NotificationCategory) => {
       setTopError(null);
+      setErrorTraceId(null);
       setViewState('LOADING');
       try {
         await center.replayOutbox().catch(() => ({ replayed: 0, failed: 0 }));
@@ -197,11 +199,19 @@ export function NotificationCenterView({
 
   async function handleMarkRead(item: NotificationFeedItem) {
     const result = await center.markRead(item.id);
-    setCenterState(center.getState());
+    const nextState = center.getState();
+    setCenterState(nextState);
+    setSelected((prev) =>
+      prev && prev.id === item.id
+        ? nextState.items.find((entry) => entry.id === item.id) ?? { ...prev, readAt: new Date().toISOString() }
+        : prev,
+    );
+    if (nextState.error) {
+      setTopError(nextState.error);
+      setErrorTraceId(nextState.traceId);
+    }
     if (result.queued) {
       setSyncMessage('ออฟไลน์ — เก็บ Mark Read ใน Outbox พร้อม X-Idempotency-Key เดิม');
-    } else {
-      broadcast.publish({ type: 'NOTIFICATION_FEED_UPDATED', source: persona });
     }
   }
 
@@ -209,11 +219,17 @@ export function NotificationCenterView({
     setBusy(true);
     try {
       const result = await center.markAllRead();
-      setCenterState(center.getState());
+      const nextState = center.getState();
+      setCenterState(nextState);
+      setSelected((prev) =>
+        prev ? nextState.items.find((entry) => entry.id === prev.id) ?? prev : prev,
+      );
+      if (nextState.error) {
+        setTopError(nextState.error);
+        setErrorTraceId(nextState.traceId);
+      }
       if (result.queued) {
         setSyncMessage('ออฟไลน์ — เก็บ Mark All Read ใน Outbox');
-      } else {
-        broadcast.publish({ type: 'NOTIFICATION_FEED_UPDATED', source: persona });
       }
     } finally {
       setBusy(false);
@@ -278,9 +294,11 @@ export function NotificationCenterView({
       } else {
         if (res.reSynced) setPreferences(res.reSynced);
         setTopError(res.error ?? 'บันทึกการตั้งค่าไม่สำเร็จ');
+        setErrorTraceId(res.traceId);
         if (res.conflict) {
+          // 409/422 drift: keep StateBoundary in ERROR with traceId while the
+          // latest server preferences are already re-synced into the sheet.
           setViewState('ERROR');
-          void refreshAll();
         }
       }
     } finally {
@@ -424,7 +442,7 @@ export function NotificationCenterView({
         counters={{ ALL: unreadCount }}
       />
 
-      {topError ? (
+      {topError && viewState !== 'ERROR' ? (
         <div
           role="alert"
           data-notification-error="true"
@@ -438,7 +456,9 @@ export function NotificationCenterView({
           }}
         >
           {topError}
-          {centerState.traceId ? ` · traceId: ${centerState.traceId}` : ''}
+          {errorTraceId ?? centerState.traceId
+            ? ` · traceId: ${errorTraceId ?? centerState.traceId}`
+            : ''}
           <button
             type="button"
             className="notif-action-btn"
@@ -485,9 +505,9 @@ export function NotificationCenterView({
             color: '#FDA4AF',
           }}
         >
-          <strong>โหลดการแจ้งเตือนไม่สำเร็จ</strong>
+          <strong>{topError ?? 'โหลดการแจ้งเตือนไม่สำเร็จ'}</strong>
           <p style={{ margin: '6px 0' }}>
-            traceId: {centerState.traceId ?? 'notification-error'}
+            traceId: {errorTraceId ?? centerState.traceId ?? 'notification-error'}
           </p>
           <p style={{ margin: '6px 0', color: '#CBD5E1' }}>
             ใช้ In-App Feed สำรองได้ระหว่างนี้ และรายการที่อ่านออฟไลน์จะถูกเก็บใน Outbox

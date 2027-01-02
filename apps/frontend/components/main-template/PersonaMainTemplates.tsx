@@ -15,7 +15,8 @@ import React, { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { PERSONA_DEFINITIONS, personaHomePath, type PersonaId } from '../../lib/personas';
-import { personaRouteOwner } from '../../lib/persona-routes';
+import { isSharedPersonaRoute, personaRouteOwner } from '../../lib/persona-routes';
+import { useTenantShell } from '../app-shell/TenantShellProvider';
 import { useCartStore } from '../../stores/useCartStore';
 import { AccountMenu } from './AccountMenu';
 import { BottomTabBar } from '../app-shell/BottomTabBar';
@@ -556,13 +557,16 @@ export function AdminMainTemplate({ children }: { children: React.ReactNode }) {
 /** Dispatcher: picks the persona shell from the URL (same 92-route set on web + LINE). */
 export function PersonaMainTemplate({ children, persona }: { children: React.ReactNode; persona?: PersonaId }) {
   const pathname = usePathname() ?? '/';
+  const shell = useTenantShell();
   if (isImmersiveRoute(pathname)) return <>{children}</>;
   // /merchant/* keeps its existing DashboardShell/MerchantSidebar (Creator shell)
   // to avoid a nested second sidebar; all other creator routes use CreatorMainTemplate.
   if (persona === 'CREATOR') return <CreatorMainTemplate>{children}</CreatorMainTemplate>;
   if (persona === 'ADMIN') return <AdminMainTemplate>{children}</AdminMainTemplate>;
   if (persona === 'CLIENT') return <ClientMainTemplate>{children}</ClientMainTemplate>;
-  const owner = personaRouteOwner(pathname) ?? 'CLIENT';
+  // Phase 171: shared authenticated routes (/notifications) follow the resolved
+  // session/query persona from TenantShellProvider instead of a route owner.
+  const owner = personaRouteOwner(pathname) ?? (isSharedPersonaRoute(pathname) ? shell.persona : 'CLIENT');
   if (pathname.startsWith('/merchant')) return <>{children}</>;
   if (owner === 'ADMIN') return <AdminMainTemplate>{children}</AdminMainTemplate>;
   if (owner === 'CREATOR') return <CreatorMainTemplate>{children}</CreatorMainTemplate>;

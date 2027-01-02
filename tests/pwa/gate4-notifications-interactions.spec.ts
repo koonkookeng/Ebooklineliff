@@ -89,6 +89,178 @@ test.describe('Gate 4 — Push, Badging, Deep-links & Quiet Hours', () => {
     expect(sw).toMatch(/startsWith\('\/'\)|origin/i);
   });
 
+  test('service worker push + notificationclick runtime: show, badge, broadcast, allowlist and focus', async ({ page }) => {
+    await page.goto('/');
+    const result = await page.evaluate(async () => {
+      const source = await (await fetch('/sw.js')).text();
+      const listeners: Record<string, Array<(event: any) => void>> = {};
+      const notifications: Array<{ title: string; options: any }> = [];
+      const badgeCalls: Array<number | undefined> = [];
+      const channelMessages: Array<any> = [];
+      const channelListeners: Array<(event: any) => void> = [];
+      const clientMessages: Array<any> = [];
+      const clientCalls: string[] = [];
+      let closed = 0;
+
+      const fakeSelf = {
+        location: { origin: window.location.origin },
+        addEventListener(type: string, handler: (event: any) => void) {
+          (listeners[type] ||= []).push(handler);
+        },
+        skipWaiting: async () => undefined,
+        registration: {
+          showNotification: async (title: string, options: any) => {
+            notifications.push({ title, options });
+          },
+        },
+        clients: {
+          matchAll: async () => [
+            {
+              url: `${window.location.origin}/`,
+              postMessage: (message: any) => {
+                clientMessages.push(message);
+              },
+              focus: async () => {
+                clientCalls.push('focus');
+                return 'focused';
+              },
+            },
+          ],
+          openWindow: async (url: string) => {
+            clientCalls.push(`openWindow:${url}`);
+            return 'window';
+          },
+        },
+      };
+      const fakeNavigator = {
+        setAppBadge: async (count: number) => {
+          badgeCalls.push(count);
+        },
+        clearAppBadge: async () => {
+          badgeCalls.push(0);
+        },
+      };
+      class FakeBroadcastChannel {
+        constructor(public name: string) {
+          // eslint-disable-next-line @typescript-eslint/no-this-alias
+          const selfChannel = this;
+          void selfChannel;
+        }
+        addEventListener(_type: string, handler: (event: any) => void) {
+          channelListeners.push(handler);
+        }
+        postMessage(message: any) {
+          channelMessages.push(message);
+        }
+      }
+      const fakeCaches = { keys: async () => [], delete: async () => true };
+      // eslint-disable-next-line no-new-func
+      const factory = new Function('self', 'caches', 'indexedDB', 'navigator', 'BroadcastChannel', source);
+      factory(fakeSelf, fakeCaches, undefined, fakeNavigator, FakeBroadcastChannel);
+
+      const pushHandler = listeners.push?.[0];
+      if (!pushHandler) throw new Error('missing push listener');
+      const pending: Array<Promise<unknown>> = [];
+      pushHandler({
+        data: {
+          json: () => ({
+            type: 'SLIP_APPROVED',
+            title: 'สลิปผ่านแล้ว',
+            body: 'คำสั่งซื้อ ••••5678',
+            unreadCount: 4,
+            url: '/receipt/ORD-1',
+          }),
+        },
+        waitUntil(promise: Promise<unknown>) {
+          pending.push(promise);
+        },
+      });
+      await Promise.all(pending);
+
+      // Malicious external deep link must fall back to the allowlisted route.
+      pending.length = 0;
+      pushHandler({
+        data: {
+          json: () => ({
+            type: 'SECURITY_ALERT',
+            title: 'Security',
+            body: 'masked',
+            unreadCount: 5,
+            url: '//evil.example/phish',
+          }),
+        },
+        waitUntil(promise: Promise<unknown>) {
+          pending.push(promise);
+        },
+      });
+      await Promise.all(pending);
+
+      const clickHandler = listeners.notificationclick?.[0];
+      if (!clickHandler) throw new Error('missing notificationclick listener');
+      pending.length = 0;
+      clickHandler({
+        action: 'open',
+        notification: {
+          close() {
+            closed += 1;
+          },
+          data: { url: '/receipt/ORD-1' },
+        },
+        waitUntil(promise: Promise<unknown>) {
+          pending.push(promise);
+        },
+      });
+      await Promise.all(pending);
+
+      // Phase 171 badge sync field is `unreadBadgeCount` (with unreadCount fallback).
+      for (const handler of channelListeners) {
+        handler({ data: { type: 'NOTIFICATION_BADGE_SYNC', unreadBadgeCount: 2 } });
+      }
+
+      return {
+        notifications,
+        badgeCalls,
+        channelMessages,
+        clientMessages,
+        clientCalls,
+        closed,
+      };
+    });
+
+    expect(result.notifications.length).toBe(2);
+    expect(result.notifications[0].options.data.url).toBe('/receipt/ORD-1');
+    expect(result.notifications[1].options.data.url).toBe('/security/unusual-activity');
+    expect(result.notifications[1].options.data.url).not.toContain('evil.example');
+    expect(result.badgeCalls).toContain(4);
+    expect(result.badgeCalls).toContain(5);
+    expect(result.badgeCalls).toContain(2);
+    expect(result.channelMessages.some((m) => m.type === 'NOTIFICATION_PUSH_RECEIVED')).toBe(true);
+    expect(result.clientMessages.some((m) => m.type === 'PWA_PUSH_RECEIVED')).toBe(true);
+    expect(result.clientMessages.some((m) => m.type === 'PWA_NOTIFICATION_CLICK')).toBe(true);
+    expect(result.closed).toBe(1);
+    expect(result.clientCalls).toContain('focus');
+  });
+
+  test('notification center has no horizontal overflow at 390 / 1024 / 1440', async ({ page }) => {
+    for (const viewport of [
+      { width: 390, height: 844 },
+      { width: 1024, height: 768 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/notifications?tenant=default&persona=CLIENT');
+      const host = page.locator('[data-notification-center-host]').first();
+      if (await host.count()) {
+        const box = await host.boundingBox();
+        expect(box?.width ?? 0).toBeLessThanOrEqual(viewport.width + 1);
+      }
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(1);
+    }
+  });
+
   test('haptics only fire from an explicit user gesture and respect reduced motion', async ({ page }) => {
     await page.addInitScript(() => {
       let vibrateCalls = 0;

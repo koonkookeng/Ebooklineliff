@@ -38,7 +38,21 @@ export function isPublicPersonaRoute(pathname: string): boolean {
   );
 }
 
-const ADMIN_EXACT = ['/admin', '/sandbox', '/financial-clearinghouse', '/fulfillment/batch-print', '/moderation', '/notifications', '/hr-dashboard'];
+/**
+ * Phase 171: authenticated routes shared by all three persona frontends.
+ * They use ONE page component but render inside the caller's persona chrome;
+ * ownership is resolved from `?persona=` (then session persona), never from
+ * a fixed route owner, so middleware never redirects one persona away.
+ */
+export const SHARED_PERSONA_ROUTES = ['/notifications'] as const;
+
+export function isSharedPersonaRoute(pathname: string): boolean {
+  return (SHARED_PERSONA_ROUTES as readonly string[]).some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
+}
+
+const ADMIN_EXACT = ['/admin', '/sandbox', '/financial-clearinghouse', '/fulfillment/batch-print', '/moderation', '/hr-dashboard'];
 const ADMIN_PREFIXES = [
   '/admin/',
   '/dashboard/audit-logs',
@@ -51,6 +65,7 @@ const ADMIN_PREFIXES = [
 /** Which persona frontend owns a protected route. */
 export function personaRouteOwner(pathname: string): PersonaId | null {
   if (isPublicPersonaRoute(pathname)) return null;
+  if (isSharedPersonaRoute(pathname)) return null;
   if (ADMIN_EXACT.includes(pathname) || ADMIN_PREFIXES.some((p) => pathname.startsWith(p))) {
     return 'ADMIN';
   }

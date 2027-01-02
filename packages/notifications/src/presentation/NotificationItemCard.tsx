@@ -32,6 +32,7 @@ export function NotificationItemCard({
 }: NotificationItemCardProps) {
   const [swiped, setSwiped] = useState(false);
   const touchStartX = useRef<number | null>(null);
+  const suppressClick = useRef(false);
   const unread = !item.readAt;
   const allowedLink = isAllowedDeepLink(item.deepLink);
 
@@ -44,6 +45,10 @@ export function NotificationItemCard({
     touchStartX.current = null;
     if (delta < -48 && unread) {
       setSwiped(true);
+      suppressClick.current = true;
+      window.setTimeout(() => {
+        suppressClick.current = false;
+      }, 350);
       onMarkRead?.(item);
     }
   }
@@ -57,7 +62,10 @@ export function NotificationItemCard({
       data-swipe-marked={swiped ? 'true' : 'false'}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
-      onClick={() => onSelect?.(item)}
+      onClick={() => {
+        if (suppressClick.current) return;
+        onSelect?.(item);
+      }}
       style={{
         border: selected
           ? '1px solid #D4AF37'

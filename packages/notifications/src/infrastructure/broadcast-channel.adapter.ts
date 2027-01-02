@@ -7,8 +7,8 @@
 export const NOTIFICATION_BROADCAST_CHANNEL = 'omni-apex-notifications';
 
 export type NotificationBroadcastMessage =
-  | { type: 'NOTIFICATION_BADGE_SYNC'; unreadBadgeCount: number; source?: string }
-  | { type: 'NOTIFICATION_FEED_UPDATED'; source?: string }
+  | { type: 'NOTIFICATION_BADGE_SYNC'; unreadBadgeCount: number; source?: string; tabId?: string }
+  | { type: 'NOTIFICATION_FEED_UPDATED'; source?: string; tabId?: string }
   | { type: 'NOTIFICATION_PUSH_RECEIVED'; topic?: string; tag?: string; url?: string; unreadCount?: number | null }
   | { type: 'NOTIFICATION_LOGOUT_CLEANUP' }
   | { type: 'NOTIFICATION_TENANT_SWITCH'; tenantId: string };

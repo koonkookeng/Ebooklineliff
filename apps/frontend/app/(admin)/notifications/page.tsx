@@ -3,12 +3,16 @@
 // (legacy src/frontend/app/(admin)/notifications/page.tsx)
 // States: MSG_INIT (skeleton) → QUEUED/DISPATCHING (live counts) →
 // DELIVERED_SUCCESS / DISPATCH_FAILED (+FALLBACK_SENT) rows. ERROR → retry.
+// Phase 171: /notifications is shared by CLIENT / CREATOR / ADMIN; the Phase
+// 024 dispatch stats/logs + Flex preview stay ADMIN-only and never fire for
+// non-admin personas.
 'use client';
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { FlexMessagePreview } from '../../../components/flex-builder/FlexMessagePreview';
 import { SovereignFrame } from '../../../components/dashboard/SovereignFrame';
+import { useTenantShell } from '../../../components/app-shell/TenantShellProvider';
 import { NotificationCenterView } from '@repo/notifications';
 import type { NotificationPersona } from '@repo/notifications';
 import st from '../../../components/dashboard/dashboard.module.css';
@@ -39,19 +43,39 @@ const SAMPLE_DATA: Record<string, string> = {
   downloadUrl: 'https://liff.example.com/library',
 };
 
+const NOTIFICATION_PERSONAS: readonly NotificationPersona[] = ['CLIENT', 'CREATOR', 'ADMIN'];
+
+function resolveNotificationPersona(
+  raw: string | null,
+  fallback: NotificationPersona,
+): NotificationPersona {
+  const value = (raw ?? '').trim().toUpperCase();
+  if ((NOTIFICATION_PERSONAS as readonly string[]).includes(value)) {
+    return value as NotificationPersona;
+  }
+  if (value === 'BUYER' || value === 'MEMBER') return 'CLIENT';
+  if (value === 'MERCHANT' || value === 'SELLER' || value === 'INSTRUCTOR') return 'CREATOR';
+  if (value === 'ADMIN_HQ' || value === 'SUPER_ADMIN' || value === 'HQ') return 'ADMIN';
+  return fallback;
+}
+
 function AdminNotificationsInner() {
   const params = useSearchParams();
-  const tenantId = params.get('tenant') ?? 'default';
-  const personaParam = (params.get('persona') ?? 'ADMIN').toUpperCase();
-  const persona: NotificationPersona =
-    personaParam === 'CLIENT' || personaParam === 'CREATOR' || personaParam === 'ADMIN'
-      ? personaParam
-      : 'ADMIN';
+  const shell = useTenantShell();
+  const tenantId =
+    params.get('tenant')?.trim().toLowerCase() || shell.tenantId || 'default';
+  const personaParam = params.get('persona');
+  const persona: NotificationPersona = resolveNotificationPersona(
+    personaParam,
+    shell.persona as NotificationPersona,
+  );
+  const isAdmin = persona === 'ADMIN';
   const [state, setState] = useState<PageState>('MSG_INIT');
   const [stats, setStats] = useState<Record<string, number>>({});
   const [logs, setLogs] = useState<LogRow[]>([]);
 
   const load = useCallback(async () => {
+    if (!isAdmin) return;
     setState('LOADING');
     try {
       const [statsRes, logsRes] = await Promise.all([
@@ -65,11 +89,37 @@ function AdminNotificationsInner() {
     } catch {
       setState('ERROR');
     }
-  }, [tenantId]);
+  }, [tenantId, isAdmin]);
 
   useEffect(() => {
+    if (!isAdmin) {
+      setState('SUCCESS');
+      return;
+    }
     void load();
-  }, [load]);
+  }, [load, isAdmin]);
+
+  // Phase 171 §3: Shared Notification Center for Client / Creator. No admin
+  // endpoints are fetched or rendered on this branch.
+  if (!isAdmin) {
+    return (
+      <main
+        data-notification-center-host="true"
+        data-notification-persona={persona}
+        style={{
+          width: '100%',
+          maxWidth: 1440,
+          margin: '0 auto',
+          padding: 16,
+          paddingBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
+          boxSizing: 'border-box',
+          minWidth: 0,
+        }}
+      >
+        <NotificationCenterView persona={persona} tenantId={tenantId} />
+      </main>
+    );
+  }
 
   if (state === 'MSG_INIT' || state === 'LOADING') {
     return (
@@ -93,7 +143,7 @@ function AdminNotificationsInner() {
       title="Service Message Dispatch"
       subtitle={`ติดตามสถานะการส่งข้อความของ tenant ${tenantId} และพรีวิวเทมเพลต`}
       nav={[
-        { href: `/notifications?tenant=${encodeURIComponent(tenantId)}`, label: 'แจ้งเตือน' },
+        { href: `/notifications?tenant=${encodeURIComponent(tenantId)}&persona=ADMIN`, label: 'แจ้งเตือน' },
         { href: `/moderation?tenant=${encodeURIComponent(tenantId)}`, label: 'Moderation' },
         { href: `/admin/users`, label: 'ผู้ใช้' },
         { href: `/dashboard/audit-logs?tenant=${encodeURIComponent(tenantId)}`, label: 'Audit Logs' },
