@@ -354,6 +354,8 @@ function testPresentation(): void {
     '/security/unusual-activity',
     'data-push-alert="critical"',
     'payment_slip',
+    'slip_result',
+    'live_start',
     '/checkout/slip-upload',
     '/library',
     '/flash-sale',

@@ -37,7 +37,11 @@ function mapPushDetail(detail: PushDetail): PushAlertState | null {
       url: safeInternalUrl(detail.url, '/security/unusual-activity'),
     };
   }
-  if (topic === 'payment_slip' || safeInternalUrl(detail.url, '').startsWith('/checkout/slip-upload')) {
+  if (
+    topic === 'payment_slip' ||
+    topic === 'slip_result' ||
+    safeInternalUrl(detail.url, '').startsWith('/checkout/slip-upload')
+  ) {
     return {
       kind: 'banner',
       topic: 'payment_slip',
@@ -64,7 +68,7 @@ function mapPushDetail(detail: PushDetail): PushAlertState | null {
       url: safeInternalUrl(detail.url, '/flash-sale'),
     };
   }
-  if (topic === 'live_session') {
+  if (topic === 'live_session' || topic === 'live_start') {
     return {
       kind: 'banner',
       topic,

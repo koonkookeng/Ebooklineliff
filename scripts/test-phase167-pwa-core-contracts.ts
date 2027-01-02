@@ -16,6 +16,7 @@ import {
   PWA_PUSH_META_STORE,
   PWA_PUSH_TOPICS_BY_PERSONA,
   PWA_READ_PROGRESS_STORE,
+  PWA_SW_VERSION,
   PUSH_CRITICAL_TOPIC,
   PUSH_TOPICS,
   PwaManifestSchema,
@@ -103,6 +104,12 @@ function testSharedContracts(): void {
     '/api/auth/me',
     '/api/payments/charge',
     '/api/v1/kyc/upload',
+    '/api/v1/cart',
+    '/api/v1/clearing/batch',
+    '/api/v1/audit/append',
+    '/api/v1/slips/check',
+    '/api/notifications/feed',
+    '/financial-clearinghouse/status',
     '/wallet',
     '/api/pwa/push-subscription',
   ]) {
@@ -219,6 +226,11 @@ function testServiceWorker(): void {
   assert.ok(networkOnlyIdx > 0 && catalogIdx > networkOnlyIdx, 'NetworkOnly gate precedes cacheable routes');
   assert.ok(sw.includes('push-subscription'));
   assert.ok(sw.includes("topic !== 'security_alert'"));
+  // Canonical SW version + push-trigger topics must stay aligned with shared contracts.
+  const swVersion = /const SW_VERSION = '([^']+)'/.exec(sw)?.[1];
+  assert.equal(swVersion, PWA_SW_VERSION, 'shared PWA_SW_VERSION must match sw.js SW_VERSION');
+  assert.ok(sw.includes("SLIP_ACTION_REQUIRED: { topic: 'slip_result'"), 'slip trigger uses canonical topic');
+  assert.ok(sw.includes("LIVE_STARTING: { topic: 'live_start'"), 'live trigger uses canonical topic');
   ok('service worker matrix: NetworkOnly finance/KYC, cache strategies, push/sync/purge');
 }
 

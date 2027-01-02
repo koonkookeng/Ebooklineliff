@@ -202,7 +202,9 @@ services:
   # Local S3-Compatible Object Storage (MinIO for initial stage & zero-cost setup)
   # -----------------------------------------------------------------
   minio:
-    image: minio/minio:latest
+    # Upstream MinIO removed its Docker Hub images; pgsty/minio is the maintained
+    # community build of the same server binary and entrypoint.
+    image: pgsty/minio:latest
     container_name: omni-minio
     restart: unless-stopped
     ports:

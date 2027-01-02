@@ -11,7 +11,7 @@ export const PWA_APP_DB_VERSION = 1;
 export const PWA_OFFLINE_QUEUE_STORE = 'offline_queue';
 export const PWA_READ_PROGRESS_STORE = 'read_progress';
 export const PWA_PUSH_META_STORE = 'push_meta';
-export const PWA_SW_VERSION = 'zene-pwa-v167-1';
+export const PWA_SW_VERSION = 'zene-pwa-v172-1';
 export const PWA_CACHE_STATIC_ASSETS = 'static-assets-v1';
 export const PWA_CACHE_TENANT_CATALOG = 'tenant-catalog-v1';
 export const PWA_CACHE_TENANT_USER_DATA = 'tenant-user-data-v1';
@@ -371,6 +371,7 @@ export const PWA_NETWORK_ONLY_PATTERNS: readonly RegExp[] = [
   /^\/api\/payments(?:\/|$)/,
   /^\/api\/v1\/auth(?:\/|$)/,
   /^\/api\/v1\/payment(?:\/|$)/,
+  /^\/api\/v1\/cart(?:\/|$)/,
   /^\/api\/v1\/kyc(?:\/|$)/,
   /^\/api\/v1\/admin(?:\/|$)/,
   /^\/api\/v1\/finance(?:\/|$)/,
@@ -385,6 +386,11 @@ export const PWA_NETWORK_ONLY_PATTERNS: readonly RegExp[] = [
   /^\/api\/receipts(?:\/|$)/,
   /^\/api\/v1\/wallet(?:\/|$)/,
   /^\/api\/v1\/receipts(?:\/|$)/,
+  /^\/financial-clearinghouse(?:\/|$)/,
+  /^\/api\/v1\/clearing(?:\/|$)/,
+  /^\/api\/v1\/audit(?:\/|$)/,
+  /^\/api\/v1\/slips(?:\/|$)/,
+  /^\/api\/notifications(?:\/|$)/,
 ];
 
 export function isNetworkOnlyPath(pathname: string): boolean {

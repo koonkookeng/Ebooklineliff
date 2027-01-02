@@ -522,9 +522,9 @@ self.addEventListener('sync', (event) => {
 // Phase 168 Client PWA trigger matrix (type -> topic + deep link).
 const PUSH_TRIGGERS = {
   SLIP_APPROVED: { topic: 'order_status', url: '/library', critical: false },
-  SLIP_ACTION_REQUIRED: { topic: 'payment_slip', url: '/checkout/slip-upload', critical: true },
+  SLIP_ACTION_REQUIRED: { topic: 'slip_result', url: '/checkout/slip-upload', critical: true },
   FLASH_SALE_START: { topic: 'flash_sale', url: '/flash-sale', critical: false },
-  LIVE_STARTING: { topic: 'live_session', url: '/live/', critical: false },
+  LIVE_STARTING: { topic: 'live_start', url: '/live/', critical: false },
   SECURITY_ALERT: { topic: 'security_alert', url: '/security/unusual-activity', critical: true },
 };
 
