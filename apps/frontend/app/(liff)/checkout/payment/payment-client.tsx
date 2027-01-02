@@ -10,6 +10,9 @@ import {
   type PromptPayQRPayload,
 } from '../../../../lib/checkout';
 import { useSlipVerification } from '../../../../hooks/useSlipVerification';
+import { StepUpAuthSheet } from '../../../../presentation/client-pwa/StepUpAuthSheet';
+import { useStepUpAuth } from '../../../../application/client-pwa/use-step-up-auth';
+import { newIdempotencyKey } from '../../../../lib/context-headers';
 import styles from './payment.module.css';
 
 type UiState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
@@ -75,6 +78,13 @@ export function PaymentClient({ orderId, tenantId, amount }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { verifySlip, stage, error: slipError, result } = useSlipVerification();
+  const stepUp = useStepUpAuth();
+  const [stepUpOpen, setStepUpOpen] = useState(false);
+  const pendingSlipRef = useRef<{ file: File; idempotencyKey: string } | null>(null);
+
+  useEffect(() => {
+    if (stepUp.needsStepUp) setStepUpOpen(true);
+  }, [stepUp.needsStepUp]);
 
   qrRef.current = qr;
 
@@ -151,14 +161,16 @@ export function PaymentClient({ orderId, tenantId, amount }: Props) {
     setTimeout(() => setCopied((c) => (c === kind ? null : c)), 1500);
   };
 
-  const onPickSlip = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file || !orderId) return;
+  const runSlipUpload = useCallback(async (file: File, idempotencyKey: string): Promise<void> => {
+    if (!orderId) return;
+    // verifySlip(orderId, file, tenantId) with Phase 168 idempotency + 2FA context.
     setFileName(file.name);
     setQrError(null);
     setPageState('LOADING');
-    const res = await verifySlip(orderId, file, tenantId);
+    const res = await verifySlip(orderId, file, tenantId, {
+      idempotencyKey,
+      twoFactorVerified: true,
+    });
     if (res?.success) {
       setPageState('SUCCESS');
       if (successTimer.current) clearTimeout(successTimer.current);
@@ -169,6 +181,19 @@ export function PaymentClient({ orderId, tenantId, amount }: Props) {
     } else {
       setPageState('IDLE');
     }
+  }, [orderId, tenantId, verifySlip, router]);
+
+  const onPickSlip = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !orderId) return;
+    const idempotencyKey = newIdempotencyKey();
+    if (stepUp.needsStepUp) {
+      pendingSlipRef.current = { file, idempotencyKey };
+      setStepUpOpen(true);
+      return;
+    }
+    await runSlipUpload(file, idempotencyKey);
   };
 
   const expired = left <= 0 && !!qr;
@@ -450,6 +475,21 @@ export function PaymentClient({ orderId, tenantId, amount }: Props) {
           <a href="/support">ติดต่อฝ่ายสนับสนุน</a>
         </footer>
       </div>
+      <StepUpAuthSheet
+        open={stepUpOpen}
+        headerVerified={false}
+        title="ยืนยันตัวตนก่อนชำระเงิน (Step-Up Auth)"
+        onVerified={() => {
+          setStepUpOpen(false);
+          const pending = pendingSlipRef.current;
+          pendingSlipRef.current = null;
+          if (pending) void runSlipUpload(pending.file, pending.idempotencyKey);
+        }}
+        onCancel={() => {
+          pendingSlipRef.current = null;
+          setStepUpOpen(false);
+        }}
+      />
     </div>
   );
 }

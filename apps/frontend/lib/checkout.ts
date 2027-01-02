@@ -11,6 +11,7 @@ import type {
   PromptPayExpiryStatus,
   Order,
 } from '@repo/shared';
+import { buildContextHeaders } from './context-headers';
 
 export type {
   CreateOrderInput,
@@ -43,7 +44,7 @@ export async function fetchUserOrders(tenantId?: string): Promise<Order[]> {
 export async function createSmartOrder(input: CreateOrderInput): Promise<CreateOrderPayload> {
   const res = await fetch('/api/checkout/orders', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...buildContextHeaders() },
     body: JSON.stringify(input),
   });
   if (!res.ok) {
@@ -66,7 +67,7 @@ export async function uploadSlipImage(
   }
   const res = await fetch('/api/storage/upload-slip', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...buildContextHeaders() },
     body: JSON.stringify({ orderId, filename: file.name, contentType: file.type, dataBase64: btoa(binary), ...(opts?.tenantId ? { tenantId: opts.tenantId } : {}) }),
   });
   if (!res.ok) {
@@ -79,7 +80,7 @@ export async function uploadSlipImage(
 export async function verifyPaymentSlip(orderId: string, slipImageUrl: string): Promise<SlipVerificationResult> {
   const res = await fetch('/api/payment/verify-slip', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...buildContextHeaders() },
     body: JSON.stringify({ orderId, slipImageUrl }),
   });
   if (!res.ok) {
@@ -92,7 +93,7 @@ export async function verifyPaymentSlip(orderId: string, slipImageUrl: string): 
 export async function generateDynamicQR(input: CreatePromptPayQRRequest): Promise<PromptPayQRPayload> {
   const res = await fetch('/api/payment/promptpay/generate', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...buildContextHeaders() },
     body: JSON.stringify(input),
   });
   if (!res.ok) {
@@ -105,7 +106,7 @@ export async function generateDynamicQR(input: CreatePromptPayQRRequest): Promis
 export async function regenerateDynamicQR(input: CreatePromptPayQRRequest): Promise<PromptPayQRPayload> {
   const res = await fetch('/api/payment/promptpay/regenerate', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...buildContextHeaders() },
     body: JSON.stringify(input),
   });
   if (!res.ok) {

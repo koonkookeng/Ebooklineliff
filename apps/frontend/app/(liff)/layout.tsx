@@ -14,6 +14,8 @@ import { LiffShell } from '../../platform/presentation/liff-shell';
 import { WebShell } from '../../platform/presentation/web-shell';
 import { useShell } from '../../platform/application/use-shell';
 import { PersonaMainTemplate } from '../../components/main-template/PersonaMainTemplates';
+import { MiniPlayerHost } from '../../presentation/client-pwa/StickyMiniVideoPlayer';
+import { PushAlertHost } from '../../presentation/client-pwa/PushAlertHost';
 
 /**
  * Tenant → LIFF ID from the middleware-written `tenant-theme` cookie (the same
@@ -58,7 +60,13 @@ function LiffSegmentInner({ children }: { children: React.ReactNode }) {
   // Client main template (mobile-first LINE Mini App shell + desktop
   // workspace) wraps every non-immersive client route; immersive
   // reader/player/quiz/live/checkout routes render bare inside it.
-  const templated = <PersonaMainTemplate persona="CLIENT">{children}</PersonaMainTemplate>;
+  const templated = (
+    <PersonaMainTemplate persona="CLIENT">
+      {children}
+      <MiniPlayerHost />
+      <PushAlertHost />
+    </PersonaMainTemplate>
+  );
   if (shell !== 'LINE_LIFF') {
     return <WebShell slug={tenantId}>{templated}</WebShell>;
   }

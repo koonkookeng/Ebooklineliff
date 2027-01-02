@@ -1,0 +1,366 @@
+/* SSOT Phase 168 — Client PWA presentation styles (390/1024/1440, >=44px targets) */
+.shell {
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--pwa-bg, #0b1220);
+  color: var(--pwa-text, #e6edf7);
+  overflow-x: hidden;
+}
+.installBanner {
+  height: 40px;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  background: linear-gradient(90deg, #0b1220 0%, #13243a 100%);
+  border-bottom: 1px solid var(--pwa-border, rgba(255,255,255,0.12));
+  font-size: 12px;
+  overflow: visible;
+}
+.installBtn {
+  background: #10b981;
+  color: #04211a;
+  border: 0;
+  border-radius: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.installDismiss {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+}
+.bottomNav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  height: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: rgba(11, 18, 32, 0.96);
+  border-top: 1px solid var(--pwa-border, rgba(255,255,255,0.12));
+  backdrop-filter: blur(12px);
+}
+@media (min-width: 1024px) {
+  .bottomNav {
+    display: none;
+  }
+}
+.bottomNavHidden {
+  display: none;
+}
+.bottomNavItem {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 48px;
+  min-height: 48px;
+  color: var(--pwa-muted, #94a3b8);
+  text-decoration: none;
+  font-size: 11px;
+  position: relative;
+}
+.bottomNavItemActive {
+  color: #10b981;
+}
+.badge {
+  position: absolute;
+  top: 6px;
+  right: 12px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dot {
+  position: absolute;
+  top: 8px;
+  right: 18px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+}
+.twoFa {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  font-size: 8px;
+  background: #d4af37;
+  color: #1a1300;
+  padding: 1px 3px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.mainContent {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 1024px) {
+  .mainContent {
+    padding-bottom: 16px;
+  }
+}
+/* SlidingWindowCanvasReader */
+.readerWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+.readerCanvas {
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+  border-radius: 6px;
+}
+.readerControls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.readerBtn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--pwa-border, rgba(255,255,255,0.2));
+  background: rgba(255,255,255,0.04);
+  color: inherit;
+  cursor: pointer;
+}
+/* StickyMiniVideoPlayer */
+.miniPlayer {
+  position: fixed;
+  right: 16px;
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  z-index: 70;
+  width: 280px;
+  height: 158px;
+  background: #0b1220;
+  border: 1px solid var(--pwa-border, rgba(255,255,255,0.16));
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+}
+@media (max-width: 640px) {
+  .miniPlayer {
+    right: 0;
+    left: 0;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    width: 100%;
+    height: 64px;
+    border-radius: 0;
+  }
+}
+.miniProgress {
+  height: 2px;
+  background: #10b981;
+  width: var(--progress, 0%);
+}
+.miniControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  padding: 0 10px;
+  gap: 8px;
+}
+.miniBtn {
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+/* StepUpAuthSheet */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0,0,0,0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+@media (min-width: 1024px) {
+  .overlay {
+    align-items: center;
+  }
+}
+.sheet {
+  width: 100%;
+  max-width: 440px;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 16px 16px 0 0;
+  padding: 20px;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+@media (min-width: 1024px) {
+  .sheet {
+    border-radius: 16px;
+  }
+}
+.otpInput {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: #0b1220;
+  color: #fff;
+  font-size: 18px;
+  letter-spacing: 8px;
+  text-align: center;
+}
+.actionBtn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 0;
+  background: #10b981;
+  color: #04211a;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.actionBtnSecondary {
+  background: rgba(255,255,255,0.08);
+  color: #e2e8f0;
+}
+.errorText {
+  color: #f87171;
+  font-size: 13px;
+}
+
+/* Explicit 390px mobile and 1440px desktop breakpoints (no horizontal overflow) */
+@media (max-width: 390px) {
+  .shell,
+  .mainContent {
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+  .bottomNavItem {
+    min-width: 44px;
+    min-height: 48px;
+    font-size: 10px;
+  }
+  .actionBtn,
+  .readerBtn {
+    min-height: 44px;
+  }
+}
+@media (min-width: 1440px) {
+  .shell {
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+}
+
+/* Push alert host (critical full-screen security alert + high-priority banners) */
+.pushCriticalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(8, 12, 22, 0.94);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.pushCriticalCard {
+  width: 100%;
+  max-width: 460px;
+  background: #0f172a;
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  border-radius: 16px;
+  padding: 24px;
+  color: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pushCriticalTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+.pushCriticalText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.pushCriticalActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pushBanner {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 110;
+  width: min(720px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  background: #0f172a;
+  color: #e2e8f0;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+.pushBanner p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #94a3b8;
+}
+.pushBannerActions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+@media (max-width: 390px) {
+  .pushBanner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

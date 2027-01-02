@@ -8,6 +8,9 @@ import { ReceivingBankPanel } from '../../../../components/checkout/receiving-ba
 import { useSlipVerification } from '../../../../hooks/useSlipVerification';
 import { useDevicePermissions } from '../../../../hooks/useDevicePermissions';
 import { copyText } from '../../../../lib/permissions/permission-client';
+import { StepUpAuthSheet } from '../../../../presentation/client-pwa/StepUpAuthSheet';
+import { useStepUpAuth } from '../../../../application/client-pwa/use-step-up-auth';
+import { newIdempotencyKey } from '../../../../lib/context-headers';
 import styles from './slip-upload.module.css';
 
 type PageState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
@@ -56,6 +59,9 @@ export function SlipUploadClient({ orderId, tenantId, tenantName, amount }: Slip
   const [copied, setCopied] = useState(false);
 
   const { verifySlip, reset, stage, uiState, error, result } = useSlipVerification();
+  const stepUp = useStepUpAuth();
+  const [stepUpOpen, setStepUpOpen] = useState(false);
+  const pendingUploadRef = useRef<{ file: File; idempotencyKey: string } | null>(null);
   const permissionType: PermissionType = source === 'gallery' ? 'PHOTO_LIBRARY' : 'CAMERA';
   const {
     status: permissionStatus,
@@ -73,6 +79,10 @@ export function SlipUploadClient({ orderId, tenantId, tenantName, amount }: Slip
     // LIFF_INIT -> IDLE/ERROR after first client paint (real mount boundary).
     setPageState(hasValidParams ? 'IDLE' : 'ERROR');
   }, [hasValidParams]);
+
+  useEffect(() => {
+    if (stepUp.needsStepUp) setStepUpOpen(true);
+  }, [stepUp.needsStepUp]);
 
   useEffect(() => () => {
     if (successTimer.current) clearTimeout(successTimer.current);
@@ -114,12 +124,14 @@ export function SlipUploadClient({ orderId, tenantId, tenantName, amount }: Slip
     window.setTimeout(() => setCopied(false), 2000);
   };
 
-  const upload = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file || busy || !hasValidParams) return;
+  const runUpload = async (file: File, idempotencyKey: string): Promise<void> => {
+    if (!hasValidParams) return;
+    // verifySlip(orderId, file, tenantId) with Phase 168 idempotency + 2FA context.
     setPageState('LOADING');
-    const res = await verifySlip(orderId, file, tenantId);
+    const res = await verifySlip(orderId, file, tenantId, {
+      idempotencyKey,
+      twoFactorVerified: true,
+    });
     if (res?.success) {
       if (successTimer.current) clearTimeout(successTimer.current);
       successTimer.current = setTimeout(() => {
@@ -127,6 +139,19 @@ export function SlipUploadClient({ orderId, tenantId, tenantName, amount }: Slip
         router.refresh();
       }, 1200);
     }
+  };
+
+  const upload = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || busy || !hasValidParams) return;
+    const idempotencyKey = newIdempotencyKey();
+    if (stepUp.needsStepUp) {
+      pendingUploadRef.current = { file, idempotencyKey };
+      setStepUpOpen(true);
+      return;
+    }
+    await runUpload(file, idempotencyKey);
   };
 
   const statusLabel =
@@ -463,6 +488,22 @@ export function SlipUploadClient({ orderId, tenantId, tenantName, amount }: Slip
           </div>
         </div>
       ) : null}
+
+      <StepUpAuthSheet
+        open={stepUpOpen}
+        headerVerified={false}
+        title="ยืนยันตัวตนก่อนอัปโหลดสลิป (Step-Up Auth)"
+        onVerified={() => {
+          setStepUpOpen(false);
+          const pending = pendingUploadRef.current;
+          pendingUploadRef.current = null;
+          if (pending) void runUpload(pending.file, pending.idempotencyKey);
+        }}
+        onCancel={() => {
+          pendingUploadRef.current = null;
+          setStepUpOpen(false);
+        }}
+      />
     </div>
   );
 }

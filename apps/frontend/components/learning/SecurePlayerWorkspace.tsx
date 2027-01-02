@@ -7,6 +7,7 @@ import { collectDeviceFingerprint } from '@/lib/fingerprint/fingerprint-collecto
 import { deviceSessionApi, subscribeEvictions, type DeviceSessionState } from '@/lib/fingerprint/device-session-client';
 import { DeviceEvictionModal } from '@/components/security/device-eviction-modal';
 import { EmptyState, ErrorState } from '@/components/ui';
+import { broadcastMiniPlayerState } from '../../presentation/client-pwa/StickyMiniVideoPlayer';
 import styles from './learning.module.css';
 import p from './player.module.css';
 
@@ -126,6 +127,7 @@ export function SecurePlayerWorkspace() {
     const timer = setInterval(() => {
       const pos = Math.floor(videoRef.current?.currentTime ?? position);
       setPosition(pos);
+      emitMiniPlayer(!videoRef.current?.paused);
       void api
         .heartbeat({ lessonId, sessionToken, fingerprintHash: fingerprint, playbackPositionSec: pos })
         .then((r) => {
@@ -162,14 +164,31 @@ export function SecurePlayerWorkspace() {
     }
   }
 
+  function emitMiniPlayer(playing: boolean) {
+    const video = videoRef.current;
+    broadcastMiniPlayerState({
+      active: true,
+      tenantId: tenant,
+      lessonId,
+      productId: lessonId,
+      title: `บทเรียน ${lessonId}`,
+      currentTime: Math.floor(video?.currentTime ?? position),
+      duration: Math.floor(video?.duration ?? 0),
+      playing,
+      returnUrl: `/player/${lessonId}?tenant=${encodeURIComponent(tenant)}`,
+    });
+  }
+
   function handlePlay() {
     void videoRef.current?.play().catch(() => undefined);
     setState('SUCCESS');
+    emitMiniPlayer(true);
   }
 
-  function markPosition() {
+  function markPosition(playing: boolean = false) {
     const pos = Math.floor(videoRef.current?.currentTime ?? position);
     setPosition(pos);
+    emitMiniPlayer(playing);
   }
 
   const isReady = state === 'IDLE' || state === 'SUCCESS';
@@ -244,7 +263,8 @@ export function SecurePlayerWorkspace() {
                       data-testid="secure-player"
                       playsInline
                       preload="metadata"
-                      onPause={markPosition}
+                      onPause={() => markPosition(false)}
+                      onEnded={() => markPosition(false)}
                       onTimeUpdate={() => {
                         const v = videoRef.current;
                         if (!v) return;
@@ -324,7 +344,7 @@ export function SecurePlayerWorkspace() {
                     <button
                       type="button"
                       className={`${styles.btn} ${styles.btnGhost}`}
-                      onClick={markPosition}
+                      onClick={() => markPosition(!videoRef.current?.paused)}
                       style={{ minHeight: 44 }}
                     >
                       บันทึกตำแหน่งล่าสุด

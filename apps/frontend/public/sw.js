@@ -4,6 +4,11 @@
  * (legacy src/frontend/public/sw.js)
  * - Keeps the Phase 062 budget deviation: hand-rolled cache strategies
  *   instead of any third-party toolkit (zero-new-dep policy).
+ * - Phase 168 matrix: CacheFirst `/_next/static/*`, `/icons/*`, fonts;
+ *   StaleWhileRevalidate `/api/v1/catalog*`, `/pdp/*`;
+ *   NetworkFirst 3s `/api/v1/library*`, `/api/v1/orders*`;
+ *   NetworkOnly `/api/v1/cart*`, `/checkout/*`, `/wallet*`, `/receipt/*`,
+ *   `/api/v1/finance/*`.
  * - Caching matrix (D8): static CacheFirst; catalog SWR; user data NetworkFirst
  *   (3s timeout); checkout/finance/admin/auth/payments/KYC NetworkOnly.
  * - Reader chunks remain CacheFirst (`ebook-chunks`) with 100 entries / 7d.
@@ -41,6 +46,7 @@ const NETWORK_ONLY_PATTERNS = [
   /^\/api\/payments(?:\/|$)/,
   /^\/api\/v1\/auth(?:\/|$)/,
   /^\/api\/v1\/payment(?:\/|$)/,
+  /^\/api\/v1\/cart(?:\/|$)/,
   /^\/api\/v1\/kyc(?:\/|$)/,
   /^\/api\/v1\/admin(?:\/|$)/,
   /^\/api\/v1\/finance(?:\/|$)/,
@@ -461,6 +467,15 @@ self.addEventListener('sync', (event) => {
       })(),
     );
   }
+  // Phase 168: IndexedDB progress_queue flush from page (6 context headers).
+  if (event.tag === 'progress-sync') {
+    event.waitUntil(
+      (async () => {
+        const clients = await self.clients.matchAll({ includeUncontrolled: true });
+        for (const client of clients) client.postMessage({ type: 'CLIENT_PROGRESS_SYNC' });
+      })(),
+    );
+  }
   // Phase 167: offline_queue replay (6 context headers enforced page-side).
   if (event.tag === 'sync-pwa-offline-queue') {
     event.waitUntil(
@@ -473,6 +488,28 @@ self.addEventListener('sync', (event) => {
 });
 
 // ---------- push / notification / badging ----------
+// Phase 168 Client PWA trigger matrix (type -> topic + deep link).
+const PUSH_TRIGGERS = {
+  SLIP_APPROVED: { topic: 'order_status', url: '/library', critical: false },
+  SLIP_ACTION_REQUIRED: { topic: 'payment_slip', url: '/checkout/slip-upload', critical: true },
+  FLASH_SALE_START: { topic: 'flash_sale', url: '/flash-sale', critical: false },
+  LIVE_STARTING: { topic: 'live_session', url: '/live/', critical: false },
+  SECURITY_ALERT: { topic: 'security_alert', url: '/security/unusual-activity', critical: true },
+};
+
+function resolvePushTrigger(payload) {
+  const type = typeof payload.type === 'string' ? payload.type : '';
+  const mapping = PUSH_TRIGGERS[type] || null;
+  if (!mapping) return null;
+  let url = typeof payload.url === 'string' && payload.url.startsWith('/') ? payload.url : mapping.url;
+  if (type === 'LIVE_STARTING' && payload.sessionId) url = `/live/${payload.sessionId}`;
+  if (type === 'SLIP_APPROVED' && payload.orderId) url = `/receipt/${payload.orderId}`;
+  if (type === 'SLIP_ACTION_REQUIRED' && payload.orderId) {
+    url = `/checkout/slip-upload?orderId=${encodeURIComponent(String(payload.orderId))}`;
+  }
+  return { topic: mapping.topic, url, critical: mapping.critical, type };
+}
+
 async function readPushMeta() {
   // Never create an empty DB from the SW before the page defines its stores.
   try {
@@ -546,7 +583,12 @@ self.addEventListener('push', (event) => {
           payload = {};
         }
       }
-      const topic = typeof payload.topic === 'string' ? payload.topic : 'security_alert';
+      const trigger = resolvePushTrigger(payload);
+      const topic = trigger
+        ? trigger.topic
+        : typeof payload.topic === 'string'
+          ? payload.topic
+          : 'security_alert';
       const meta = await readPushMeta();
       if (
         meta &&
@@ -560,10 +602,17 @@ self.addEventListener('push', (event) => {
         typeof payload.unreadCount === 'number' && Number.isFinite(payload.unreadCount)
           ? Math.max(0, Math.floor(payload.unreadCount))
           : undefined;
-      const url = typeof payload.url === 'string' && payload.url.startsWith('/') ? payload.url : '/';
+      const url = trigger
+        ? trigger.url
+        : typeof payload.url === 'string' && payload.url.startsWith('/')
+          ? payload.url
+          : '/';
       const title = typeof payload.title === 'string' && payload.title ? payload.title : 'Omni-Apex';
       const tag = typeof payload.tag === 'string' && payload.tag ? payload.tag : `pwa-${topic}`;
-      const critical = topic === 'security_alert' || Boolean(payload.requireInteraction);
+      const critical =
+        topic === 'security_alert' ||
+        Boolean(payload.requireInteraction) ||
+        Boolean(trigger && trigger.critical);
       const options = {
         body: typeof payload.body === 'string' ? payload.body : '',
         icon: typeof payload.icon === 'string' && payload.icon ? payload.icon : DEFAULT_ICON,

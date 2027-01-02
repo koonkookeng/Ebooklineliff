@@ -23,6 +23,52 @@ export function persistAffiliateAttribution(code: string | null | undefined): vo
   }
 }
 
+export const ATTRIBUTION_LOCK_KEY = 'omni-apex-attribution-lock';
+
+export interface AttributionLock {
+  enroller: string | null;
+  campaign: string | null;
+  lockedAt: number;
+}
+
+/**
+ * Phase 168 Attribution Lock: preserve enroller/campaign in Session storage
+ * only. Never writes binary placement records (owned by backend).
+ */
+export function persistAttributionLock(input: {
+  enroller?: string | null;
+  campaign?: string | null;
+}): AttributionLock | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    const enroller = input.enroller?.trim() || null;
+    const campaign = input.campaign?.trim() || null;
+    if (!enroller && !campaign) return null;
+    const existingRaw = window.sessionStorage.getItem(ATTRIBUTION_LOCK_KEY);
+    const existing = existingRaw ? (JSON.parse(existingRaw) as Partial<AttributionLock>) : {};
+    const lock: AttributionLock = {
+      enroller: enroller ?? existing.enroller ?? null,
+      campaign: campaign ?? existing.campaign ?? null,
+      lockedAt: Date.now(),
+    };
+    window.sessionStorage.setItem(ATTRIBUTION_LOCK_KEY, JSON.stringify(lock));
+    return lock;
+  } catch {
+    return null;
+  }
+}
+
+export function readAttributionLock(): AttributionLock | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    const raw = window.sessionStorage.getItem(ATTRIBUTION_LOCK_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as AttributionLock;
+  } catch {
+    return null;
+  }
+}
+
 export function readPersistedAffiliate(): string | null {
   try {
     if (typeof window === 'undefined') return null;

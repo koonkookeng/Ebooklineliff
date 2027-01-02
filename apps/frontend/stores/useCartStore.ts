@@ -33,6 +33,10 @@ const EMPTY: HybridCartSplitSummary = {
 let snapshot: CartSnapshot = { ...EMPTY, uiState: 'LIFF_INIT', error: null };
 const listeners = new Set<() => void>();
 
+function isOfflineNow(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
 function readPersisted(): HybridCartSplitSummary | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -87,19 +91,32 @@ export const cartStore = {
     return snapshot;
   },
   hydrate(): void {
+    // Zero Stale Finance: never surface cached monetary snapshot while offline.
+    if (isOfflineNow()) {
+      set({ ...EMPTY, uiState: 'ERROR', error: 'OFFLINE' });
+      return;
+    }
     const cached = readPersisted();
     set({ ...(cached ?? EMPTY), uiState: 'IDLE', error: null });
   },
   async refresh(shippingAddressId?: string): Promise<void> {
+    if (isOfflineNow()) {
+      set({ ...EMPTY, uiState: 'ERROR', error: 'OFFLINE' });
+      return;
+    }
     set({ uiState: 'LOADING', error: null });
     try {
       const qs = shippingAddressId ? `?shippingAddressId=${encodeURIComponent(shippingAddressId)}` : '';
       applyData(await request(`/api/cart${qs}`));
     } catch (e) {
-      set({ uiState: 'ERROR', error: (e as Error).message });
+      set({ ...(isOfflineNow() ? EMPTY : {}), uiState: 'ERROR', error: isOfflineNow() ? 'OFFLINE' : (e as Error).message });
     }
   },
   async add(productId: string, quantity = 1): Promise<void> {
+    if (isOfflineNow()) {
+      set({ ...EMPTY, uiState: 'ERROR', error: 'OFFLINE' });
+      return;
+    }
     set({ uiState: 'LOADING', error: null });
     try {
       applyData(
@@ -109,10 +126,14 @@ export const cartStore = {
         }),
       );
     } catch (e) {
-      set({ uiState: 'ERROR', error: (e as Error).message });
+      set({ ...(isOfflineNow() ? EMPTY : {}), uiState: 'ERROR', error: isOfflineNow() ? 'OFFLINE' : (e as Error).message });
     }
   },
   async updateQty(cartItemId: string, quantity: number): Promise<void> {
+    if (isOfflineNow()) {
+      set({ ...EMPTY, uiState: 'ERROR', error: 'OFFLINE' });
+      return;
+    }
     set({ uiState: 'LOADING', error: null });
     try {
       applyData(
@@ -122,17 +143,21 @@ export const cartStore = {
         }),
       );
     } catch (e) {
-      set({ uiState: 'ERROR', error: (e as Error).message });
+      set({ ...(isOfflineNow() ? EMPTY : {}), uiState: 'ERROR', error: isOfflineNow() ? 'OFFLINE' : (e as Error).message });
     }
   },
   async remove(cartItemId: string): Promise<void> {
+    if (isOfflineNow()) {
+      set({ ...EMPTY, uiState: 'ERROR', error: 'OFFLINE' });
+      return;
+    }
     set({ uiState: 'LOADING', error: null });
     try {
       applyData(
         await request(`/api/cart/items/${encodeURIComponent(cartItemId)}`, { method: 'DELETE' }),
       );
     } catch (e) {
-      set({ uiState: 'ERROR', error: (e as Error).message });
+      set({ ...(isOfflineNow() ? EMPTY : {}), uiState: 'ERROR', error: isOfflineNow() ? 'OFFLINE' : (e as Error).message });
     }
   },
   setCartData(data: HybridCartSplitSummary): void {

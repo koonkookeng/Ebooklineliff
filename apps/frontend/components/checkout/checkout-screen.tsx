@@ -6,6 +6,12 @@ import type { HybridCartSplitSummary } from '@repo/shared';
 import { fetchSmartCart } from '../../lib/cart';
 import { createSmartOrder, type CreateOrderPayload } from '../../lib/checkout';
 import { PromptPayQRWidget } from './PromptPayQRWidget';
+import {
+  SELLER_GROUP_LABELS,
+  groupItemsBySeller,
+  requoteOrder,
+  sellerTypeOf,
+} from '../../lib/checkout-drift';
 import styles from './checkout.module.css';
 
 type UiState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
@@ -112,8 +118,18 @@ function CheckoutInner() {
   const [order, setOrder] = useState<CreateOrderPayload | null>(null);
   const [uiState, setUiState] = useState<UiState>('LIFF_INIT');
   const [error, setError] = useState<string | null>(null);
+  const [drift, setDrift] = useState<{ displayed: number; server: number } | null>(null);
+  const [isOffline, setIsOffline] = useState<boolean>(
+    () => typeof navigator !== 'undefined' && navigator.onLine === false,
+  );
 
   const loadCart = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setIsOffline(true);
+      setUiState('ERROR');
+      setError('OFFLINE');
+      return;
+    }
     setUiState('LIFF_INIT');
     setError(null);
     try {
@@ -121,14 +137,41 @@ function CheckoutInner() {
       setCart(data);
       setUiState('IDLE');
     } catch (e) {
-      setError((e as Error).message);
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setIsOffline(true);
+        setError('OFFLINE');
+      } else {
+        setError((e as Error).message);
+      }
       setUiState('ERROR');
     }
   }, []);
 
   useEffect(() => {
+    const onOnline = () => {
+      setIsOffline(false);
+      void loadCart();
+    };
+    const onOffline = () => setIsOffline(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [loadCart]);
+
+  useEffect(() => {
     let live = true;
     void (async () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        if (live) {
+          setIsOffline(true);
+          setError('OFFLINE');
+          setUiState('ERROR');
+        }
+        return;
+      }
       try {
         const data = await fetchSmartCart();
         if (live) {
@@ -137,7 +180,12 @@ function CheckoutInner() {
         }
       } catch (e) {
         if (live) {
-          setError((e as Error).message);
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            setIsOffline(true);
+            setError('OFFLINE');
+          } else {
+            setError((e as Error).message);
+          }
           setUiState('ERROR');
         }
       }
@@ -147,15 +195,39 @@ function CheckoutInner() {
     };
   }, []);
 
-  const confirm = useCallback(async () => {
+  const confirm = useCallback(async (force = false) => {
     if (!cart || !tenantId) {
       setError('ข้อมูลตะกร้าหรือร้านค้าไม่ครบถ้วน');
+      setUiState('ERROR');
+      return;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setIsOffline(true);
+      setError('OFFLINE');
       setUiState('ERROR');
       return;
     }
     setUiState('LOADING');
     setError(null);
     try {
+      // Phase 168 Drift Re-quote Guard: always re-quote on pay.
+      if (!force) {
+        const check = await requoteOrder({
+          tenantId,
+          orderId: order?.orderId,
+          displayedTotal: cart.grandTotalAmount,
+          idempotencyKey:
+            typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+              ? crypto.randomUUID()
+              : undefined,
+        });
+        if (check.drifted && check.serverTotal !== null) {
+          setDrift({ displayed: check.displayedTotal, server: check.serverTotal });
+          setUiState('IDLE');
+          return;
+        }
+        setDrift(null);
+      }
       const items = [...cart.digitalItems, ...cart.physicalItems].map((i) => ({
         productId: i.productId,
         quantity: i.quantity,
@@ -167,7 +239,7 @@ function CheckoutInner() {
       setError((e as Error).message);
       setUiState('ERROR');
     }
-  }, [cart, tenantId]);
+  }, [cart, tenantId, order]);
 
   const retry = useCallback(() => {
     if (!cart) {
@@ -183,9 +255,79 @@ function CheckoutInner() {
     return [...cart.digitalItems, ...cart.physicalItems];
   }, [cart]);
 
+  const sellerGroups = useMemo(
+    () =>
+      groupItemsBySeller(
+        allItems.map((item) => ({
+          ...item,
+          sellerType: sellerTypeOf((item as { sellerType?: unknown }).sellerType),
+        })),
+      ),
+    [allItems],
+  );
   const isEmpty = !!cart && cart.grandTotalAmount <= 0 && allItems.length === 0;
   const canConfirm = uiState !== 'LOADING' && !!cart && cart.grandTotalAmount > 0 && allItems.length > 0;
   const activeStep = uiState === 'SUCCESS' ? 2 : uiState === 'LOADING' ? 1 : 1;
+
+  // Zero Stale Finance: checkout offline shows an explicit OFFLINE fallback,
+  // never cached monetary values or stale quotes.
+  if (isOffline && uiState !== 'SUCCESS') {
+    return (
+      <div className={styles.page} data-offline-fallback="true">
+        <div className={styles.shell}>
+          <header className={styles.topBar}>
+            <div className={styles.brandRow}>
+              <Crest />
+              <div>
+                <a className={styles.brandName} href="/storefront">Sovereign Commerce</a>
+                <div className={styles.brandMeta}>
+                  <span className={styles.region}>TH</span>
+                  <span className={styles.shellBadge}>Web Portal · Checkout</span>
+                </div>
+              </div>
+            </div>
+            <a className={styles.backLink} href="/cart">
+              <span aria-hidden="true">←</span>
+              กลับไปตะกร้า
+            </a>
+          </header>
+          <main id="checkout-main" className={styles.main} role="alert" aria-label="ออฟไลน์">
+            <section className={styles.panel}>
+              <div className={styles.panelBody}>
+                <div className={styles.emptyState}>
+                  <p className={styles.eyebrow}>
+                    <span aria-hidden="true">●</span>
+                    OFFLINE
+                  </p>
+                  <h2 className={styles.panelTitle}>ไม่สามารถตรวจสอบยอดชำระขณะออฟไลน์</h2>
+                  <p className={styles.panelSub}>
+                    ระบบไม่แสดงยอดเงิน ส่วนลด หรือค่าจัดส่งจากแคชระหว่างออฟไลน์ กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่อีกครั้ง
+                  </p>
+                  <div className={styles.emptyActions}>
+                    <button
+                      type="button"
+                      className={styles.primaryBtn}
+                      onClick={() => {
+                        if (typeof navigator !== 'undefined' && navigator.onLine) {
+                          setIsOffline(false);
+                          void loadCart();
+                        } else {
+                          window.location.reload();
+                        }
+                      }}
+                    >
+                      ลองใหม่
+                    </button>
+                    <a className={styles.ghostBtn} href="/storefront">กลับหน้าร้าน</a>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>
@@ -327,22 +469,39 @@ function CheckoutInner() {
                         </div>
                       </div>
                     ) : (
-                      <ul className={styles.itemList}>
-                        {allItems.map((item) => (
-                          <li key={item.cartItemId} className={styles.itemRow}>
-                            <div className={styles.itemMain}>
-                              <span className={styles.itemTitle}>{item.title}</span>
-                              <span className={styles.itemMeta}>
-                                จำนวน {item.quantity} · {formatBaht(item.unitPrice)} ต่อชิ้น
-                              </span>
-                              <span className={styles.typePill} data-kind={item.itemCategory}>
-                                {item.itemCategory === 'DIGITAL' ? 'DIGITAL' : 'PHYSICAL'}
-                              </span>
-                            </div>
-                            <span className={styles.itemPrice}>{formatBaht(item.unitPrice * item.quantity)}</span>
-                          </li>
+                      <div className={styles.itemList}>
+                        {sellerGroups.map((group) => (
+                          <div
+                            key={group.sellerType}
+                            data-seller-group={group.sellerType}
+                            aria-label={group.label}
+                          >
+                            <p className={styles.panelSub}>{group.label}</p>
+                            <ul className={styles.itemList}>
+                              {group.items.map((item) => (
+                                <li key={item.cartItemId} className={styles.itemRow}>
+                                  <div className={styles.itemMain}>
+                                    <span className={styles.itemTitle}>{item.title}</span>
+                                    <span className={styles.itemMeta}>
+                                      จำนวน {item.quantity} · {formatBaht(item.unitPrice)} ต่อชิ้น
+                                    </span>
+                                    <span className={styles.typePill} data-kind={item.itemCategory}>
+                                      {item.itemCategory === 'DIGITAL' ? 'DIGITAL' : 'PHYSICAL'}
+                                    </span>
+                                    <span
+                                      className={styles.itemMeta}
+                                      data-seller-type={sellerTypeOf((item as { sellerType?: unknown }).sellerType)}
+                                    >
+                                      {SELLER_GROUP_LABELS[sellerTypeOf((item as { sellerType?: unknown }).sellerType)]}
+                                    </span>
+                                  </div>
+                                  <span className={styles.itemPrice}>{formatBaht(item.unitPrice * item.quantity)}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
                         ))}
-                      </ul>
+                      </div>
                     )}
                   </div>
                 </section>
@@ -452,11 +611,33 @@ function CheckoutInner() {
                       </div>
                     ) : null}
 
+                    {drift ? (
+                      <div className={styles.errorBox} role="alert" data-drift-requote-guard="true">
+                        <AlertIcon />
+                        <div>
+                          <strong>ยอดชำระมีการเปลี่ยนแปลงจากเซิร์ฟเวอร์</strong>
+                          <span>
+                            ยอดเดิม {formatBaht(drift.displayed)} → ยอดใหม่ {formatBaht(drift.server)} (ต้องกดยืนยันก่อนชำระเงิน)
+                          </span>
+                          <button
+                            type="button"
+                            className={styles.primaryBtn}
+                            onClick={() => {
+                              setDrift(null);
+                              void confirm(true);
+                            }}
+                          >
+                            ยืนยันยอดใหม่และดำเนินการต่อ
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+
                     <div className={`${styles.actions} ${styles.desktopAction}`}>
                       <button
                         type="button"
                         className={styles.primaryBtn}
-                        onClick={confirm}
+                        onClick={() => void confirm()}
                         disabled={!canConfirm}
                       >
                         {uiState === 'LOADING' ? 'กำลังสร้างคำสั่งซื้อ...' : 'ยืนยันการสั่งซื้อ'}
@@ -492,7 +673,7 @@ function CheckoutInner() {
                 <button
                   type="button"
                   className={styles.primaryBtn}
-                  onClick={confirm}
+                  onClick={() => void confirm()}
                   disabled={!canConfirm}
                 >
                   {uiState === 'LOADING' ? 'กำลังสร้าง...' : 'ยืนยันการสั่งซื้อ'}

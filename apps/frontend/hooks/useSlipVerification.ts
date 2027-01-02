@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { compressSlipImage } from '../lib/slip-image';
+import { buildContextHeaders } from '../lib/context-headers';
 import type { SlipVerificationResponse } from '@repo/shared';
 
 export type SlipStage = 'idle' | 'compressing' | 'uploading' | 'verifying' | 'done';
@@ -14,6 +15,11 @@ export type SlipUiState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR'
 
 /** Success outcome carries the post-compression size (single-compress pipeline). */
 export type SlipVerifyOutcome = (SlipVerificationResponse & { compressedKb: number }) | null;
+
+export interface SlipVerifyOptions {
+  idempotencyKey?: string;
+  twoFactorVerified?: boolean;
+}
 
 function friendlyError(message: string): string {
   if (/SLIP_ALREADY_USED|เคยถูกใช้งาน/.test(message)) return 'สลิปรายการนี้เคยถูกใช้งานแล้ว กรุณาใช้สลิปใหม่';
@@ -23,10 +29,19 @@ function friendlyError(message: string): string {
   return message || 'การตรวจสอบสลิปล้มเหลว กรุณาลองใหม่หรือติดต่อแอดมิน';
 }
 
-async function postVerify(body: Record<string, string>): Promise<SlipVerificationResponse> {
+async function postVerify(
+  body: Record<string, string>,
+  options?: SlipVerifyOptions,
+): Promise<SlipVerificationResponse> {
   const res = await fetch('/api/v1/payment/verify-slip', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...buildContextHeaders({
+        idempotencyKey: options?.idempotencyKey,
+        twoFactorVerified: options?.twoFactorVerified,
+      }),
+    },
     body: JSON.stringify(body),
   });
   const data = (await res.json().catch(() => null)) as (SlipVerificationResponse & { message?: string }) | null;
@@ -60,7 +75,12 @@ export function useSlipVerification() {
    * Falls back to direct-base64 v1 verification if the R2 upload fails.
    * Compression runs exactly once; the outcome reports its size.
    */
-  const verifySlip = useCallback(async (orderId: string, file: File, tenantId: string): Promise<SlipVerifyOutcome> => {
+  const verifySlip = useCallback(async (
+    orderId: string,
+    file: File,
+    tenantId: string,
+    options?: SlipVerifyOptions,
+  ): Promise<SlipVerifyOutcome> => {
     live.current = true;
     setError(null);
     setResult(null);
@@ -74,7 +94,13 @@ export function useSlipVerification() {
       setStage('uploading');
       const upRes = await fetch('/api/storage/upload-slip', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...buildContextHeaders({
+            idempotencyKey: options?.idempotencyKey,
+            twoFactorVerified: options?.twoFactorVerified,
+          }),
+        },
         body: JSON.stringify({
           orderId, filename: file.name, contentType: compressed.mimeType,
           dataBase64: compressed.dataBase64, tenantId,
@@ -91,8 +117,8 @@ export function useSlipVerification() {
 
       setStage('verifying');
       const data = slipImageUrl
-        ? await postVerify({ orderId, slipImageUrl, tenantId, ...(slipSha256 ? { slipSha256 } : {}) })
-        : await postVerify({ orderId, slipBase64: compressed.dataBase64, filename: file.name, contentType: compressed.mimeType, tenantId });
+        ? await postVerify({ orderId, slipImageUrl, tenantId, ...(slipSha256 ? { slipSha256 } : {}) }, options)
+        : await postVerify({ orderId, slipBase64: compressed.dataBase64, filename: file.name, contentType: compressed.mimeType, tenantId }, options);
       if (!live.current) return null;
       setStage('done');
       const outcome = { ...data, compressedKb: compressed.fileSizeKb };

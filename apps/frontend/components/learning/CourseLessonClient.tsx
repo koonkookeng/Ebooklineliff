@@ -13,6 +13,7 @@ import type { VideoSpriteManifest } from '@repo/shared';
 import { useReadWatchTracker } from '../../hooks/useReadWatchTracker';
 import { fetchCheckpoints } from '../../lib/quiz/quiz-client';
 import type { LessonStreamPayload } from '@repo/shared';
+import { broadcastMiniPlayerState } from '../../presentation/client-pwa/StickyMiniVideoPlayer';
 import styles from './course-lesson.module.css';
 
 type LessonPageState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
@@ -86,8 +87,19 @@ export function CourseLessonClient({ courseId, lessonId }: CourseLessonClientPro
       if (!payload) return;
       trackVideoPulse(watchedSec, payload.durationSec);
       reportLessonHeartbeat({ lessonId: payload.lessonId, watchedSec, durationSec: payload.durationSec, isCompleted }).catch(() => undefined);
+      broadcastMiniPlayerState({
+        active: true,
+        tenantId: typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tenant') ?? 'default' : 'default',
+        lessonId: payload.lessonId,
+        productId: courseId,
+        title: `บทเรียน ${payload.lessonId}`,
+        currentTime: Math.floor(watchedSec),
+        duration: Math.floor(payload.durationSec),
+        playing: true,
+        returnUrl: `/course/${courseId}/lesson/${payload.lessonId}`,
+      });
     },
-    [payload, trackVideoPulse],
+    [payload, trackVideoPulse, courseId],
   );
 
   const handleScrubSeek = useCallback((targetTimeSec: number) => {

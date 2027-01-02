@@ -9,12 +9,14 @@
 import { PWA_CACHE_PURGE_PREFIXES, type PwaPersona } from '@repo/shared';
 import { purgePwaIdb } from './pwa-idb';
 import { clearAppBadge, unsubscribePwaPush } from './push-subscription';
+import { clearClientDb } from '../../infrastructure/client-pwa/idb-client';
 
 export type PurgeReason = 'logout' | 'tenant-switch';
 
 export interface PurgePwaDeps {
   cacheStorage?: Pick<CacheStorage, 'keys' | 'delete'> | null;
   purgeIdb?: () => Promise<void>;
+  clearClientDb?: () => Promise<void>;
   unsubscribePush?: (options: { notifyBackend?: boolean; persona?: PwaPersona }) => Promise<boolean>;
   clearBadge?: () => Promise<void>;
   postToServiceWorker?: (message: unknown) => void;
@@ -92,6 +94,12 @@ export async function purgePwaUserData(
   } catch {
     idbPurged = false;
   }
+  // Phase 168: clear omni-apex-client-v1 (progress_queue / preview_pages / ui_prefs)
+  try {
+    await withTimeout((deps.clearClientDb ?? clearClientDb)(), 1500, undefined);
+  } catch {
+    // best-effort: private mode / unsupported IDB
+  }
   let pushUnsubscribed = false;
   try {
     pushUnsubscribed = await withTimeout(
@@ -108,6 +116,15 @@ export async function purgePwaUserData(
     badgeCleared = true;
   } catch {
     badgeCleared = false;
+  }
+  // Clear local step-up 2FA freshness so the next login re-challenges.
+  try {
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem('omni-apex-stepup-2fa-verified-at');
+      window.localStorage.removeItem('omni-apex-stepup-2fa-verified-at');
+    }
+  } catch {
+    // storage blocked
   }
   return { reason, deletedCaches, idbPurged, pushUnsubscribed, badgeCleared };
 }

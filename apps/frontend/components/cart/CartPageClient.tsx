@@ -1,10 +1,11 @@
 'use client';
 
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import type { SmartCartItem } from '@repo/shared';
 import { cartStore, useCartStore } from '../../stores/useCartStore';
+import { SELLER_GROUP_LABELS, groupItemsBySeller, sellerTypeOf } from '../../lib/checkout-drift';
 import styles from './cart.module.css';
 
 function formatBaht(amount: number): string {
@@ -101,6 +102,10 @@ function ItemRow({
           </p>
         </div>
         <div className={styles.itemMetaRow}>
+          <span data-seller-type={sellerTypeOf((item as { sellerType?: unknown }).sellerType)}>
+            <span className={styles.metaDot} aria-hidden="true" />
+            กลุ่มผู้ขาย: {SELLER_GROUP_LABELS[sellerTypeOf((item as { sellerType?: unknown }).sellerType)]}
+          </span>
           <span>
             <span className={styles.metaDot} aria-hidden="true" />
             ประเภท: {productTypeLabel(item.productType)}
@@ -208,10 +213,83 @@ function CartContent() {
     totalPhysicalWeightGrams,
   } = store;
 
+  const [isOffline, setIsOffline] = useState<boolean>(
+    () => typeof navigator !== 'undefined' && navigator.onLine === false,
+  );
+
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOffline(false);
+      void cartStore.refresh(shippingAddressId);
+    };
+    const onOffline = () => setIsOffline(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [shippingAddressId]);
+
   useEffect(() => {
     cartStore.hydrate();
     void cartStore.refresh(shippingAddressId);
   }, [shippingAddressId]);
+
+  const digitalSellerGroups = groupItemsBySeller(
+    digitalItems.map((item) => ({
+      ...item,
+      sellerType: sellerTypeOf((item as { sellerType?: unknown }).sellerType),
+    })),
+  );
+  const physicalSellerGroups = groupItemsBySeller(
+    physicalItems.map((item) => ({
+      ...item,
+      sellerType: sellerTypeOf((item as { sellerType?: unknown }).sellerType),
+    })),
+  );
+
+  // Zero Stale Finance: offline cart never renders cached monetary numbers.
+  if (isOffline) {
+    return (
+      <div className={styles.page} data-offline-fallback="true">
+        <div className={styles.shell}>
+          <main id="main-content" className={styles.mainCol} role="alert" aria-label="ออฟไลน์">
+            <section className={styles.panel}>
+              <div className={styles.panelBody}>
+                <div className={styles.emptyState}>
+                  <p className={styles.eyebrow}>OFFLINE</p>
+                  <h1 className={styles.emptyTitle}>ไม่สามารถแสดงข้อมูลตะกร้าขณะออฟไลน์</h1>
+                  <p className={styles.emptyText}>
+                    ระบบไม่แสดงยอดเงินหรือรายการจากแคชระหว่างออฟไลน์ กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่อีกครั้ง
+                  </p>
+                  <div className={styles.emptyActions}>
+                    <button
+                      type="button"
+                      className={`${styles.inlineLink} ${styles.inlineLinkPrimary}`}
+                      onClick={() => {
+                        if (typeof navigator !== 'undefined' && navigator.onLine) {
+                          setIsOffline(false);
+                          void store.refresh(shippingAddressId);
+                        } else {
+                          window.location.reload();
+                        }
+                      }}
+                    >
+                      ลองใหม่
+                    </button>
+                    <Link className={styles.inlineLink} href="/storefront">
+                      กลับหน้าร้าน
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   // 5 states: LIFF_INIT | IDLE | LOADING | SUCCESS | ERROR
   const busy = uiState === 'LOADING' || uiState === 'LIFF_INIT';
@@ -363,14 +441,23 @@ function CartContent() {
                     </div>
                     <div className={styles.panelBody}>
                       <div className={styles.groupBlock}>
-                        {digitalItems.map((item) => (
-                          <ItemRow
-                            key={item.cartItemId}
-                            item={item}
-                            busy={busy}
-                            onQty={(q) => void store.updateQty(item.cartItemId, q)}
-                            onRemove={() => void store.remove(item.cartItemId)}
-                          />
+                        {digitalSellerGroups.map((group) => (
+                          <div
+                            key={group.sellerType}
+                            data-seller-group={group.sellerType}
+                            aria-label={group.label}
+                          >
+                            <p className={styles.panelSub}>{group.label}</p>
+                            {group.items.map((item) => (
+                              <ItemRow
+                                key={item.cartItemId}
+                                item={item}
+                                busy={busy}
+                                onQty={(q) => void store.updateQty(item.cartItemId, q)}
+                                onRemove={() => void store.remove(item.cartItemId)}
+                              />
+                            ))}
+                          </div>
                         ))}
                       </div>
                     </div>
@@ -403,14 +490,23 @@ function CartContent() {
                     </div>
                     <div className={styles.panelBody}>
                       <div className={styles.groupBlock}>
-                        {physicalItems.map((item) => (
-                          <ItemRow
-                            key={item.cartItemId}
-                            item={item}
-                            busy={busy}
-                            onQty={(q) => void store.updateQty(item.cartItemId, q)}
-                            onRemove={() => void store.remove(item.cartItemId)}
-                          />
+                        {physicalSellerGroups.map((group) => (
+                          <div
+                            key={group.sellerType}
+                            data-seller-group={group.sellerType}
+                            aria-label={group.label}
+                          >
+                            <p className={styles.panelSub}>{group.label}</p>
+                            {group.items.map((item) => (
+                              <ItemRow
+                                key={item.cartItemId}
+                                item={item}
+                                busy={busy}
+                                onQty={(q) => void store.updateQty(item.cartItemId, q)}
+                                onRemove={() => void store.remove(item.cartItemId)}
+                              />
+                            ))}
+                          </div>
                         ))}
                       </div>
                     </div>

@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { initLiff } from '../../lib/liff/liff-sdk';
 import { parseLiffStateToPath, type ResolveShortCodeResponse } from '@repo/shared';
-import { persistAffiliateAttribution, resolveShortCode } from '../../lib/resolver';
+import { persistAffiliateAttribution, persistAttributionLock, resolveShortCode } from '../../lib/resolver';
 import styles from './resolve.module.css';
 
 type ResolverStatus = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
@@ -69,11 +69,19 @@ export function ResolveExperience() {
           setMessage(MESSAGES.LOADING);
           const data: ResolveShortCodeResponse = await resolveShortCode(code, controller.signal);
           persistAffiliateAttribution(data.affiliateCode);
+          persistAttributionLock({
+            enroller: data.affiliateCode ?? searchParams.get('enroller') ?? searchParams.get('aff'),
+            campaign: searchParams.get('campaign'),
+          });
           targetPath = data.customPath || data.targetUrl;
         } else if (liffState) {
           targetPath = parseLiffStateToPath(liffState);
           const aff = new URLSearchParams(targetPath.split('?')[1] ?? '').get('aff');
           persistAffiliateAttribution(aff);
+          persistAttributionLock({
+            enroller: searchParams.get('enroller') ?? aff,
+            campaign: searchParams.get('campaign'),
+          });
         }
 
         if (cancelled) return;

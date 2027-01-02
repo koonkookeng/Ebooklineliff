@@ -5,6 +5,13 @@
 // - Evidence images compressed client-side (≤1600px, JPEG, <2MB, single
 //   canvas + immediate revoke — Gate 5 RAM <30MB).
 // - Zero-dep (fetch + IndexedDB + Canvas only).
+import { buildContextHeaders, type StorefrontRequestContext } from '../context-headers';
+
+export type DisputeMutationContext = Pick<
+  StorefrontRequestContext,
+  'idempotencyKey' | 'twoFactorVerified' | 'personaType' | 'locale' | 'currency' | 'country'
+>;
+
 export type DisputeUiState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
 
 export interface EscrowStatusView {
@@ -128,8 +135,12 @@ async function idbGet<T>(key: string): Promise<T | null> {
 
 export function disputeApi(slug: string) {
   const qs = `tenant=${encodeURIComponent(slug)}`;
-  const post = (p: string, body: unknown) =>
-    json(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const post = (p: string, body: unknown, ctx?: DisputeMutationContext) =>
+    json(p, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...buildContextHeaders(ctx) },
+      body: JSON.stringify(body),
+    });
   return {
     escrowStatus: async (orderId: string) => {
       try {
@@ -153,9 +164,12 @@ export function disputeApi(slug: string) {
         throw err;
       }
     },
-    fileClaim: (body: { orderId: string; reason: string; description: string; evidenceImageUrls: string[]; requestedRefundAmount: number }) =>
-      post(`/api/v1/disputes/claim?${qs}`, body) as Promise<DisputeClaimResult>,
-    cancelClaim: (disputeId: string) => post(`/api/v1/disputes/cancel?${qs}`, { disputeId }) as Promise<boolean>,
+    fileClaim: (
+      body: { orderId: string; reason: string; description: string; evidenceImageUrls: string[]; requestedRefundAmount: number },
+      ctx?: DisputeMutationContext,
+    ) => post(`/api/v1/disputes/claim?${qs}`, body, ctx) as Promise<DisputeClaimResult>,
+    cancelClaim: (disputeId: string, ctx?: DisputeMutationContext) =>
+      post(`/api/v1/disputes/cancel?${qs}`, { disputeId }, ctx) as Promise<boolean>,
   };
 }
 

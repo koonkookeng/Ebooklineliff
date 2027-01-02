@@ -4,6 +4,8 @@ import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { PermissionDialog } from '../permissions/PermissionDialog';
 import { reverseGeocode } from '../../lib/permissions/permission-client';
+import { fetchSmartCart } from '../../lib/cart';
+import { requoteOrder } from '../../lib/checkout-drift';
 import type { GrantedCoords } from '../../hooks/useDevicePermissions';
 import styles from './address.module.css';
 
@@ -136,6 +138,7 @@ function AddressInner() {
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [drift, setDrift] = useState<{ displayed: number; server: number } | null>(null);
   const lastCoords = useRef<GrantedCoords | null>(null);
 
   useEffect(() => {
@@ -182,10 +185,27 @@ function AddressInner() {
 
   const save = () => {
     setSaveError(null);
+    setDrift(null);
     setUiState('LOADING');
     try {
       localStorage.setItem(draftKey(tenant), JSON.stringify(draft));
       setUiState('SUCCESS');
+      // Phase 168 Drift Re-quote Guard: re-quote when shipping address changes.
+      void (async () => {
+        try {
+          const cart = await fetchSmartCart(`${draft.postalCode}|${draft.province}|${draft.district}`);
+          const check = await requoteOrder({
+            tenantId: tenant === 'default' ? undefined : tenant,
+            addressId: `${draft.postalCode}|${draft.province}|${draft.district}`,
+            displayedTotal: cart.grandTotalAmount,
+          });
+          if (check.drifted && check.serverTotal !== null) {
+            setDrift({ displayed: check.displayedTotal, server: check.serverTotal });
+          }
+        } catch {
+          // Address draft is saved; server quote check stays best-effort offline.
+        }
+      })();
     } catch {
       setSaveError('ไม่สามารถบันทึกที่อยู่ได้ กรุณาลองอีกครั้ง');
       setUiState('ERROR');
@@ -349,6 +369,19 @@ function AddressInner() {
                         <p className={styles.alertTitle}>บันทึกที่อยู่ไม่สำเร็จ</p>
                         <p className={styles.alertText}>{saveError}</p>
                         <button type="button" className={styles.inlineRetry} onClick={retry}>ลองใหม่</button>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {drift ? (
+                    <div className={styles.alert} role="alert" data-tone="error" data-drift-requote-guard="true">
+                      <span className={styles.alertIcon}><AlertIcon /></span>
+                      <div className={styles.alertBody}>
+                        <p className={styles.alertTitle}>ยอดชำระเปลี่ยนแปลงจากเซิร์ฟเวอร์หลังเปลี่ยนที่อยู่</p>
+                        <p className={styles.alertText}>
+                          ยอดเดิม {drift.displayed.toLocaleString('th-TH')} บาท → ยอดใหม่ {drift.server.toLocaleString('th-TH')} บาท กรุณาตรวจสอบและยืนยันที่หน้าชำระเงิน
+                        </p>
+                        <a className={styles.inlineRetry} href={continueHref}>ไปตรวจสอบยอดใหม่</a>
                       </div>
                     </div>
                   ) : null}

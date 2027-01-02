@@ -8,6 +8,9 @@ import { useSearchParams } from 'next/navigation';
 import { DisputeFilingForm } from '@/components/dispute/DisputeFilingForm';
 import { EscrowStatusCard } from '@/components/dispute/EscrowStatusCard';
 import { disputeApi, type DisputeDetailView, type DisputeUiState, type EscrowStatusView } from '@/lib/dispute/dispute-client';
+import { StepUpAuthSheet } from '../../../presentation/client-pwa/StepUpAuthSheet';
+import { useStepUpAuth } from '../../../application/client-pwa/use-step-up-auth';
+import { buildContextHeaders, newIdempotencyKey } from '../../../lib/context-headers';
 import styles from '../group5.module.css';
 
 function DisputeCenterInner() {
@@ -22,6 +25,10 @@ function DisputeCenterInner() {
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const stepUp = useStepUpAuth();
+  const [stepUpOpen, setStepUpOpen] = useState(false);
+  type ClaimBody = { orderId: string; reason: string; description: string; evidenceImageUrls: string[]; requestedRefundAmount: number };
+  const pendingClaimRef = useRef<{ body: ClaimBody; idempotencyKey: string } | null>(null);
   const aliveRef = useRef(true);
   const loadSeq = useRef(0);
 
@@ -61,14 +68,18 @@ function DisputeCenterInner() {
     };
   }, [load]);
 
-  async function submit(body: { orderId: string; reason: string; description: string; evidenceImageUrls: string[]; requestedRefundAmount: number }): Promise<void> {
+  useEffect(() => {
+    if (stepUp.needsStepUp) setStepUpOpen(true);
+  }, [stepUp.needsStepUp]);
+
+  async function runSubmit(body: ClaimBody, idempotencyKey: string): Promise<void> {
     const seq = loadSeq.current;
     setBusy(true);
     setState('LOADING');
     setError(null);
     setErrorCode(null);
     try {
-      await disputeApi(tenant).fileClaim(body);
+      await disputeApi(tenant).fileClaim(body, { idempotencyKey, twoFactorVerified: true });
       if (!aliveRef.current || seq !== loadSeq.current) return;
       setState('SUCCESS');
       await load();
@@ -85,11 +96,24 @@ function DisputeCenterInner() {
     }
   }
 
+  async function submit(body: ClaimBody): Promise<void> {
+    const idempotencyKey = newIdempotencyKey();
+    if (stepUp.needsStepUp) {
+      pendingClaimRef.current = { body, idempotencyKey };
+      setStepUpOpen(true);
+      return;
+    }
+    await runSubmit(body, idempotencyKey);
+  }
+
   async function stageEvidence(blob: Blob): Promise<string> {
     const fileName = `dispute-${orderId}-${Date.now().toString(36)}.jpg`;
     const presignRes = await fetch(`/api/builder/presign-upload?tenant=${encodeURIComponent(tenant)}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...buildContextHeaders({ idempotencyKey: newIdempotencyKey(), twoFactorVerified: stepUp.isVerified }),
+      },
       body: JSON.stringify({ fileName, fileSize: blob.size, contentType: 'image/jpeg', kind: 'dispute-evidence' }),
     });
     if (!presignRes.ok) throw new Error(`presign ${presignRes.status}`);
@@ -97,7 +121,10 @@ function DisputeCenterInner() {
     if (!uploadUrl) throw new Error('presign missing uploadUrl');
     const put = await fetch(uploadUrl, {
       method: 'PUT',
-      headers: { 'Content-Type': 'image/jpeg' },
+      headers: {
+        'Content-Type': 'image/jpeg',
+        ...buildContextHeaders({ idempotencyKey: newIdempotencyKey(), twoFactorVerified: stepUp.isVerified }),
+      },
       body: blob,
     });
     if (!put.ok) throw new Error(`vault upload ${put.status}`);
@@ -109,7 +136,10 @@ function DisputeCenterInner() {
     setBusy(true);
     const seq = loadSeq.current;
     try {
-      await disputeApi(tenant).cancelClaim(dispute.id);
+      await disputeApi(tenant).cancelClaim(dispute.id, {
+        idempotencyKey: newIdempotencyKey(),
+        twoFactorVerified: stepUp.isVerified,
+      });
       if (!aliveRef.current || seq !== loadSeq.current) return;
       await load();
     } catch (err) {
@@ -258,6 +288,21 @@ function DisputeCenterInner() {
           </div>
         </div>
       </div>
+      <StepUpAuthSheet
+        open={stepUpOpen}
+        headerVerified={false}
+        title="ยืนยันตัวตนก่อนยื่นข้อพิพาท (Step-Up Auth)"
+        onVerified={() => {
+          setStepUpOpen(false);
+          const pending = pendingClaimRef.current;
+          pendingClaimRef.current = null;
+          if (pending) void runSubmit(pending.body, pending.idempotencyKey);
+        }}
+        onCancel={() => {
+          pendingClaimRef.current = null;
+          setStepUpOpen(false);
+        }}
+      />
     </main>
   );
 }

@@ -5,6 +5,8 @@ import { useParams, useSearchParams } from 'next/navigation';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PREVIEW_EBOOK_DEFAULT_PAGES, remainingQuotaLabel } from '@repo/shared';
 import { PaywallModal } from '../checkout/PaywallModal';
+import { getPreviewPage, savePreviewPage } from '../../infrastructure/client-pwa/idb-client';
+import { buildContextHeaders } from '../../lib/context-headers';
 import styles from './preview.module.css';
 
 type UiState = 'LIFF_INIT' | 'IDLE' | 'LOADING' | 'SUCCESS' | 'ERROR';
@@ -51,6 +53,7 @@ export function PreviewVaultClient() {
   const discountRaw = search.get('discount');
   const discount = discountRaw ? Number(discountRaw) : undefined;
   const cover = search.get('cover') ?? '/covers/default.png';
+  const tenantId = search.get('tenant') ?? 'default';
   const maxPreviewPages = PREVIEW_EBOOK_DEFAULT_PAGES;
 
   const [ui, setUi] = useState<UiState>('LIFF_INIT');
@@ -87,6 +90,13 @@ export function PreviewVaultClient() {
     let mounted = true;
     setUi('LOADING');
     const load = async () => {
+      const cacheKey = `${tenantId}:${productId}:p${currentPage}`;
+      const applyData = (data: ChunkResponse) => {
+        revokeBlob();
+        setSvgContent(data.vectorSvgContent);
+        setWatermark(data.forensicWatermarkData.watermarkText);
+        setUi('SUCCESS');
+      };
       try {
         const res = await fetch(
           `/api/v1/preview/ebook/chunk?productId=${encodeURIComponent(productId)}&page=${currentPage}`,
@@ -98,29 +108,58 @@ export function PreviewVaultClient() {
           return;
         }
         if (!res.ok) {
+          // Offline preview: fall back to cached page 1..previewLimit (TTL 24h).
+          if (currentPage <= maxPreviewPages) {
+            const cached = await getPreviewPage(cacheKey).catch(() => null);
+            if (cached && mounted) {
+              try {
+                const data = JSON.parse(await cached.text()) as ChunkResponse;
+                if (mounted) {
+                  applyData(data);
+                  return;
+                }
+              } catch {
+                // corrupt cached page: fall through to ERROR state
+              }
+            }
+          }
           setUi('ERROR');
           return;
         }
         const data = (await res.json()) as ChunkResponse;
-        revokeBlob();
-        setSvgContent(data.vectorSvgContent);
-        setWatermark(data.forensicWatermarkData.watermarkText);
-        setUi('SUCCESS');
+        applyData(data);
+        if (currentPage <= maxPreviewPages) {
+          const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+          await savePreviewPage(cacheKey, blob, 86_400_000).catch(() => undefined);
+        }
         // Engagement tick (fail-open; preserves existing preview wiring).
         fetch('/api/v1/preview/ebook/events', {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', ...buildContextHeaders() },
           body: JSON.stringify({ productId, contentType: 'EBOOK', reachedValue: currentPage, action: 'PAGE_VIEW' }),
         }).catch(() => undefined);
       } catch {
-        if (mounted) setUi('ERROR');
+        if (!mounted) return;
+        if (currentPage <= maxPreviewPages) {
+          const cached = await getPreviewPage(cacheKey).catch(() => null);
+          if (cached) {
+            try {
+              const data = JSON.parse(await cached.text()) as ChunkResponse;
+              applyData(data);
+              return;
+            } catch {
+              // fall through
+            }
+          }
+        }
+        setUi('ERROR');
       }
     };
     void load();
     return () => {
       mounted = false;
     };
-  }, [currentPage, retryNonce, productId, openPaywall, revokeBlob]);
+  }, [currentPage, retryNonce, productId, openPaywall, revokeBlob, tenantId, maxPreviewPages]);
 
   // Render page to canvas + forensic watermark layer; revoke blob instantly.
   useEffect(() => {
