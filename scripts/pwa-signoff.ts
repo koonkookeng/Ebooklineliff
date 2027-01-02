@@ -6,7 +6,8 @@
 //   zero-blocker rule, run metadata contract, artifact bundle contract and the
 //   phased 5% → 25% → 50% → 100% rollout plan with kill-switch conditions.
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 export type SignOffPersona = 'client' | 'creator' | 'admin';
 export type SignOffShell = 'web-portal' | 'line-miniapp';
@@ -308,6 +309,124 @@ export function calculateProductionScore(
   };
 }
 
+export interface SignOffEvidenceFlags {
+  p0Open: number;
+  p1Open: number;
+  staleFinancialCache: boolean;
+  unmaskedPdpaInArtifacts: boolean;
+  clientSideFinancialMath: boolean;
+}
+
+export interface SignOffScoresInput {
+  scores: GateScores;
+  evidence: EvidenceBundle;
+}
+
+export type FlatSignOffInput = EvidenceBundle & { scores: GateScores };
+export type SignOffInput = SignOffScoresInput | FlatSignOffInput;
+
+export interface ArtifactHashResult {
+  sha256: string;
+  source: 'file' | 'declared-path';
+}
+
+/**
+ * Compute the SHA-256 of an artifact. When the file exists on disk its real
+ * bytes are hashed; otherwise a deterministic fingerprint of the declared path
+ * is returned and `source` is marked `declared-path` so
+ * `verifyArtifactBundle` can block on the missing file.
+ */
+export function artifactSha256(path: string): ArtifactHashResult {
+  const value = typeof path === 'string' ? path.trim() : '';
+  try {
+    if (value.length > 0 && existsSync(value) && statSync(value).isFile()) {
+      return {
+        sha256: createHash('sha256').update(readFileSync(value)).digest('hex'),
+        source: 'file',
+      };
+    }
+  } catch {
+    // fall through to declared-path fingerprint
+  }
+  return {
+    sha256: createHash('sha256').update(`declared-path:${value}`).digest('hex'),
+    source: 'declared-path',
+  };
+}
+
+export function buildEvidenceFlags(evidence: EvidenceBundle): SignOffEvidenceFlags {
+  return {
+    p0Open: Number.isFinite(evidence.p0Open) ? Math.max(0, evidence.p0Open) : 0,
+    p1Open: Number.isFinite(evidence.p1Open) ? Math.max(0, evidence.p1Open) : 0,
+    staleFinancialCache: Boolean(evidence.staleFinancialCache),
+    unmaskedPdpaInArtifacts: Boolean(evidence.unmaskedPdpaInArtifacts),
+    clientSideFinancialMath: Boolean(evidence.clientSideFinancialMath),
+  };
+}
+
+/**
+ * Accept both the documented flat EvidenceBundle+`scores` shape and the legacy
+ * `{ scores, evidence }` wrapper. Throws a descriptive error when required
+ * top-level fields are absent so the CLI fails fast instead of crashing.
+ */
+export function normalizeSignOffInput(raw: unknown): SignOffScoresInput {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Evidence input must be a JSON object');
+  }
+  const record = raw as Record<string, unknown>;
+  const wrapped = record.evidence && typeof record.evidence === 'object' && !Array.isArray(record.evidence);
+  const evidenceRecord = (wrapped ? record.evidence : record) as Record<string, unknown>;
+  const scores = record.scores;
+  if (!scores || typeof scores !== 'object' || Array.isArray(scores)) {
+    throw new Error('Evidence input is missing "scores" (GateScores object keyed by 1..5)');
+  }
+  if (!evidenceRecord.metadata || typeof evidenceRecord.metadata !== 'object') {
+    throw new Error('Evidence input is missing "metadata"');
+  }
+  if (
+    !evidenceRecord.artifacts ||
+    typeof evidenceRecord.artifacts !== 'object' ||
+    Array.isArray(evidenceRecord.artifacts)
+  ) {
+    throw new Error('Evidence input is missing "artifacts"');
+  }
+  const evidence: EvidenceBundle = {
+    metadata: evidenceRecord.metadata as RunMetadata,
+    artifacts: evidenceRecord.artifacts as Partial<Record<ArtifactKind, string>>,
+    p0Open: typeof evidenceRecord.p0Open === 'number' ? evidenceRecord.p0Open : 0,
+    p1Open: typeof evidenceRecord.p1Open === 'number' ? evidenceRecord.p1Open : 0,
+    staleFinancialCache: evidenceRecord.staleFinancialCache === true,
+    unmaskedPdpaInArtifacts: evidenceRecord.unmaskedPdpaInArtifacts === true,
+    clientSideFinancialMath: evidenceRecord.clientSideFinancialMath === true,
+  };
+  return { scores: scores as GateScores, evidence };
+}
+
+export function computeEvidenceDigest(input: {
+  generatedAt: string;
+  metadata: RunMetadata;
+  gates: readonly GateScoreResult[];
+  blockers: readonly string[];
+  score: number;
+  artifactsSha256: Record<string, string>;
+  evidenceFlags: SignOffEvidenceFlags;
+}): string {
+  const orderedHashes: Record<string, string> = {};
+  for (const kind of REQUIRED_ARTIFACTS) {
+    orderedHashes[kind] = input.artifactsSha256[kind] ?? '';
+  }
+  const canonical = JSON.stringify({
+    generatedAt: input.generatedAt,
+    metadata: input.metadata,
+    gates: input.gates,
+    blockers: input.blockers,
+    score: input.score,
+    artifactsSha256: orderedHashes,
+    evidenceFlags: input.evidenceFlags,
+  });
+  return createHash('sha256').update(canonical).digest('hex');
+}
+
 export function buildSignOffReport(input: {
   scores: GateScores;
   evidence: EvidenceBundle;
@@ -320,22 +439,32 @@ export function buildSignOffReport(input: {
   blockers: string[];
   gates: GateScoreResult[];
   artifactsSha256: Record<string, string>;
+  artifactHashSources: Record<string, ArtifactHashResult['source']>;
+  evidenceFlags: SignOffEvidenceFlags;
   rolloutPlan: readonly RolloutStage[];
   evidenceDigest: string;
 } {
   const result = calculateProductionScore(input.scores, input.evidence);
   const artifactsSha256: Record<string, string> = {};
+  const artifactHashSources: Record<string, ArtifactHashResult['source']> = {};
   for (const kind of REQUIRED_ARTIFACTS) {
     const value = input.evidence.artifacts[kind];
-    if (value) artifactsSha256[kind] = value;
+    if (typeof value === 'string' && value.trim().length > 0) {
+      const hashed = artifactSha256(value);
+      artifactsSha256[kind] = hashed.sha256;
+      artifactHashSources[kind] = hashed.source;
+    }
   }
+  const evidenceFlags = buildEvidenceFlags(input.evidence);
   const generatedAt = input.generatedAt ?? new Date().toISOString();
-  const canonical = JSON.stringify({
+  const evidenceDigest = computeEvidenceDigest({
     generatedAt,
     metadata: input.evidence.metadata,
     gates: result.gateResults,
     blockers: result.blockers,
     score: result.score,
+    artifactsSha256,
+    evidenceFlags,
   });
   return {
     generatedAt,
@@ -345,8 +474,10 @@ export function buildSignOffReport(input: {
     blockers: result.blockers,
     gates: result.gateResults,
     artifactsSha256,
+    artifactHashSources,
+    evidenceFlags,
     rolloutPlan: ROLLOUT_PLAN,
-    evidenceDigest: createHash('sha256').update(canonical).digest('hex'),
+    evidenceDigest,
   };
 }
 
@@ -356,10 +487,18 @@ export function verifyArtifactBundle(paths: Partial<Record<ArtifactKind, string>
   missingFiles: string[];
 } {
   const missing = missingArtifacts(paths);
-  const missingFiles = REQUIRED_ARTIFACTS.filter((kind) => {
+  const missingFiles: string[] = [];
+  for (const kind of REQUIRED_ARTIFACTS) {
     const file = paths[kind];
-    return typeof file === 'string' && file.trim().length > 0 && !existsSync(file);
-  });
+    if (typeof file !== 'string' || file.trim().length === 0) continue;
+    let isFile = false;
+    try {
+      isFile = existsSync(file) && statSync(file).isFile();
+    } catch {
+      isFile = false;
+    }
+    if (!isFile && !missingFiles.includes(file)) missingFiles.push(file);
+  }
   return { complete: missing.length === 0 && missingFiles.length === 0, missing, missingFiles };
 }
 
@@ -367,13 +506,50 @@ const USAGE = `Usage: tsx scripts/pwa-signoff.ts [--input <evidence.json>] [--ou
 
 Reads an EvidenceBundle JSON ({ metadata, artifacts, p0Open, p1Open,
 staleFinancialCache, unmaskedPdpaInArtifacts, clientSideFinancialMath, scores })
-and prints the 100/100 sign-off report. Exits 1 when the gate is blocked.`;
+or the wrapped { scores, evidence } form and prints the 100/100 sign-off report.
+Exits 1 when the gate is blocked or any required artifact file is missing.`;
+
+function parseArgs(argv: string[]): { inputPath?: string; outputPath?: string } {
+  const parsed: { inputPath?: string; outputPath?: string } = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--help' || arg === '-h') {
+      console.log(USAGE);
+      process.exit(0);
+    }
+    if (arg === '--input' || arg === '--output') {
+      const value = argv[i + 1];
+      if (!value || value.startsWith('--')) {
+        throw new Error(`Missing value for ${arg}`);
+      }
+      if (arg === '--input') parsed.inputPath = value;
+      else parsed.outputPath = value;
+      i += 1;
+      continue;
+    }
+    if (arg.startsWith('--input=')) {
+      parsed.inputPath = arg.slice('--input='.length);
+      continue;
+    }
+    if (arg.startsWith('--output=')) {
+      parsed.outputPath = arg.slice('--output='.length);
+      continue;
+    }
+    throw new Error(`Unknown argument: ${arg}`);
+  }
+  return parsed;
+}
 
 function main(argv: string[]): void {
-  const inputIndex = argv.indexOf('--input');
-  const outputIndex = argv.indexOf('--output');
-  const inputPath = inputIndex >= 0 ? argv[inputIndex + 1] : undefined;
-  const outputPath = outputIndex >= 0 ? argv[outputIndex + 1] : undefined;
+  let args: { inputPath?: string; outputPath?: string };
+  try {
+    args = parseArgs(argv);
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
+    console.error(USAGE);
+    process.exit(1);
+  }
+  const { inputPath, outputPath } = args;
   if (!inputPath) {
     console.error(USAGE);
     process.exit(1);
@@ -382,21 +558,35 @@ function main(argv: string[]): void {
     console.error(`Evidence file not found: ${inputPath}`);
     process.exit(1);
   }
-  const raw = JSON.parse(readFileSync(inputPath, 'utf8')) as {
-    scores: GateScores;
-    evidence: EvidenceBundle;
-  };
-  const bundleCheck = verifyArtifactBundle(raw.evidence.artifacts);
-  const report = buildSignOffReport(raw);
+  let normalized: SignOffScoresInput;
+  try {
+    const raw = JSON.parse(readFileSync(inputPath, 'utf8')) as unknown;
+    normalized = normalizeSignOffInput(raw);
+  } catch (err) {
+    console.error(`Invalid evidence file: ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+  }
+  const bundleCheck = verifyArtifactBundle(normalized.evidence.artifacts);
+  const report = buildSignOffReport(normalized);
   if (!bundleCheck.complete) {
     report.passed = false;
     report.blockers.push(
       ...bundleCheck.missing.map((m) => `Missing artifact: ${m}`),
       ...bundleCheck.missingFiles.map((f) => `Artifact file not found: ${f}`),
     );
+    report.evidenceDigest = computeEvidenceDigest({
+      generatedAt: report.generatedAt,
+      metadata: report.metadata,
+      gates: report.gates,
+      blockers: report.blockers,
+      score: report.score,
+      artifactsSha256: report.artifactsSha256,
+      evidenceFlags: report.evidenceFlags,
+    });
   }
   const serialized = JSON.stringify(report, null, 2);
   if (outputPath) {
+    mkdirSync(dirname(outputPath), { recursive: true });
     writeFileSync(outputPath, serialized);
   } else {
     console.log(serialized);

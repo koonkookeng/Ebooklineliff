@@ -7,7 +7,11 @@
  * and static security/performance guardrails across the repository.
  */
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import {
   GATE_DEFINITIONS,
@@ -15,12 +19,17 @@ import {
   REQUIRED_ARTIFACTS,
   REQUIRED_RUN_METADATA_FIELDS,
   ROLLOUT_PLAN,
+  artifactSha256,
+  buildEvidenceFlags,
   buildSignOffReport,
   calculateProductionScore,
+  computeEvidenceDigest,
   evaluateZeroBlockers,
   missingArtifacts,
+  normalizeSignOffInput,
   scoreGate,
   validateRunMetadata,
+  verifyArtifactBundle,
   type EvidenceBundle,
   type GateScores,
   type RunMetadata,
@@ -107,17 +116,59 @@ function testArtifactsAndConfig(): void {
   assert.ok(gate1.includes('service-worker-allowed') || gate1.includes('no-cache'));
   assert.ok(gate1.includes('/offline'));
   assert.ok(gate1.includes('safe-area-inset'));
+  for (const state of ['LIFF_INIT', 'IDLE', 'LOADING', 'SUCCESS', 'ERROR']) {
+    assert.ok(gate1.includes(state), `gate1 missing state ${state}`);
+  }
+  assert.ok(!gate1.includes("toBe('boolean')"), 'gate1 must not rely on tautological boolean assertions');
 
   for (const viewport of ['390', '1024', '1440']) {
     const gate2 = read('tests/pwa/gate2-responsive-parity.spec.ts');
     assert.ok(gate2.includes(viewport), `gate2 missing ${viewport}`);
   }
+  const gate2 = read('tests/pwa/gate2-responsive-parity.spec.ts');
+  for (const marker of [
+    '/pdp/',
+    '/resolve',
+    '/reader/',
+    '/verify/certificate/',
+    '/courses/',
+    '/finance/slip-review',
+    '/dashboard/audit-logs',
+    'data-quick-triage',
+    'measureTouchTargets',
+    'spacing',
+  ]) {
+    assert.ok(gate2.includes(marker), `gate2 missing ${marker}`);
+  }
   const gate3 = read('tests/pwa/gate3-ssot-zero-stale-finance.spec.ts');
   assert.ok(gate3.includes('NetworkOnly'));
   assert.ok(gate3.includes('/api/notifications/read-all'));
   assert.ok(gate3.includes('MISSING_CONTEXT_HEADERS') || gate3.includes('400'));
+  for (const marker of [
+    'no-store',
+    'X-Persona-Type',
+    'X-2FA-Verified',
+    'X-Locale',
+    'X-Currency',
+    'X-Country',
+    'X-Idempotency-Key',
+    'subscriptions/current',
+    '/receipt/',
+    '/payout-center',
+  ]) {
+    assert.ok(gate3.includes(marker), `gate3 missing ${marker}`);
+  }
   const gate4 = read('tests/pwa/gate4-notifications-interactions.spec.ts');
-  for (const marker of ['PDPA', 'critical-security-bypass', 'omni-apex-notifications', 'CRITICAL_SECURITY', 'Notification']) {
+  for (const marker of [
+    'PDPA',
+    'critical-security-bypass',
+    'omni-apex-notifications',
+    'CRITICAL_SECURITY',
+    'Notification',
+    'shouldDeliverPush',
+    'PWA_LOGOUT_CLEANUP',
+    'PURGE_PWA_CACHES',
+  ]) {
     assert.ok(gate4.includes(marker) || gate4.includes('criticalSecurityBypass'), `gate4 missing ${marker}`);
   }
   const gate5 = read('tests/pwa/gate5-reader-memory.spec.ts');
@@ -126,6 +177,24 @@ function testArtifactsAndConfig(): void {
   assert.ok(gate5.includes('workbox'));
   assert.ok(gate5.includes('localStorage'));
   assert.ok(gate5.includes('IndexedDB') || gate5.includes('indexedDB'));
+  for (const marker of ['auditIndexedDb', 'auditLocalStorage', 'data-pdpa-masked', 'reader/demo']) {
+    assert.ok(gate5.includes(marker), `gate5 missing ${marker}`);
+  }
+
+  // Gate 3 no-store policy covers every financial route in config/middleware.
+  const nextConfig = read('apps/frontend/next.config.ts');
+  for (const marker of [
+    '/checkout/:path*',
+    '/wallet/:path*',
+    '/receipt/:path*',
+    '/seller/finance/:path*',
+    '/seller/payout/:path*',
+    '/payout-center/:path*',
+  ]) {
+    assert.ok(nextConfig.includes(marker), `next.config no-store missing ${marker}`);
+  }
+  const middleware = read('apps/frontend/middleware.ts');
+  assert.ok(middleware.includes('applyNoStoreIfNeeded') || middleware.includes('NO_STORE_PREFIXES'));
   ok('Lighthouse budgets, Playwright gate specs 1–5 and config wiring');
 }
 
@@ -217,10 +286,142 @@ function testSignOffEngine(): void {
   assert.equal(report.score, 100);
   assert.equal(report.gates.length, 5);
   assert.equal(report.evidenceDigest.length, 64);
-  assert.ok(Object.keys(report.artifactsSha256).length === 5);
+  assert.equal(Object.keys(report.artifactsSha256).length, 5);
+  assert.ok(Object.values(report.artifactsSha256).every((digest) => /^[0-9a-f]{64}$/.test(digest)));
+  assert.equal(report.evidenceFlags.p0Open, 0);
+  assert.equal(
+    report.evidenceDigest,
+    computeEvidenceDigest({
+      generatedAt: report.generatedAt,
+      metadata: report.metadata,
+      gates: report.gates,
+      blockers: report.blockers,
+      score: report.score,
+      artifactsSha256: report.artifactsSha256,
+      evidenceFlags: report.evidenceFlags,
+    }),
+  );
   const report2 = buildSignOffReport({ scores: FULL_SCORES, evidence, generatedAt: '2027-01-02T00:00:00.000Z' });
   assert.equal(report.evidenceDigest, report2.evidenceDigest);
-  ok('sign-off metadata/artifact/zero-blocker/5x20 scoring/rollout/digest engine');
+
+  // Digest binds evidence flags, not only numeric scores.
+  const flagged = buildSignOffReport({
+    scores: FULL_SCORES,
+    evidence: makeEvidence({ staleFinancialCache: true }),
+    generatedAt: '2027-01-02T00:00:00.000Z',
+  });
+  assert.notEqual(flagged.evidenceDigest, report.evidenceDigest);
+  assert.equal(flagged.passed, false);
+
+  // input normalization supports both documented flat and wrapped forms.
+  const flatInput = { ...evidence, scores: FULL_SCORES };
+  const wrappedInput = { scores: FULL_SCORES, evidence };
+  assert.deepEqual(normalizeSignOffInput(flatInput), normalizeSignOffInput(wrappedInput));
+  assert.throws(() => normalizeSignOffInput({ scores: FULL_SCORES }), /metadata/i);
+  assert.throws(() => normalizeSignOffInput({ ...evidence }), /scores/i);
+  assert.throws(() => normalizeSignOffInput(null), /object/i);
+
+  // Real artifact files are hashed by content; missing files use declared-path fingerprint.
+  const tmp = mkdtempSync(join(tmpdir(), 'pwa-signoff-'));
+  try {
+    const artifactPaths: Record<string, string> = {};
+    for (const kind of REQUIRED_ARTIFACTS) {
+      const file = join(tmp, `${kind}.json`);
+      writeFileSync(file, JSON.stringify({ artifact: kind, bytes: 'phase-172' }));
+      artifactPaths[kind] = file;
+    }
+    const fileEvidence = makeEvidence({ artifacts: artifactPaths as EvidenceBundle['artifacts'] });
+    const fileBundle = verifyArtifactBundle(fileEvidence.artifacts);
+    assert.equal(fileBundle.complete, true);
+    const fileReport = buildSignOffReport({
+      scores: FULL_SCORES,
+      evidence: fileEvidence,
+      generatedAt: '2027-01-02T00:00:00.000Z',
+    });
+    for (const kind of REQUIRED_ARTIFACTS) {
+      const expected = createHash('sha256').update(readFileSync(artifactPaths[kind])).digest('hex');
+      assert.equal(fileReport.artifactsSha256[kind], expected, `${kind} sha256 mismatch`);
+      assert.equal(fileReport.artifactHashSources[kind], 'file');
+      assert.equal(artifactSha256(artifactPaths[kind]).source, 'file');
+    }
+    assert.notEqual(fileReport.evidenceDigest, report.evidenceDigest);
+
+    // Changing one artifact's bytes changes its hash and the bundle digest.
+    writeFileSync(artifactPaths['lighthouse-json'], '{"score":100,"changed":true}');
+    const changedReport = buildSignOffReport({
+      scores: FULL_SCORES,
+      evidence: fileEvidence,
+      generatedAt: '2027-01-02T00:00:00.000Z',
+    });
+    assert.notEqual(changedReport.artifactsSha256['lighthouse-json'], fileReport.artifactsSha256['lighthouse-json']);
+    assert.notEqual(changedReport.evidenceDigest, fileReport.evidenceDigest);
+
+    // Missing artifact file is blocked by verifyArtifactBundle and fingerprinted deterministically.
+    const missingPaths = { ...artifactPaths, 'reader-heap-snapshot': join(tmp, 'does-not-exist.json') };
+    const missingBundle = verifyArtifactBundle(missingPaths as EvidenceBundle['artifacts']);
+    assert.equal(missingBundle.complete, false);
+    assert.deepEqual(missingBundle.missingFiles, [join(tmp, 'does-not-exist.json')]);
+    const missingHash = artifactSha256(join(tmp, 'does-not-exist.json'));
+    assert.equal(missingHash.source, 'declared-path');
+    assert.equal(
+      missingHash.sha256,
+      createHash('sha256').update(`declared-path:${join(tmp, 'does-not-exist.json')}`).digest('hex'),
+    );
+
+    // CLI accepts the documented flat evidence shape and writes an approved report.
+    const evidencePath = join(tmp, 'evidence.json');
+    const outputPath = join(tmp, 'out', 'report.json');
+    writeFileSync(evidencePath, JSON.stringify({ ...fileEvidence, scores: FULL_SCORES }, null, 2));
+    const cli = spawnSync(
+      process.execPath,
+      ['node_modules/tsx/dist/cli.mjs', 'scripts/pwa-signoff.ts', '--input', evidencePath, '--output', outputPath],
+      { cwd: process.cwd(), encoding: 'utf8' },
+    );
+    assert.equal(cli.status, 0, `CLI failed: ${cli.stderr || cli.stdout}`);
+    assert.ok(cli.stdout.includes('APPROVED'));
+    const cliReport = JSON.parse(readFileSync(outputPath, 'utf8')) as {
+      passed: boolean;
+      score: number;
+      artifactHashSources: Record<string, string>;
+    };
+    assert.equal(cliReport.passed, true);
+    assert.equal(cliReport.score, 100);
+    assert.equal(cliReport.artifactHashSources['har-network-trace'], 'file');
+
+    // CLI blocks when a declared artifact path does not exist.
+    const blockedEvidencePath = join(tmp, 'blocked-evidence.json');
+    const blockedOutputPath = join(tmp, 'blocked-report.json');
+    writeFileSync(
+      blockedEvidencePath,
+      JSON.stringify(
+        {
+          ...fileEvidence,
+          artifacts: { ...artifactPaths, 'har-network-trace': join(tmp, 'missing.har') },
+          scores: FULL_SCORES,
+        },
+        null,
+        2,
+      ),
+    );
+    const blockedCli = spawnSync(
+      process.execPath,
+      ['node_modules/tsx/dist/cli.mjs', 'scripts/pwa-signoff.ts', '--input', blockedEvidencePath, '--output', blockedOutputPath],
+      { cwd: process.cwd(), encoding: 'utf8' },
+    );
+    assert.equal(blockedCli.status, 1);
+    const blockedReport = JSON.parse(readFileSync(blockedOutputPath, 'utf8')) as {
+      passed: boolean;
+      blockers: string[];
+      evidenceDigest: string;
+    };
+    assert.equal(blockedReport.passed, false);
+    assert.ok(blockedReport.blockers.some((b) => b.includes('Artifact file not found')));
+    assert.equal(blockedReport.evidenceDigest.length, 64);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+  assert.equal(typeof buildEvidenceFlags, 'function');
+  ok('sign-off metadata/artifact/zero-blocker/5x20 scoring/rollout/digest engine incl. real SHA-256 + CLI');
 }
 
 function testDocsAndStaticGuards(): void {
@@ -287,6 +488,40 @@ function testDocsAndStaticGuards(): void {
   assert.ok(/watermark/i.test(reader));
   const cachePurge = read('apps/frontend/lib/pwa/cache-purge.ts');
   assert.ok(cachePurge.includes('PWA_CACHE_PURGE_PREFIXES'));
+  assert.ok(cachePurge.includes('/api/notifications/subscriptions/current'));
+  assert.ok(cachePurge.includes('PWA_LOGOUT_CLEANUP'));
+  assert.ok(cachePurge.includes('purgeTenantIndexedDatabases'));
+
+  const pdpaField = read('apps/frontend/presentation/admin-hq/PdpaUnmaskField.tsx');
+  for (const marker of [
+    'data-pdpa-masked',
+    'data-pdpa-unmask-active',
+    'PDPA_UNMASK_LEASE_MS',
+    'ADMIN_MUTATION_REASON_CODES',
+    'PDPA_UNMASK_JUSTIFIED',
+    'pwa-tenant-switch',
+    'omni-apex-logout',
+  ]) {
+    assert.ok(pdpaField.includes(marker), `PdpaUnmaskField missing ${marker}`);
+  }
+  const adminTypes = read('apps/frontend/domain/admin-hq/admin-hq.types.ts');
+  assert.ok(adminTypes.includes('PDPA_UNMASK_LEASE_MS = 30_000'));
+  assert.ok(adminTypes.includes('maskPdpaField'));
+  const lease = read('apps/frontend/application/admin-hq/pdpa-unmask-lease.ts');
+  for (const marker of ['sha256Hex', 'sha256Digest', 'PDPA_UNMASK_REQUESTED', 'PDPA_UNMASK_EXPIRED', 'PDPA_REMASKED']) {
+    assert.ok(lease.includes(marker), `pdpa lease missing ${marker}`);
+  }
+
+  const apiClient = read('apps/frontend/infrastructure/client-pwa/api-client.ts');
+  for (const header of ['X-Persona-Type', 'X-2FA-Verified', 'X-Locale', 'X-Currency', 'X-Country', 'X-Idempotency-Key']) {
+    assert.ok(apiClient.includes(header), `api-client missing ${header}`);
+  }
+  const notifPrefs = read('apps/frontend/app/api/notifications/preferences/route.ts');
+  assert.ok(notifPrefs.includes('criticalSecurityBypass = true'));
+  const quietPolicy = read('packages/notifications/src/domain/quiet-hours.policy.ts');
+  assert.ok(quietPolicy.includes('shouldDeliverPush'));
+  assert.ok(quietPolicy.includes('criticalBypass'));
+  assert.ok(quietPolicy.includes('QUIET_HOURS'));
   ok('production sign-off doc + static PWA/dependency/security guardrails');
 }
 

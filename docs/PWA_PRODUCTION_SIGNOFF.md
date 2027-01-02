@@ -50,6 +50,48 @@ node node_modules/tsx/dist/cli.mjs scripts/pwa-signoff.ts \
   --output artifacts/phase-172/signoff-report.json
 ```
 
+### 1.5 Evidence JSON, SHA-256 Artifact Hashing & Digest
+
+`scripts/pwa-signoff.ts` รองรับทั้ง **flat shape** (แนะนำ) และ **wrapped shape**:
+
+```json
+{
+  "metadata": {
+    "commitSha": "abc1234",
+    "tenantId": "default",
+    "persona": "client",
+    "shell": "web-portal",
+    "viewport": "390x844",
+    "traceId": "trace-172"
+  },
+  "artifacts": {
+    "har-network-trace": "artifacts/phase-172/har.json",
+    "playwright-trace-screenshots": "artifacts/phase-172/trace.zip",
+    "lighthouse-json": "artifacts/phase-172/lighthouse.json",
+    "reader-heap-snapshot": "artifacts/phase-172/reader.heapsnapshot",
+    "security-pdpa-audit-log": "artifacts/phase-172/pdpa-audit.log"
+  },
+  "p0Open": 0,
+  "p1Open": 0,
+  "staleFinancialCache": false,
+  "unmaskedPdpaInArtifacts": false,
+  "clientSideFinancialMath": false,
+  "scores": {
+    "1": [5, 5, 5, 5],
+    "2": [5, 5, 5, 5],
+    "3": [5, 5, 5, 5],
+    "4": [5, 5, 5, 5],
+    "5": [5, 5, 5, 5]
+  }
+}
+```
+
+- `artifactsSha256` คำนวณจาก **เนื้อไฟล์จริง (SHA-256)** เมื่อไฟล์มีอยู่ และระบุ `artifactHashSources` (`file` / `declared-path`) ต่อ artifact
+- ถ้าไฟล์ artifact ที่ประกาศไว้ไม่มีอยู่จริง CLI จะ **BLOCK (exit 1)** และบันทึก `Artifact file not found: <path>`
+- `evidenceFlags` + `metadata` + คะแนน + `artifactsSha256` ถูกรวมใน `evidenceDigest` (SHA-256) เพื่อตรวจย้อนหลังได้ว่า evidence ไม่ถูกแก้
+- CLI รองรับ `--input=<path>` / `--output=<path>` และจะ exit `0` เฉพาะเมื่อได้ **100 / 100** และ Zero Blocker เท่านั้น
+- `lhci` (`@lhci/cli`) เป็น external CI tool — หากยังไม่มีในเครื่องให้ติดตั้งใน CI (`pnpm dlx @lhci/cli autorun --config=.lighthouserc.json`) หรือผูกกับ pipeline ก่อนเก็บ `lighthouse-json` เข้า artifact bundle
+
 ---
 
 ## 2. Scoring Sheet — Expert Verified Production Score

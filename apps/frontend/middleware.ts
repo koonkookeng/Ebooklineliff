@@ -88,6 +88,61 @@ function applyTenantBranding(res: NextResponse, tenant: string): void {
   res.cookies.set('tenant-theme', JSON.stringify(theme), { path: '/', maxAge: 3600 });
 }
 
+// Phase 172 Gate 3 / Phase 170 §1: financial, oversight and notification
+// responses (including auth redirects / 401s) must never be cached.
+const NO_STORE_PREFIXES = [
+  '/admin',
+  '/finance',
+  '/financial-clearinghouse',
+  '/users',
+  '/hr-dashboard',
+  '/moderation',
+  '/super-admin',
+  '/sandbox',
+  '/fulfillment/batch-print',
+  '/notifications',
+  '/dashboard/audit-logs',
+  '/dashboard/storage-management',
+  '/checkout',
+  '/wallet',
+  '/receipt',
+  '/receipts',
+  '/seller/finance',
+  '/seller/payout',
+  '/payout-center',
+  '/api/v1/admin',
+  '/api/v1/finance',
+  '/api/v1/clearing',
+  '/api/v1/kyc',
+  '/api/v1/ledger',
+  '/api/v1/slip',
+  '/api/v1/pdpa',
+  '/api/v1/payout',
+  '/api/v1/payment',
+  '/api/v1/creator/payout',
+  '/api/v1/affiliate/payout',
+  '/api/v1/merchant/payout',
+  '/api/notifications',
+  '/api/checkout',
+  '/api/wallet',
+  '/api/receipts',
+  '/api/payment',
+] as const;
+
+function needsNoStore(pathname: string): boolean {
+  return NO_STORE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+function applyNoStoreIfNeeded(res: NextResponse, pathname: string): NextResponse {
+  if (!needsNoStore(pathname)) return res;
+  res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+  res.headers.set('Pragma', 'no-cache');
+  res.headers.set('Expires', '0');
+  return res;
+}
+
 // SSOT Phase 028 §6.1 — strict CSP on every edge response (first millisecond,
 // before HTML render). Directives byte-mirror buildCspHeader() (@repo/shared);
 // parity enforced by scripts/test-phase028-contracts.ts.
@@ -97,12 +152,13 @@ function applyCsp(
   isDev: boolean,
   allowInsecure = false,
   liffFramed = true,
+  pathname: string = '',
 ): NextResponse {
   res.headers.set('Content-Security-Policy', buildEdgeCspHeader({ nonce, isDev, allowInsecure, liffFramed }));
   res.headers.set('X-Content-Type-Options', 'nosniff');
   res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.headers.set('X-CSP-Nonce', nonce);
-  return res;
+  return applyNoStoreIfNeeded(res, pathname);
 }
 
 /**
@@ -187,7 +243,7 @@ export async function middleware(req: NextRequest) {
           headers: { Location: nativeScheme, 'Cache-Control': 'no-store' },
         });
         applyTenantBranding(redirect, tenantHint);
-        return applyCsp(redirect, nonce, isDev, allowInsecure, liffFramed);
+        return applyCsp(redirect, nonce, isDev, allowInsecure, liffFramed, pathname);
       }
       const rewriteUrl = req.nextUrl.clone();
       rewriteUrl.pathname = '/resolve';
@@ -197,9 +253,9 @@ export async function middleware(req: NextRequest) {
         request: { headers: pageRequestHeaders(req, nonce, isDev, allowInsecure, liffFramed) },
       });
       applyTenantBranding(rewritten, tenantHint);
-      return applyCsp(rewritten, nonce, isDev, allowInsecure, liffFramed);
+      return applyCsp(rewritten, nonce, isDev, allowInsecure, liffFramed, pathname);
     }
-    return applyCsp(res, nonce, isDev, allowInsecure, liffFramed);
+    return applyCsp(res, nonce, isDev, allowInsecure, liffFramed, pathname);
   }
 
   // Static files served from `public/` (covers, banners, icons, fonts, service
@@ -292,7 +348,7 @@ export async function middleware(req: NextRequest) {
       request: { headers: pageRequestHeaders(req, nonce, isDev, allowInsecure, liffFramed) },
     });
     applyTenantBranding(res, tenantHint);
-    return applyCsp(res, nonce, isDev, allowInsecure, liffFramed);
+    return applyCsp(res, nonce, isDev, allowInsecure, liffFramed, pathname);
   }
 
   const token =
@@ -301,13 +357,13 @@ export async function middleware(req: NextRequest) {
     req.headers.get('authorization')?.replace(/^Bearer /, '');
   if (!token) {
     if (pathname.startsWith('/api/')) {
-      return applyCsp(NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 }), nonce, isDev, allowInsecure, liffFramed);
+      return applyCsp(NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 }), nonce, isDev, allowInsecure, liffFramed, pathname);
     }
     const loginUrl = new URL('/login', req.url);
     if (req.method === 'GET' && pathname !== '/login') {
       loginUrl.searchParams.set('next', `${pathname}${req.nextUrl.search}`);
     }
-    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed);
+    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed, pathname);
   }
 
   const isProd = process.env.NODE_ENV === 'production';
@@ -316,35 +372,39 @@ export async function middleware(req: NextRequest) {
   // without a configured secret every request fails closed (401 / login).
   if (!secret && isProd) {
     if (pathname.startsWith('/api/')) {
-      return applyCsp(NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 }), nonce, isDev, allowInsecure, liffFramed);
+      return applyCsp(NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 }), nonce, isDev, allowInsecure, liffFramed, pathname);
     }
     const loginUrl = new URL('/login', req.url);
     loginUrl.searchParams.set('error', 'session_expired');
-    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed);
+    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed, pathname);
   }
   const claims = await verifyHs256(token, secret ?? 'secret-key-144-xz-dev-only-change-me');
   if (!claims?.sub) {
     if (pathname.startsWith('/api/')) {
-      return applyCsp(NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 }), nonce, isDev, allowInsecure, liffFramed);
+      return applyCsp(NextResponse.json({ error: 'Unauthorized Access' }, { status: 401 }), nonce, isDev, allowInsecure, liffFramed, pathname);
     }
     const loginUrl = new URL('/login', req.url);
     loginUrl.searchParams.set('error', 'session_expired');
     if (req.method === 'GET' && pathname !== '/login') {
       loginUrl.searchParams.set('next', `${pathname}${req.nextUrl.search}`);
     }
-    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed);
+    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed, pathname);
   }
 
   // Persona RBAC/ABAC gate: the role in the verified JWT must own this
   // frontend. Admins govern every route; creators may also browse the client
   // frontend. A mismatch is redirected to that persona's own login.
-  const routeOwner = personaRouteOwner(pathname);
+  // Persona ownership gates PAGE routes only. API routes (e.g. the shared
+  // `/api/notifications/*` BFF) enforce their own auth/role/context-header
+  // rules per endpoint; redirecting an admin API call to a persona login page
+  // would turn a JSON 400/401 into a 307 HTML response.
+  const routeOwner = pathname.startsWith('/api/') ? null : personaRouteOwner(pathname);
   const sessionPersona = personaForRole(claims.role);
   if (routeOwner && !roleAllowedForPersona(claims.role, routeOwner)) {
     const loginUrl = new URL(personaLoginPath(routeOwner), req.url);
     loginUrl.searchParams.set('error', sessionPersona ? 'forbidden' : 'session_expired');
     if (req.method === 'GET') loginUrl.searchParams.set('next', `${pathname}${req.nextUrl.search}`);
-    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed);
+    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed, pathname);
   }
 
   // Phase 170 §5 D20 — admin cross-persona inspection: Read-Only by default,
@@ -357,7 +417,7 @@ export async function middleware(req: NextRequest) {
     const loginUrl = new URL(personaLoginPath(routeOwner ?? 'ADMIN'), req.url);
     loginUrl.searchParams.set('error', 'forbidden');
     if (req.method === 'GET') loginUrl.searchParams.set('next', `${pathname}${req.nextUrl.search}`);
-    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed);
+    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed, pathname);
   }
 
   const effectivePersona = routeOwner ?? sessionPersona ?? 'CLIENT';
@@ -369,11 +429,17 @@ export async function middleware(req: NextRequest) {
   headers.set('x-csp-nonce', nonce);
   // 6 mandatory context headers for server components / BFF forwarding.
   // Admin HQ (and admin cross-persona inspection) identifies as ADMIN_HQ.
+  // API routes must NOT get fabricated defaults: the BFF enforces that the
+  // client actually supplied all six headers on every mutation (400
+  // MISSING_CONTEXT_HEADERS). Pages/SSR still receive safe defaults.
   const isAdminRequest = routeOwner === 'ADMIN' || sessionPersona === 'ADMIN';
-  headers.set(
-    'x-persona-type',
-    isAdminRequest ? 'ADMIN_HQ' : personaHeaderValue(effectivePersona),
-  );
+  const isApiRequest = pathname.startsWith('/api/');
+  if (!isApiRequest) {
+    headers.set(
+      'x-persona-type',
+      isAdminRequest ? 'ADMIN_HQ' : personaHeaderValue(effectivePersona),
+    );
+  }
   if (!headers.get('x-trace-id')) {
     try {
       headers.set('x-trace-id', `edge-${crypto.randomUUID()}`);
@@ -381,15 +447,17 @@ export async function middleware(req: NextRequest) {
       headers.set('x-trace-id', `edge-${Date.now().toString(36)}`);
     }
   }
-  if (!headers.get('x-2fa-verified')) headers.set('x-2fa-verified', 'false');
-  if (!headers.get('x-locale')) headers.set('x-locale', 'th-TH');
-  if (!headers.get('x-currency')) headers.set('x-currency', 'THB');
-  if (!headers.get('x-country')) headers.set('x-country', 'TH');
-  if (!headers.get('x-idempotency-key')) {
-    try {
-      headers.set('x-idempotency-key', `idem-${crypto.randomUUID()}`);
-    } catch {
-      headers.set('x-idempotency-key', `idem-${Date.now().toString(36)}`);
+  if (!isApiRequest) {
+    if (!headers.get('x-2fa-verified')) headers.set('x-2fa-verified', 'false');
+    if (!headers.get('x-locale')) headers.set('x-locale', 'th-TH');
+    if (!headers.get('x-currency')) headers.set('x-currency', 'THB');
+    if (!headers.get('x-country')) headers.set('x-country', 'TH');
+    if (!headers.get('x-idempotency-key')) {
+      try {
+        headers.set('x-idempotency-key', `idem-${crypto.randomUUID()}`);
+      } catch {
+        headers.set('x-idempotency-key', `idem-${Date.now().toString(36)}`);
+      }
     }
   }
   if (crossPersona?.allowed && crossPersona.mode) {
@@ -423,7 +491,7 @@ export async function middleware(req: NextRequest) {
       maxAge: 60 * 60 * 24 * 7,
     });
   }
-  return applyCsp(res, nonce, isDev, allowInsecure, liffFramed);
+  return applyCsp(res, nonce, isDev, allowInsecure, liffFramed, pathname);
 }
 
 export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };

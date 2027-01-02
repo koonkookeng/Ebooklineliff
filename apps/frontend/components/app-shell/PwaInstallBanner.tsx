@@ -134,7 +134,7 @@ export function PwaInstallBanner() {
   if (!deferred && !ios) return null;
 
   return (
-    <aside className={styles.installBanner} role="region" aria-label="ติดตั้งแอป">
+    <aside className={styles.installBanner} role="region" aria-label="ติดตั้งแอป" data-install-banner="global">
       <span className={styles.installText}>
         <strong>ติดตั้ง Omni-Apex เป็นแอป</strong>
         <span>เปิดเร็วขึ้น ใช้งานออฟไลน์ได้ และแจ้งเตือนสถานะสำคัญ</span>

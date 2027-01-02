@@ -39,6 +39,14 @@ const nextConfig: NextConfig = {
       '/notifications/:path*',
       '/dashboard/audit-logs/:path*',
       '/dashboard/storage-management/:path*',
+      // Phase 172 Gate 3 — zero-cache financial routes (pages + mutations).
+      '/checkout/:path*',
+      '/wallet/:path*',
+      '/receipt/:path*',
+      '/receipts/:path*',
+      '/seller/finance/:path*',
+      '/seller/payout/:path*',
+      '/payout-center/:path*',
       '/api/v1/admin/:path*',
       '/api/v1/finance/:path*',
       '/api/v1/clearing/:path*',
@@ -46,16 +54,38 @@ const nextConfig: NextConfig = {
       '/api/v1/ledger/:path*',
       '/api/v1/slip/:path*',
       '/api/v1/pdpa/:path*',
+      '/api/v1/payout/:path*',
+      '/api/v1/payment/:path*',
+      '/api/v1/creator/payout/:path*',
+      '/api/v1/affiliate/payout/:path*',
+      '/api/v1/merchant/payout/:path*',
       '/api/notifications/:path*',
+      '/api/checkout/:path*',
+      '/api/wallet/:path*',
+      '/api/receipts/:path*',
+      '/api/payment/:path*',
     ];
-    return noStorePaths.map((source) => ({
-      source,
-      headers: [
-        { key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate, max-age=0' },
-        { key: 'Pragma', value: 'no-cache' },
-        { key: 'Expires', value: '0' },
-      ],
-    }));
+    return [
+      ...noStorePaths.map((source) => ({
+        source,
+        headers: [
+          { key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate, max-age=0' },
+          { key: 'Pragma', value: 'no-cache' },
+          { key: 'Expires', value: '0' },
+        ],
+      })),
+      // Phase 172 Gate 1: service worker must always revalidate so canary
+      // updates activate promptly, and is allowed to control the whole origin.
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Pragma', value: 'no-cache' },
+          { key: 'Expires', value: '0' },
+          { key: 'Service-Worker-Allowed', value: '/' },
+        ],
+      },
+    ];
   },
   webpack: (config, { isServer, webpack }) => {
     // Phase 171: workspace source package resolved directly (zero runtime deps

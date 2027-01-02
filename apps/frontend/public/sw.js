@@ -69,7 +69,11 @@ const NETWORK_ONLY_PATTERNS = [
   /^\/api\/v1\/clearing(?:\/|$)/,
   /^\/api\/v1\/audit(?:\/|$)/,
   /^\/api\/v1\/slips(?:\/|$)/,
-  /^\/api\/notifications\/subscriptions(?:\/|$)/,
+  // Phase 171/172: every notification API response (feed, badge, preferences,
+  // /api/notifications/read-all, /api/notifications/[id]/read,
+  // /api/notifications/subscriptions/current) may carry financial/security
+  // state and must never be served from CacheStorage.
+  /^\/api\/notifications(?:\/|$)/,
 ];
 
 function tenantOf(url) {
