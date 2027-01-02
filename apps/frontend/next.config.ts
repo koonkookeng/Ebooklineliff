@@ -23,6 +23,40 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react', 'recharts', 'react-hook-form'],
   },
+  // Phase 170 §1/§5 — finance/oversight route segments & BFFs are never
+  // cacheable by the browser or shared caches (NetworkOnly contract).
+  async headers() {
+    const noStorePaths = [
+      '/admin/:path*',
+      '/finance/:path*',
+      '/financial-clearinghouse/:path*',
+      '/users/:path*',
+      '/hr-dashboard/:path*',
+      '/moderation/:path*',
+      '/super-admin/:path*',
+      '/sandbox/:path*',
+      '/fulfillment/batch-print/:path*',
+      '/notifications/:path*',
+      '/dashboard/audit-logs/:path*',
+      '/dashboard/storage-management/:path*',
+      '/api/v1/admin/:path*',
+      '/api/v1/finance/:path*',
+      '/api/v1/clearing/:path*',
+      '/api/v1/kyc/:path*',
+      '/api/v1/ledger/:path*',
+      '/api/v1/slip/:path*',
+      '/api/v1/pdpa/:path*',
+      '/api/notifications/:path*',
+    ];
+    return noStorePaths.map((source) => ({
+      source,
+      headers: [
+        { key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate, max-age=0' },
+        { key: 'Pragma', value: 'no-cache' },
+        { key: 'Expires', value: '0' },
+      ],
+    }));
+  },
   webpack: (config, { isServer, webpack }) => {
     // Phase 171: workspace source package resolved directly (zero runtime deps
     // beyond zod; avoids a new pnpm install symlink for @repo/notifications).

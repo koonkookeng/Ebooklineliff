@@ -45,6 +45,13 @@ import {
   advanceTriageConfirmation,
   precheckAdminMutation,
 } from '../apps/frontend/application/admin-hq/admin-step-up-policy';
+import {
+  CROSS_PERSONA_GROUP_COUNTS,
+  CROSS_PERSONA_ROUTE_GROUPS,
+  buildCrossPersonaHeaders,
+  crossPersonaGroupForPath,
+  resolveCrossPersonaInspection,
+} from '../apps/frontend/domain/admin-hq/cross-persona-inspection';
 
 let passed = 0;
 function ok(label: string): void {
@@ -342,6 +349,180 @@ async function testAdminApiAndUI(): Promise<void> {
   ok('admin API Step-Up guards, grid/drawer/triage/nav integrations + SW markers');
 }
 
+function testCrossPersonaInspection(): void {
+  assert.ok(CROSS_PERSONA_ROUTE_GROUPS.A.length >= 49, 'group A inspection routes');
+  assert.equal(CROSS_PERSONA_ROUTE_GROUPS.B.length, 20, 'group B inspection routes');
+  assert.ok(CROSS_PERSONA_GROUP_COUNTS.A >= 49);
+  assert.equal(CROSS_PERSONA_GROUP_COUNTS.B, 20);
+
+  assert.equal(crossPersonaGroupForPath('/library'), 'A');
+  assert.equal(crossPersonaGroupForPath('/wallet'), 'A');
+  assert.equal(crossPersonaGroupForPath('/merchant/products'), 'B');
+  assert.equal(crossPersonaGroupForPath('/admin/users'), null);
+
+  // Deny by default for unknown roles.
+  assert.equal(resolveCrossPersonaInspection('MEMBER', '/library').allowed, false);
+  assert.equal(resolveCrossPersonaInspection('UNKNOWN', '/library').allowed, false);
+  // Read-only vs Step-Up Override.
+  const ro = resolveCrossPersonaInspection('CONTENT_MODERATOR', '/library');
+  assert.equal(ro.allowed, true);
+  assert.equal(ro.mode, 'READ_ONLY');
+  assert.equal(resolveCrossPersonaInspection('CONTENT_MODERATOR', '/merchant/products').allowed, false);
+  const override = resolveCrossPersonaInspection('SUPER_ADMIN', '/wallet');
+  assert.equal(override.allowed, true);
+  assert.equal(override.mode, 'STEP_UP_OVERRIDE');
+
+  const headers = buildCrossPersonaHeaders({
+    role: 'SUPER_ADMIN',
+    pathname: '/orders',
+    traceId: 'trace-cross-1',
+    idempotencyKey: 'idem-cross-12345678',
+  });
+  assert.ok(headers);
+  assert.equal(headers['X-Persona-Type'], 'ADMIN_HQ');
+  assert.equal(headers['X-Trace-Id'], 'trace-cross-1');
+  for (const name of ['X-2FA-Verified', 'X-Locale', 'X-Currency', 'X-Country', 'X-Idempotency-Key']) {
+    assert.ok(headers[name], `cross-persona missing ${name}`);
+  }
+  assert.equal(
+    buildCrossPersonaHeaders({
+      role: 'MEMBER',
+      pathname: '/orders',
+      traceId: 't',
+      idempotencyKey: 'idem-1',
+    }),
+    null,
+  );
+  ok('cross-persona RBAC/ABAC inspection (groups A/B, Read-Only / Step-Up Override, ADMIN_HQ + traceId)');
+}
+
+function testLayoutAndRuntimeContracts(): void {
+  const adminLayout = read('apps/frontend/app/(admin)/layout.tsx');
+  for (const marker of [
+    "export const dynamic = 'force-dynamic'",
+    'TenantShellProvider',
+    'StepUpAuthProvider',
+    'AdminHqShell',
+    'PersonaMainTemplate persona="ADMIN"',
+  ]) {
+    assert.ok(adminLayout.includes(marker), `(admin)/layout missing ${marker}`);
+  }
+  for (const layout of [
+    'apps/frontend/app/(dashboard)/admin/layout.tsx',
+    'apps/frontend/app/(web)/admin/layout.tsx',
+    'apps/frontend/app/(web)/hr-dashboard/layout.tsx',
+    'apps/frontend/app/(liff)/sandbox/layout.tsx',
+  ]) {
+    const src = read(layout);
+    assert.ok(src.includes("export const dynamic = 'force-dynamic'"), `${layout} force-dynamic`);
+    assert.ok(src.includes('AdminHqProviders'), `${layout} AdminHqProviders`);
+  }
+
+  const providers = read('apps/frontend/presentation/admin-hq/AdminHqProviders.tsx');
+  for (const marker of ['TenantShellProvider', 'StepUpAuthProvider', 'AdminHqShell']) {
+    assert.ok(providers.includes(marker), `AdminHqProviders missing ${marker}`);
+  }
+  const stepUp = read('apps/frontend/presentation/admin-hq/StepUpAuthProvider.tsx');
+  for (const marker of ['StepUpAuthContext', 'StepUpAuthSheet', 'useStepUpAuth', 'openStepUp']) {
+    assert.ok(stepUp.includes(marker), `StepUpAuthProvider missing ${marker}`);
+  }
+  const shell = read('apps/frontend/presentation/admin-hq/AdminHqShell.tsx');
+  for (const marker of ['StateBoundary', 'clearSensitiveMemory', 'visibilitychange', 'pwa-tenant-switch', 'omni-apex-logout', 'idleContent']) {
+    assert.ok(shell.includes(marker), `AdminHqShell missing ${marker}`);
+  }
+
+  // Route-segment no-store headers for finance/oversight + admin APIs.
+  const nextConfig = read('apps/frontend/next.config.ts');
+  for (const marker of [
+    'async headers()',
+    '/admin/:path*',
+    '/finance/:path*',
+    '/api/v1/admin/:path*',
+    '/api/v1/kyc/:path*',
+    '/api/v1/clearing/:path*',
+    'no-store',
+  ]) {
+    assert.ok(nextConfig.includes(marker), `next.config missing ${marker}`);
+  }
+
+  const middleware = read('apps/frontend/middleware.ts');
+  for (const marker of [
+    'resolveCrossPersonaInspection',
+    'ADMIN_HQ',
+    'x-trace-id',
+    'x-admin-inspection-mode',
+    'isAdminRequest',
+  ]) {
+    assert.ok(middleware.includes(marker), `middleware missing ${marker}`);
+  }
+
+  // Real-time SLA pill wired to telemetry endpoint.
+  const sla = read('apps/frontend/presentation/admin-hq/AdminSlaStatusPill.tsx');
+  for (const marker of ['/api/v1/infra/health', 'Degraded', '99.9%+', "cache: 'no-store'", 'pollIntervalMs']) {
+    assert.ok(sla.includes(marker), `SLA pill missing ${marker}`);
+  }
+  const templates = read('apps/frontend/components/main-template/PersonaMainTemplates.tsx');
+  assert.ok(templates.includes('AdminSlaStatusPill'), 'Admin template uses real-time SLA pill');
+  assert.ok(templates.includes('/api/notifications/badge'), 'Admin template loads server badge counts');
+  assert.ok(templates.includes('badges={navBadges}'), 'Admin nav consumes server badges');
+
+  // Responsive parity: 1024 icon rail + hybrid bottom nav, 1440 sidebar/drawer.
+  const css = read('apps/frontend/presentation/admin-hq/admin-hq.module.css');
+  assert.ok(css.includes('min-width: 1440px'));
+  assert.ok(!/min-width: 1024px\)\s*\{[^}]*\.adminBottomNav\s*\{\s*display:\s*none/s.test(css));
+  const personaCss = read('apps/frontend/components/main-template/persona-templates.module.css');
+  for (const marker of ['64px', '240px', 'min-width: 1440px', 'max-width: 1439px']) {
+    assert.ok(personaCss.includes(marker), `persona css missing ${marker}`);
+  }
+
+  // PDPA unmask: reason selection, visibilitychange auto-mask, audit digest.
+  const field = read('apps/frontend/presentation/admin-hq/PdpaUnmaskField.tsx');
+  for (const marker of ['visibilitychange', 'VISIBILITY_HIDDEN', 'ADMIN_MUTATION_REASON_CODES', 'StepUpAuthSheet', 'requestUnmask']) {
+    assert.ok(field.includes(marker), `PdpaUnmaskField missing ${marker}`);
+  }
+  const leaseSource = read('apps/frontend/application/admin-hq/pdpa-unmask-lease.ts');
+  assert.ok(leaseSource.includes('fallbackSha256Hex'), 'expiry/remask digests present');
+
+  // Slip + KYC mutations: reason code + note + Step-Up + variance.
+  const slip = read('apps/frontend/components/finance/SlipAuditWorkbench.tsx');
+  for (const marker of ['ADMIN_MUTATION_REASON_CODES', 'reasonCode', 'variance', 'validateReasonCode', 'newAdminTraceId']) {
+    assert.ok(slip.includes(marker), `SlipAuditWorkbench missing ${marker}`);
+  }
+  const kycControls = read('apps/frontend/presentation/admin-hq/KycDecisionControls.tsx');
+  for (const marker of ['CreateAdmin', 'ADMIN_MUTATION_REASON_CODES', 'StepUpAuthSheet', 'decideKyc', 'reasonCode']) {
+    assert.ok(kycControls.toLowerCase().includes(marker.toLowerCase()), `KycDecisionControls missing ${marker}`);
+  }
+  for (const page of [
+    'apps/frontend/app/(admin)/admin/kyc-queue/page.tsx',
+    'apps/frontend/app/(web)/admin/kyc/page.tsx',
+  ]) {
+    const src = read(page);
+    assert.ok(src.includes('KycDecisionControls'), `${page} uses KycDecisionControls`);
+    assert.ok(!src.includes('window.prompt'), `${page} has no window.prompt`);
+  }
+
+  // Admin headers identify as ADMIN_HQ and always carry a traceId.
+  const adminHeaders = buildAdminHeaders({
+    tenantId: 'tenant-a',
+    idempotencyKey: 'idem-admin-hq',
+    stepUpVerified: true,
+  });
+  assert.equal(adminHeaders['X-Persona-Type'], 'ADMIN_HQ');
+  assert.ok(adminHeaders['X-Trace-Id'], 'admin headers missing traceId');
+
+  // Mutations BFF forwards the 6 context headers.
+  for (const route of [
+    'apps/frontend/app/api/v1/admin/audit/append/route.ts',
+    'apps/frontend/app/api/v1/admin/kyc/decide/route.ts',
+    'apps/frontend/app/api/v1/admin/finance/[...path]/route.ts',
+    'apps/frontend/app/api/v1/admin/clearing/settle/route.ts',
+    'apps/frontend/app/api/v1/admin/reconciliation/approve/route.ts',
+  ]) {
+    assert.ok(read(route).includes('forwardContextHeaders'), `${route} forwards context headers`);
+  }
+  ok('layout/providers/force-dynamic/no-store/SLA/responsive/PDPA/KYC/ADMIN_HQ contracts');
+}
+
 async function main(): Promise<void> {
   console.log('Phase 170 — Admin HQ PWA contracts');
   testDomain();
@@ -349,6 +530,8 @@ async function main(): Promise<void> {
   testPdpaAndMasking();
   await testUnmaskLeaseAndSensitiveMemory();
   await testAdminApiAndUI();
+  testCrossPersonaInspection();
+  testLayoutAndRuntimeContracts();
   console.log(`\n✅ Phase 170 contracts passed (${passed} groups)`);
 }
 

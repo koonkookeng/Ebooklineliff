@@ -4,6 +4,7 @@
 import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
+import { forwardContextHeaders } from '@/lib/context-headers';
 
 const BACKEND = backendBaseUrl();
 
@@ -17,6 +18,7 @@ async function forward(
   const headers: Record<string, string> = {
     Accept: 'application/json',
     'x-tenant-id': tenant,
+    ...forwardContextHeaders(req),
     ...clientIpHeaders(req),
   };
   for (const name of ['authorization', 'cookie', 'content-type']) {

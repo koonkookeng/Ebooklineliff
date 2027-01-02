@@ -18,6 +18,7 @@ import {
   personaRouteOwner,
   roleAllowedForPersona,
 } from './lib/persona-routes';
+import { resolveCrossPersonaInspection } from './domain/admin-hq/cross-persona-inspection';
 
 const TENANTS: Record<string, { primary: string; logo: string; font: string; brand: string; liffId: string }> = {
   default: { primary: '#16a34a', logo: '/logo.svg', font: 'Prompt, sans-serif', brand: 'Ebook LIFF', liffId: process.env.NEXT_PUBLIC_DEFAULT_LIFF_ID ?? 'default-liff-id' },
@@ -346,6 +347,19 @@ export async function middleware(req: NextRequest) {
     return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed);
   }
 
+  // Phase 170 §5 D20 — admin cross-persona inspection: Read-Only by default,
+  // Step-Up Override for sensitive finance/PDPA paths. Deny unknown roles.
+  const crossPersona =
+    sessionPersona === 'ADMIN' && routeOwner !== null && routeOwner !== 'ADMIN'
+      ? resolveCrossPersonaInspection(claims.role, pathname)
+      : null;
+  if (crossPersona && !crossPersona.allowed) {
+    const loginUrl = new URL(personaLoginPath(routeOwner ?? 'ADMIN'), req.url);
+    loginUrl.searchParams.set('error', 'forbidden');
+    if (req.method === 'GET') loginUrl.searchParams.set('next', `${pathname}${req.nextUrl.search}`);
+    return applyCsp(NextResponse.redirect(loginUrl), nonce, isDev, allowInsecure, liffFramed);
+  }
+
   const effectivePersona = routeOwner ?? sessionPersona ?? 'CLIENT';
   const headers = new Headers(req.headers);
   headers.set('x-user-id', claims.sub);
@@ -354,7 +368,19 @@ export async function middleware(req: NextRequest) {
   headers.set('x-tenant-identifier', tenantHint);
   headers.set('x-csp-nonce', nonce);
   // 6 mandatory context headers for server components / BFF forwarding.
-  headers.set('x-persona-type', personaHeaderValue(effectivePersona));
+  // Admin HQ (and admin cross-persona inspection) identifies as ADMIN_HQ.
+  const isAdminRequest = routeOwner === 'ADMIN' || sessionPersona === 'ADMIN';
+  headers.set(
+    'x-persona-type',
+    isAdminRequest ? 'ADMIN_HQ' : personaHeaderValue(effectivePersona),
+  );
+  if (!headers.get('x-trace-id')) {
+    try {
+      headers.set('x-trace-id', `edge-${crypto.randomUUID()}`);
+    } catch {
+      headers.set('x-trace-id', `edge-${Date.now().toString(36)}`);
+    }
+  }
   if (!headers.get('x-2fa-verified')) headers.set('x-2fa-verified', 'false');
   if (!headers.get('x-locale')) headers.set('x-locale', 'th-TH');
   if (!headers.get('x-currency')) headers.set('x-currency', 'THB');
@@ -366,11 +392,19 @@ export async function middleware(req: NextRequest) {
       headers.set('x-idempotency-key', `idem-${Date.now().toString(36)}`);
     }
   }
+  if (crossPersona?.allowed && crossPersona.mode) {
+    headers.set('x-admin-inspection-mode', crossPersona.mode);
+    if (crossPersona.group) headers.set('x-admin-inspection-group', crossPersona.group);
+  }
   // See pageRequestHeaders(): Next needs the nonce on the request CSP too.
   headers.set('Content-Security-Policy', buildEdgeCspHeader({ nonce, isDev, allowInsecure, liffFramed }));
 
   const res = NextResponse.next({ request: { headers } });
   applyTenantBranding(res, claims.tenantId ?? tenantHint);
+  res.headers.set('x-trace-id', headers.get('x-trace-id') ?? '');
+  if (isAdminRequest) {
+    res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+  }
   // Remember the last authenticated page so post-login flows can return the
   // user to where they actually work (fallback: persona home).
   if (

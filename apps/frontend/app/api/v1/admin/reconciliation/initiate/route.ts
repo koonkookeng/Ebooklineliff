@@ -3,6 +3,7 @@
 import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
+import { forwardContextHeaders } from '@/lib/context-headers';
 
 async function forward(req: Request, path: string) {
   const backend = backendBaseUrl();
@@ -13,7 +14,7 @@ async function forward(req: Request, path: string) {
   if (auth) h['authorization'] = auth;
   if (cookie) h['cookie'] = cookie;
   const body = await req.json().catch(() => null);
-  const res = await fetch(`${backend}${path}`, { method: 'POST', headers: { ...(h), ...clientIpHeaders(req) }, body: JSON.stringify(body) });
+  const res = await fetch(`${backend}${path}`, { method: 'POST', headers: { ...(h), ...forwardContextHeaders(req), ...clientIpHeaders(req) }, body: JSON.stringify(body) });
   return NextResponse.json(await res.json().catch(() => null), { status: res.status });
 }
 

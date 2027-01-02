@@ -916,3 +916,12 @@
 - Phase 165 DONE: release engineering. `ReleaseManifestSchema`; trilingual token-only `global-error` (reset retry) + `not-found`; Playwright projects `web-desktop`/`web-mobile`/`liff-mock`; `docs/nfr-baseline.md`. `test-phase165` 8/8, ADR-165.
 - Phase 166 REVIEW: design system (tokens, SM..XXL breakpoints, bottom-tab contract, primitives barrel, a11y + visual-regression specs). `test-phase166` 8/8.
 - Cross-phase: `check-bundle-size` no longer crashes on `.next-dev` broken symlinks; stale layout-mount assertions in 023/027/029/030/031/033/066/069/072/130/149 moved to the shells/current test inventory. `verify:all` 169/169.
+
+## Phases 167–172 (PWA web platforms → production sign-off)
+
+- Phase 167 DONE: PWA core contracts (`@repo/shared` pwa-web schemas/constants; dynamic tenant/persona manifest + 192/512/maskable/badge icons; SW cache matrix with NetworkOnly finance/KYC, push/sync/purge; IndexedDB stores + purge use-case; offline sync queue replay with 6 context headers; 5-state view boundary, push consent/toggles + telemetry wiring; logout/tenant-switch purge + middleware/BFF context forwarding). `test-phase167` 8/8.
+- Phase 168 DONE: Client PWA (49+ routes, Capability/online policies, install prompt, offline queue/idb, PDPA masking, push triggers/deep links without PII). `test-phase168` passes.
+- Phase 169 DONE: Creator PWA (20 shared routes, fee/WHT server-rendered, chunk cache TTL/LRU, merchant onboarding/orders/payouts surfaces). `test-phase169` passes.
+- Phase 170 DONE: Admin HQ PWA (`(admin)` hidden route group + force-dynamic/no-store, 5-state shell + Step-Up provider, 18 routes, 4-layer DDD, deny-by-default RBAC/ABAC + cross-persona inspection groups A=49+/B=20 with Read-Only/Step-Up Override, ADMIN_HQ header + traceId, 30s PDPA unmask lease with explicit reason code/audit digest/visibilitychange auto-mask, append-only audit with traceId + sha256Digest, SLA telemetry pill, server badges, responsive 390/1024/1440 parity, slip/KYC Step-Up + schema reason code). `test-phase170` 7/7.
+- Phase 171 DONE: Notification orchestration (taxonomy, schemas, quiet hours + timezone/critical security bypass, push trigger routing/deep-link allowlist/masking, 6-header notification BFF). `test-phase171` passes.
+- Phase 172 DONE: Production sign-off contracts (`test-phase172` passes). Full verification: `verify:all` 217/217, frontend/backend `tsc --noEmit`, `node --check sw.js`, production build.

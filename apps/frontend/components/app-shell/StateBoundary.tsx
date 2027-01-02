@@ -153,15 +153,22 @@ export function StateBoundary({
     );
   }
 
-  // IDLE
+  // IDLE — when a custom idle surface is supplied (Admin HQ shell), render it
+  // full-bleed instead of the centered empty-state box.
+  if (idleContent !== undefined) {
+    return (
+      <div className={className} data-pwa-view-state="IDLE">
+        {idleContent}
+        {network}
+      </div>
+    );
+  }
   return (
     <div
       className={`${styles.stateBox} ${className ?? ''}`}
       data-pwa-view-state="IDLE"
     >
-      {idleContent ?? (
-        <p className={styles.stateDesc}>พร้อมใช้งาน — เลือกรายการที่ต้องการเพื่อเริ่มต้น</p>
-      )}
+      <p className={styles.stateDesc}>พร้อมใช้งาน — เลือกรายการที่ต้องการเพื่อเริ่มต้น</p>
       {network}
     </div>
   );

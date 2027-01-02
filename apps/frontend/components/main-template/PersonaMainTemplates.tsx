@@ -22,6 +22,7 @@ import { BottomTabBar } from '../app-shell/BottomTabBar';
 import { CreatorBottomNav } from '../../presentation/creator-shell/CreatorBottomNav';
 import { AdminBottomNav } from '../../presentation/admin-hq/AdminBottomNav';
 import { AdminCircuitBreakerControl } from '../../presentation/admin-hq/AdminCircuitBreakerControl';
+import { AdminSlaStatusPill } from '../../presentation/admin-hq/AdminSlaStatusPill';
 import { NotificationBellPopover } from '@repo/notifications';
 import { purgePwaUserData } from '../../lib/pwa/cache-purge';
 import { useCapability } from '../../platform/application/use-capability';
@@ -479,6 +480,36 @@ export function AdminMainTemplate({ children }: { children: React.ReactNode }) {
   const tenant = useTenantParamSafe();
   const q = tenant && tenant !== 'default' ? `?tenant=${encodeURIComponent(tenant)}` : '';
   const isHqHome = pathname === '/admin';
+  const [navBadges, setNavBadges] = useState<Partial<Record<string, number>>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadBadges(): Promise<void> {
+      try {
+        const res = await fetch(
+          `/api/notifications/badge?tenant=${encodeURIComponent(tenant)}&persona=ADMIN`,
+          { cache: 'no-store', headers: { Accept: 'application/json' } },
+        );
+        if (!res.ok) return;
+        const body = (await res.json().catch(() => null)) as
+          | { unreadBadgeCount?: unknown; data?: { unreadBadgeCount?: unknown } }
+          | null;
+        const raw = body?.unreadBadgeCount ?? body?.data?.unreadBadgeCount;
+        const count =
+          typeof raw === 'number' && Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0;
+        if (!cancelled) setNavBadges(count > 0 ? { '/admin': count } : {});
+      } catch {
+        // badge sync is best-effort; UI keeps the last server-provided count
+      }
+    }
+    void loadBadges();
+    const timer = window.setInterval(() => void loadBadges(), 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [tenant]);
+
   return (
     <div className={`${s.shell} ${s.shellDark}`} data-persona-template="ADMIN">
       <header className={s.topbar}>
@@ -489,7 +520,7 @@ export function AdminMainTemplate({ children }: { children: React.ReactNode }) {
         <div className={s.topActions}>
           <TenantSwitcher label="Tenant Context:" />
           <span className={s.pill} title="กรองตามช่วงวันที่/สกุลเงินที่หน้า Analytics">📅 Global Date/Currency Filter</span>
-          <span className={`${s.pill} ${s.pillOk}`}><span className={s.dot} aria-hidden="true" />SLA 99.9%+</span>
+          <AdminSlaStatusPill />
           <AdminCircuitBreakerControl tenant={tenant} />
           <NotificationBellPopover persona="ADMIN" tenantId={tenant} />
           <AccountMenu persona="ADMIN" />
@@ -517,7 +548,7 @@ export function AdminMainTemplate({ children }: { children: React.ReactNode }) {
         </div>
       </div>
       {/* Phase 167 baseline retained for lineage: <BottomTabBar persona="ADMIN" tenant={tenant} /> */}
-      <AdminBottomNav tenant={tenant} />
+      <AdminBottomNav tenant={tenant} badges={navBadges} />
     </div>
   );
 }

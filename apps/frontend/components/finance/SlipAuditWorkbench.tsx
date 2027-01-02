@@ -13,9 +13,30 @@ import {
 } from '@/lib/finance/receiving-bank-client';
 import { useStepUpAuth } from '@/application/client-pwa/use-step-up-auth';
 import { StepUpAuthSheet } from '@/presentation/client-pwa/StepUpAuthSheet';
-import { createAdminApi, newAdminIdempotencyKey } from '@/infrastructure/admin-hq/admin-api-client';
+import {
+  createAdminApi,
+  newAdminIdempotencyKey,
+  newAdminTraceId,
+} from '@/infrastructure/admin-hq/admin-api-client';
+import {
+  ADMIN_MUTATION_REASON_CODES,
+  validateReasonCode,
+} from '@/domain/admin-hq/admin-hq.types';
 
 type ManualDecision = 'AUTO_APPROVED' | 'APPROVED_BY_GRACE' | 'REJECTED';
+
+interface PendingDecision {
+  id: string;
+  decision: ManualDecision;
+  reasonCode: string;
+  note: string;
+}
+
+function defaultReasonFor(decision: ManualDecision): string {
+  if (decision === 'REJECTED') return 'SLIP_MISMATCH_MANUAL_REVIEW';
+  if (decision === 'APPROVED_BY_GRACE') return 'SLIP_HR06_GRACE_APPROVAL';
+  return 'SLIP_MISMATCH_MANUAL_REVIEW';
+}
 
 export function SlipAuditWorkbench({ tenant }: { tenant: string }) {
   const [state, setState] = useState<FinanceUiState>('LIFF_INIT');
@@ -25,6 +46,7 @@ export function SlipAuditWorkbench({ tenant }: { tenant: string }) {
   const [busy, setBusy] = useState(false);
   const stepUp = useStepUpAuth();
   const [stepUpOpen, setStepUpOpen] = useState(false);
+  const [pending, setPending] = useState<PendingDecision | null>(null);
 
   const load = useCallback(async () => {
     setState('LOADING');
@@ -42,26 +64,59 @@ export function SlipAuditWorkbench({ tenant }: { tenant: string }) {
     void load();
   }, [load]);
 
-  async function override(id: string, decision: ManualDecision): Promise<void> {
+  function openDecision(id: string, decision: ManualDecision): void {
+    setError(null);
+    setMessage(null);
+    setPending({
+      id,
+      decision,
+      reasonCode: defaultReasonFor(decision),
+      note: '',
+    });
+    if (!stepUp.isVerified) setStepUpOpen(true);
+  }
+
+  async function override(decisionInput: PendingDecision): Promise<void> {
     if (!stepUp.isVerified) {
       setStepUpOpen(true);
       return;
     }
-    const reason = window.prompt('เหตุผลการตัดสิน (บันทึกใน Audit Log)', decision === 'REJECTED' ? 'สลิปไม่ผ่านการตรวจ' : 'ตรวจสอบด้วยมนุษย์แล้ว');
-    if (reason === null) return;
+    if (!validateReasonCode(decisionInput.reasonCode)) {
+      setError('กรุณาเลือก Reason Code ตาม Schema ก่อน Submit');
+      return;
+    }
+    if (decisionInput.decision === 'REJECTED' && decisionInput.note.trim().length < 3) {
+      setError('การตีกลับต้องแนบหมายเหตุสั้นๆ ประกอบ');
+      return;
+    }
     setBusy(true);
+    setError(null);
     try {
-      // Phase 170: Approve/Reject requires Step-Up + 6 context headers + idempotency.
-      const mapped = decision === 'REJECTED' ? 'REJECT' : 'APPROVE';
-      const reasonCode =
-        decision === 'APPROVED_BY_GRACE' ? 'SLIP_HR06_GRACE_APPROVAL' : 'SLIP_MISMATCH_MANUAL_REVIEW';
+      // Phase 170: Approve/Reject requires Step-Up + reasonCode + note +
+      // 6 context headers + idempotency + traceId (server returns variance).
+      const mapped = decisionInput.decision === 'REJECTED' ? 'REJECT' : 'APPROVE';
       const res = await createAdminApi({ tenantId: tenant, actorId: 'admin' }).decideSlip(
-        id,
-        { decision: mapped, reasonCode, note: reason },
-        { idempotencyKey: newAdminIdempotencyKey(), stepUpVerified: true },
+        decisionInput.id,
+        {
+          decision: mapped,
+          reasonCode: decisionInput.reasonCode,
+          note: decisionInput.note.trim() || undefined,
+        },
+        {
+          idempotencyKey: newAdminIdempotencyKey(),
+          stepUpVerified: true,
+          reasonCode: decisionInput.reasonCode,
+          traceId: newAdminTraceId(),
+        },
       );
       if (!res.ok) throw new Error(res.error ?? `override failed (${res.status})`);
-      setMessage(`บันทึกผลตรวจ manual แล้ว: ${decision}`);
+      const variance = res.data?.variance;
+      setMessage(
+        `บันทึกผลตรวจ manual แล้ว: ${decisionInput.decision}${
+          variance !== undefined ? ` · Server variance: ${JSON.stringify(variance)}` : ''
+        }`,
+      );
+      setPending(null);
       await load();
       setState('SUCCESS');
     } catch (cause) {
@@ -149,13 +204,13 @@ export function SlipAuditWorkbench({ tenant }: { tenant: string }) {
               </dl>
             )}
             <div className="mt-3 flex flex-wrap gap-3 text-sm">
-              <button type="button" disabled={busy} className="underline" onClick={() => void override(row.verification?.id ?? row.id, 'AUTO_APPROVED')}>
+              <button type="button" disabled={busy} className="underline" onClick={() => openDecision(row.verification?.id ?? row.id, 'AUTO_APPROVED')}>
                 อนุมัติ
               </button>
-              <button type="button" disabled={busy} className="underline" onClick={() => void override(row.verification?.id ?? row.id, 'APPROVED_BY_GRACE')}>
+              <button type="button" disabled={busy} className="underline" onClick={() => openDecision(row.verification?.id ?? row.id, 'APPROVED_BY_GRACE')}>
                 อนุมัติแบบ Grace
               </button>
-              <button type="button" disabled={busy} className="underline text-rose-700" onClick={() => void override(row.verification?.id ?? row.id, 'REJECTED')}>
+              <button type="button" disabled={busy} className="underline text-rose-700" onClick={() => openDecision(row.verification?.id ?? row.id, 'REJECTED')}>
                 ปฏิเสธ
               </button>
             </div>
@@ -163,6 +218,63 @@ export function SlipAuditWorkbench({ tenant }: { tenant: string }) {
         ))}
         {rows.length === 0 && state !== 'LOADING' && <li className="text-slate-500">ไม่มีรายการในคิว</li>}
       </ul>
+      {pending ? (
+        <div className="rounded-xl border p-4" role="group" aria-label="ระบุเหตุผลการตัดสิน">
+          <p className="font-semibold">
+            {pending.decision === 'REJECTED' ? 'ตีกลับสลิปพร้อมเหตุผล' : 'ยืนยันอนุมัติสลิป'} · #{pending.id}
+          </p>
+          <label className="mt-2 block text-sm">
+            Reason Code (Schema)
+            <select
+              className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+              value={pending.reasonCode}
+              onChange={(event) =>
+                setPending((current) =>
+                  current ? { ...current, reasonCode: event.target.value } : current,
+                )
+              }
+            >
+              {ADMIN_MUTATION_REASON_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="mt-2 block text-sm">
+            หมายเหตุสั้นๆ {pending.decision === 'REJECTED' ? '(บังคับ)' : '(ไม่บังคับ)'}
+            <input
+              type="text"
+              maxLength={200}
+              className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+              value={pending.note}
+              onChange={(event) =>
+                setPending((current) =>
+                  current ? { ...current, note: event.target.value } : current,
+                )
+              }
+            />
+          </label>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              className="rounded-lg border px-4 py-2 text-sm"
+              onClick={() => void override(pending)}
+            >
+              {busy ? 'กำลังบันทึก…' : stepUp.isVerified ? 'ยืนยันคำตัดสิน' : 'ยืนยันด้วย Step-Up'}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              className="rounded-lg border px-4 py-2 text-sm"
+              onClick={() => setPending(null)}
+            >
+              ยกเลิก
+            </button>
+          </div>
+        </div>
+      ) : null}
       <StepUpAuthSheet
         open={stepUpOpen}
         headerVerified={false}

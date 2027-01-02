@@ -45,13 +45,24 @@ export function AdminHqShell({ children, tenant, badges, showBottomNav = true }:
     };
   }, []);
 
+  const content = <div id="admin-main-content">{children}</div>;
+
   return (
     <div data-admin-hq-shell="true" data-tenant-isolation={activeTenant}>
-      <StateBoundary state={shell.viewState}>
-        <main id="admin-main-content">{children}</main>
+      <StateBoundary
+        state={shell.viewState}
+        idleContent={content}
+        onRetry={() => shell.setViewState('IDLE')}
+        errorMessage="ไม่สามารถแสดง Admin HQ ได้ กรุณาลองใหม่อีกครั้ง"
+      >
+        {content}
       </StateBoundary>
-      <div className={styles.adminContentSpacer} aria-hidden="true" />
-      {showBottomNav ? <AdminBottomNav tenant={activeTenant} badges={badges} /> : null}
+      {showBottomNav ? (
+        <>
+          <div className={styles.adminContentSpacer} aria-hidden="true" />
+          <AdminBottomNav tenant={activeTenant} badges={badges} />
+        </>
+      ) : null}
     </div>
   );
 }

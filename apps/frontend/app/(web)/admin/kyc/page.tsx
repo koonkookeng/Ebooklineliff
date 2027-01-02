@@ -3,6 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { SovereignFrame } from '../../../../components/dashboard/SovereignFrame';
+import { KycDecisionControls } from '../../../../presentation/admin-hq/KycDecisionControls';
 import s from '../../../../components/dashboard/dashboard.module.css';
 
 interface KycRow {
@@ -13,8 +14,11 @@ interface KycRow {
   createdAt: string;
 }
 
-async function adminJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(path, { ...init, cache: 'no-store' });
+async function adminJson<T>(path: string): Promise<T> {
+  const r = await fetch(path, {
+    cache: 'no-store',
+    headers: { Accept: 'application/json', 'X-Persona-Type': 'ADMIN_HQ' },
+  });
   const body = (await r.json().catch(() => ({}))) as T & { error?: string };
   if (!r.ok) throw new Error((body as { error?: string }).error ?? `HTTP ${r.status}`);
   return body as T;
@@ -25,7 +29,6 @@ function AdminKycInner() {
   const slug = params.get('tenant') ?? 'default';
   const [rows, setRows] = useState<KycRow[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -37,25 +40,6 @@ function AdminKycInner() {
   }, [slug]);
 
   useEffect(() => { void load(); }, [load]);
-
-  async function decide(kycId: string, status: 'VERIFIED' | 'REJECTED' | 'ACTION_REQUIRED') {
-    setBusyId(kycId);
-    setMsg(null);
-    try {
-      const reason = status === 'REJECTED' ? window.prompt('เหตุผลปฏิเสธ (PDPA-actionable)') ?? '' : '';
-      await adminJson(`/api/v1/admin/kyc/decide?tenant=${encodeURIComponent(slug)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kycId, status, rejectionReason: reason || undefined }),
-      });
-      setMsg(`อัปเดต ${kycId} → ${status}`);
-      await load();
-    } catch (e) {
-      setMsg(`ERROR: ${(e as Error).message}`);
-    } finally {
-      setBusyId(null);
-    }
-  }
 
   return (
     <SovereignFrame
@@ -90,11 +74,15 @@ function AdminKycInner() {
                   <td><span className={`${s.badge} ${s.badgeWarn}`}>{r.status}</span></td>
                   <td>{new Date(r.createdAt).toLocaleString('th-TH')}</td>
                   <td>
-                    <div className={s.actions}>
-                      <button type="button" className={s.btnSecondary} disabled={busyId === r.id} onClick={() => void decide(r.id, 'VERIFIED')}>อนุมัติ</button>
-                      <button type="button" className={s.btnGhost} disabled={busyId === r.id} onClick={() => void decide(r.id, 'ACTION_REQUIRED')}>ขอข้อมูลเพิ่ม</button>
-                      <button type="button" className={s.btnGhost} disabled={busyId === r.id} onClick={() => void decide(r.id, 'REJECTED')} style={{ color: '#fca5a5' }}>ปฏิเสธ</button>
-                    </div>
+                    <KycDecisionControls
+                      tenant={slug}
+                      kycId={r.id}
+                      onDone={async (done) => {
+                        setMsg(done);
+                        await load();
+                      }}
+                      onError={(err) => setMsg(`ERROR: ${err}`)}
+                    />
                   </td>
                 </tr>
               ))}

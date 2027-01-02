@@ -21,6 +21,11 @@ export const PWA_OFFLINE_FALLBACK_PATH = '/offline';
 export const PwaPersonaEnum = z.enum(['CLIENT', 'CREATOR', 'ADMIN']);
 export type PwaPersona = z.infer<typeof PwaPersonaEnum>;
 
+// Phase 170: Admin HQ cross-persona/governance requests identify as ADMIN_HQ
+// on the wire while keeping the three-shell PwaPersona enum unchanged.
+export const PwaContextPersonaEnum = z.enum(['CLIENT', 'CREATOR', 'ADMIN', 'ADMIN_HQ']);
+export type PwaContextPersona = z.infer<typeof PwaContextPersonaEnum>;
+
 export const AppViewStateEnum = z.enum(['LIFF_INIT', 'IDLE', 'LOADING', 'SUCCESS', 'ERROR']);
 export type AppViewState = z.infer<typeof AppViewStateEnum>;
 
@@ -39,7 +44,7 @@ export const PWA_CONTEXT_HEADER_NAMES = [
 export type PwaContextHeaderName = (typeof PWA_CONTEXT_HEADER_NAMES)[number];
 
 export const PwaContextHeadersSchema = z.object({
-  'X-Persona-Type': PwaPersonaEnum,
+  'X-Persona-Type': PwaContextPersonaEnum,
   'X-2FA-Verified': z.enum(['true', 'false']),
   'X-Locale': z.string().min(1),
   'X-Currency': z.string().min(1),
@@ -57,7 +62,7 @@ export function hasAllPwaContextHeaders(headers: Record<string, unknown>): boole
 }
 
 export function buildPwaContextHeaders(input: {
-  persona: PwaPersona;
+  persona: PwaContextPersona;
   idempotencyKey: string;
   twoFactorVerified?: boolean;
   locale?: string;

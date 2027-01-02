@@ -9,7 +9,7 @@
 'use client';
 
 import React, { Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { LiffShell } from '../../platform/presentation/liff-shell';
 import { WebShell } from '../../platform/presentation/web-shell';
 import { useShell } from '../../platform/application/use-shell';
@@ -53,6 +53,10 @@ function LiffSegmentInner({ children }: { children: React.ReactNode }) {
   const tenantId = params.get('tenant') ?? 'default';
   const liffId = resolveLiffId(tenantId);
   const shell = useShell();
+  const pathname = usePathname() ?? '/';
+  // Admin-owned routes hosted in the LIFF segment (e.g. /sandbox) still use
+  // the Admin HQ shell; all client routes keep the CLIENT template.
+  const persona = pathname.startsWith('/sandbox') ? 'ADMIN' : 'CLIENT';
   // Detection runs in the first effect (PlatformProvider). Until then the
   // lightweight Web shell is the neutral choice: it never mounts LIFF
   // providers in a normal browser, and LINE users swap to LiffShell one frame
@@ -61,7 +65,7 @@ function LiffSegmentInner({ children }: { children: React.ReactNode }) {
   // workspace) wraps every non-immersive client route; immersive
   // reader/player/quiz/live/checkout routes render bare inside it.
   const templated = (
-    <PersonaMainTemplate persona="CLIENT">
+    <PersonaMainTemplate persona={persona}>
       {children}
       <MiniPlayerHost />
       <PushAlertHost />

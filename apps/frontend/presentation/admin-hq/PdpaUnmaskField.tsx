@@ -7,14 +7,18 @@
 //   append-only audit event, and auto re-masks on expiry/logout/tenant switch.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ADMIN_MUTATION_REASON_CODES,
   PDPA_UNMASK_LEASE_MS,
   maskPdpaField,
+  validateReasonCode,
   type AdminMaskableField,
 } from '../../domain/admin-hq/admin-hq.types';
 import {
   PdpaUnmaskLease,
   type PdpaUnmaskAuditEvent,
 } from '../../application/admin-hq/pdpa-unmask-lease';
+import { StepUpAuthSheet } from '../client-pwa/StepUpAuthSheet';
+import { useStepUpAuthOptional } from './StepUpAuthProvider';
 import styles from './admin-hq.module.css';
 
 export interface PdpaUnmaskFieldProps {
@@ -50,6 +54,11 @@ export function PdpaUnmaskField({
   const [watermark, setWatermark] = useState<string | null>(null);
   const [traceId, setTraceId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selectedReason, setSelectedReason] = useState<string>(
+    validateReasonCode(reasonCode) ? reasonCode : 'PDPA_UNMASK_JUSTIFIED',
+  );
+  const [stepUpOpen, setStepUpOpen] = useState(false);
+  const stepUpAuth = useStepUpAuthOptional();
 
   const clearLease = useCallback((reason: string) => {
     leaseRef.current?.clear(reason);
@@ -65,11 +74,18 @@ export function PdpaUnmaskField({
     function onLogout() {
       clearLease('LOGOUT');
     }
+    function onVisibilityChange() {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        clearLease('VISIBILITY_HIDDEN');
+      }
+    }
     window.addEventListener('pwa-tenant-switch', onTenantSwitch);
     window.addEventListener('omni-apex-logout', onLogout);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       window.removeEventListener('pwa-tenant-switch', onTenantSwitch);
       window.removeEventListener('omni-apex-logout', onLogout);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [clearLease]);
 
@@ -91,8 +107,7 @@ export function PdpaUnmaskField({
 
   useEffect(() => () => leaseRef.current?.clear('UNMOUNT'), []);
 
-  async function requestUnmask() {
-    setError(null);
+  async function performUnmask() {
     try {
       const lease = leaseRef.current;
       if (!lease) return;
@@ -100,7 +115,7 @@ export function PdpaUnmaskField({
         actorId,
         targetUserId,
         field,
-        reasonCode,
+        reasonCode: selectedReason,
       });
       setActive(state.active);
       setRemainingMs(lease.remainingMs());
@@ -110,6 +125,19 @@ export function PdpaUnmaskField({
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'ไม่สามารถปลดล็อกได้');
     }
+  }
+
+  function requestUnmask() {
+    setError(null);
+    if (!validateReasonCode(selectedReason)) {
+      setError('ต้องเลือกเหตุผล (reasonCode) ตาม schema ก่อนปลดล็อกข้อมูล PDPA');
+      return;
+    }
+    if (stepUpAuth && !stepUpAuth.isVerified) {
+      setStepUpOpen(true);
+      return;
+    }
+    void performUnmask();
   }
 
   const masked = maskPdpaField(field, value);
@@ -138,15 +166,40 @@ export function PdpaUnmaskField({
           </button>
         </>
       ) : (
-        <button
-          type="button"
-          className={styles.unmaskButton}
-          onClick={() => void requestUnmask()}
-          aria-label={`ปลดล็อก ${label ?? field} ชั่วคราว 30 วินาที`}
-        >
-          Unmask 30s
-        </button>
+        <>
+          <select
+            aria-label={`เหตุผลการปลดล็อก ${label ?? field}`}
+            value={selectedReason}
+            onChange={(event) => setSelectedReason(event.target.value)}
+            className={styles.unmaskReasonSelect}
+          >
+            {ADMIN_MUTATION_REASON_CODES.map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className={styles.unmaskButton}
+            onClick={() => requestUnmask()}
+            aria-label={`ปลดล็อก ${label ?? field} ชั่วคราว 30 วินาที`}
+          >
+            Unmask 30s
+          </button>
+        </>
       )}
+      <StepUpAuthSheet
+        open={stepUpOpen}
+        headerVerified={false}
+        title="ยืนยัน Step-Up ก่อนปลดล็อกข้อมูล PDPA (30 วินาที)"
+        onVerified={() => {
+          stepUpAuth?.markVerified();
+          setStepUpOpen(false);
+          void performUnmask();
+        }}
+        onCancel={() => setStepUpOpen(false)}
+      />
       {error ? (
         <span role="alert" style={{ color: '#fda4af', fontSize: 12 }}>
           {error}

@@ -3,6 +3,7 @@
 import { backendBaseUrl } from '../../../../../../lib/backend-url';
 import { NextResponse } from 'next/server';
 import { clientIpHeaders } from '@/lib/client-ip';
+import { forwardContextHeaders } from '@/lib/context-headers';
 
 export async function POST(req: Request) {
   const backend = backendBaseUrl();
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(`${backend}/api/v1/admin/kyc/decide`, {
       method: 'POST',
-      headers: { ...(h), ...clientIpHeaders(req) },
+      headers: { ...(h), ...forwardContextHeaders(req), ...clientIpHeaders(req) },
       body: JSON.stringify(body),
     });
     return NextResponse.json(await res.json().catch(() => null), { status: res.status });

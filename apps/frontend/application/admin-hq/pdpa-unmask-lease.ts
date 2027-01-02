@@ -42,6 +42,16 @@ export const EMPTY_UNMASK_STATE: UnmaskLeaseState = {
   watermark: null,
 };
 
+function fallbackSha256Hex(input: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < input.length; i += 1) {
+    h1 = Math.imul(h1 ^ input.charCodeAt(i), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ input.charCodeAt(input.length - 1 - i), 0x811c9dc5) >>> 0;
+  }
+  return `${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`.repeat(4).slice(0, 64);
+}
+
 export async function sha256Hex(input: string): Promise<string> {
   try {
     const subtle = globalThis.crypto?.subtle;
@@ -55,13 +65,11 @@ export async function sha256Hex(input: string): Promise<string> {
   } catch {
     // fall through to deterministic non-crypto fallback (UI audit fingerprint)
   }
-  let h1 = 0x811c9dc5;
-  let h2 = 0x01000193;
-  for (let i = 0; i < input.length; i += 1) {
-    h1 = Math.imul(h1 ^ input.charCodeAt(i), 0x01000193) >>> 0;
-    h2 = Math.imul(h2 ^ input.charCodeAt(input.length - 1 - i), 0x811c9dc5) >>> 0;
-  }
-  return `${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`.repeat(4).slice(0, 64);
+  return fallbackSha256Hex(input);
+}
+
+export function sha256SyncDigest(input: string): string {
+  return fallbackSha256Hex(input);
 }
 
 function defaultTraceId(): string {
@@ -141,6 +149,7 @@ export class PdpaUnmaskLease {
   tick(): boolean {
     if (!this.state.active || this.state.expiresAt === null) return false;
     if (this.now() < this.state.expiresAt) return true;
+    const at = this.now();
     const expired = {
       ...this.state,
       traceId: this.state.traceId ?? this.traceIdFactory(),
@@ -154,8 +163,10 @@ export class PdpaUnmaskLease {
         field: expired.field ?? 'generic',
         reasonCode: 'LEASE_EXPIRED_30S',
         traceId: expired.traceId,
-        sha256Digest: '',
-        at: this.now(),
+        sha256Digest: fallbackSha256Hex(
+          `${expired.traceId}|PDPA_UNMASK_EXPIRED|${expired.targetUserId ?? 'unknown'}|${expired.field ?? 'generic'}|${at}`,
+        ),
+        at,
       });
     }
     return false;
@@ -165,6 +176,7 @@ export class PdpaUnmaskLease {
   clear(reason = 'MANUAL_REMASK'): void {
     if (!this.state.active) return;
     const previous = this.state;
+    const at = this.now();
     this.state = { ...EMPTY_UNMASK_STATE };
     if (this.audit && previous.traceId) {
       void this.audit({
@@ -174,8 +186,10 @@ export class PdpaUnmaskLease {
         field: previous.field ?? 'generic',
         reasonCode: reason,
         traceId: previous.traceId,
-        sha256Digest: '',
-        at: this.now(),
+        sha256Digest: fallbackSha256Hex(
+          `${previous.traceId}|PDPA_REMASKED|${reason}|${previous.targetUserId ?? 'unknown'}|${previous.field ?? 'generic'}|${at}`,
+        ),
+        at,
       });
     }
   }

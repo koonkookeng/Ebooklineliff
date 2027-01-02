@@ -7,6 +7,12 @@
 
 import React, { useState } from 'react';
 import { PdpaUnmaskField } from '@/presentation/admin-hq/PdpaUnmaskField';
+import { useTenantShell } from '@/components/app-shell/TenantShellProvider';
+import {
+  createAdminApi,
+  newAdminIdempotencyKey,
+} from '@/infrastructure/admin-hq/admin-api-client';
+import type { PdpaUnmaskAuditEvent } from '@/application/admin-hq/pdpa-unmask-lease';
 import { ReadingHeatmap } from './ReadingHeatmap';
 import { VideoProgressList } from './VideoProgressList';
 import { SecurityAuditTable } from './SecurityAuditTable';
@@ -39,6 +45,7 @@ const RISK_BADGE: Record<string, string> = {
 };
 
 export const User360InspectorView: React.FC<User360InspectorViewProps> = ({ profile, onChanged, onToast, onError }) => {
+  const { tenantId } = useTenantShell();
   const [tab, setTab] = useState<Tab>('overview');
   const [busy, setBusy] = useState(false);
   const [heatEbookId, setHeatEbookId] = useState(profile.recentReadingLogs[0]?.ebookId ?? '');
@@ -87,6 +94,28 @@ export const User360InspectorView: React.FC<User360InspectorViewProps> = ({ prof
     }
   };
 
+  const recordPdpaAudit = async (event: PdpaUnmaskAuditEvent): Promise<void> => {
+    try {
+      await createAdminApi({ tenantId, actorId: event.actorId }).recordUnmaskAudit(
+        {
+          targetUserId: event.targetUserId,
+          field: event.field,
+          reasonCode: event.reasonCode,
+          traceId: event.traceId,
+          sha256Digest: event.sha256Digest,
+        },
+        {
+          idempotencyKey: newAdminIdempotencyKey(),
+          stepUpVerified: true,
+          reasonCode: event.reasonCode,
+          traceId: event.traceId,
+        },
+      );
+    } catch {
+      // Audit append is append-only/best-effort; local trace remains visible.
+    }
+  };
+
   const tabs: Array<{ id: Tab; label: string }> = [
     { id: 'overview', label: 'Overview & RFM' },
     { id: 'reading', label: 'E-Book Heatmap' },
@@ -112,6 +141,7 @@ export const User360InspectorView: React.FC<User360InspectorViewProps> = ({ prof
               value={profile.email}
               targetUserId={profile.userId}
               actorId="admin"
+              onAudit={recordPdpaAudit}
             />
             <PdpaUnmaskField
               field="generic"
@@ -119,6 +149,7 @@ export const User360InspectorView: React.FC<User360InspectorViewProps> = ({ prof
               value={profile.lineUserId}
               targetUserId={profile.userId}
               actorId="admin"
+              onAudit={recordPdpaAudit}
             />
           </div>
         </div>

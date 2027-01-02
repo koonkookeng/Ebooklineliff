@@ -1,6 +1,6 @@
 // SSOT Phase 170 §5 — Admin HQ API client & sensitive-memory guard
 // Canonical: apps/frontend/infrastructure/admin-hq/admin-api-client.ts
-// - Persona ADMIN_HQ/ADMIN + all 6 context headers on every mutation with
+// - Persona ADMIN_HQ + all 6 context headers on every mutation with
 //   X-Idempotency-Key, Step-Up enforcement for sensitive actions, and
 //   zero CacheStorage/IndexedDB persistence for finance/KYC/PDPA data.
 //   6 Context Headers: X-Persona-Type, X-2FA-Verified, X-Locale, X-Currency,
@@ -95,7 +95,7 @@ export function buildAdminHeaders(input: {
 }): Record<string, string> {
   return {
     ...buildPwaContextHeaders({
-      persona: 'ADMIN',
+      persona: 'ADMIN_HQ',
       idempotencyKey: input.idempotencyKey,
       twoFactorVerified: input.stepUpVerified,
       locale: input.locale,
@@ -103,7 +103,7 @@ export function buildAdminHeaders(input: {
       country: input.country,
     }),
     'X-Tenant-Id': input.tenantId,
-    ...(input.traceId ? { 'X-Trace-Id': input.traceId } : {}),
+    'X-Trace-Id': input.traceId ?? newAdminTraceId(),
   };
 }
 
@@ -112,7 +112,7 @@ function blocked(error: string): ApiResponse<never> {
 }
 
 export function createAdminApi(options: AdminApiOptions) {
-  const persona = 'ADMIN' as const;
+  const persona = 'ADMIN_HQ' as const;
   const base = {
     personaType: persona,
     locale: options.locale,
@@ -184,8 +184,8 @@ export function createAdminApi(options: AdminApiOptions) {
         `/api/v1/admin/finance/slips/${encodeURIComponent(slipId)}/override?tenant=${encodeURIComponent(options.tenantId)}`,
         'POST',
         { decision: body.decision, reasonCode: body.reasonCode, note: body.note, tenantId: options.tenantId },
-        meta,
-        { requireStepUp: true, requireReason: false },
+        { ...meta, reasonCode: meta.reasonCode ?? body.reasonCode },
+        { requireStepUp: true, requireReason: true },
       );
     },
 
@@ -199,8 +199,8 @@ export function createAdminApi(options: AdminApiOptions) {
         `/api/v1/admin/kyc/decide?tenant=${encodeURIComponent(options.tenantId)}`,
         'POST',
         { ...body, tenantId: options.tenantId },
-        meta,
-        { requireStepUp: true },
+        { ...meta, reasonCode: meta.reasonCode ?? body.reasonCode },
+        { requireStepUp: true, requireReason: true },
       );
     },
 
@@ -215,16 +215,27 @@ export function createAdminApi(options: AdminApiOptions) {
       },
       meta: AdminMutationMeta,
     ) {
-      return mutate<AdminAuditRecord>(
+      if (!body.sha256Digest || body.sha256Digest.length < 32) {
+        return Promise.resolve(blocked('SHA256_DIGEST_REQUIRED'));
+      }
+      return mutate<{ id: string; sequenceNumber: string | number; currentHash: string }>(
         `/api/v1/admin/audit/append?tenant=${encodeURIComponent(options.tenantId)}`,
         'POST',
         {
-          action: 'PDPA_UNMASK',
-          ...body,
-          actorId: options.actorId,
-          tenantId: options.tenantId,
+          actionCategory: 'PDPA',
+          actionName: 'PDPA_UNMASK',
+          targetEntity: 'USER',
+          targetEntityId: body.targetUserId,
+          payloadAfter: {
+            actorId: options.actorId,
+            tenantId: options.tenantId,
+            field: body.field,
+            reasonCode: body.reasonCode,
+            traceId: body.traceId,
+            sha256Digest: body.sha256Digest,
+          },
         },
-        { ...meta, reasonCode: meta.reasonCode ?? body.reasonCode },
+        { ...meta, traceId: meta.traceId ?? body.traceId, reasonCode: meta.reasonCode ?? body.reasonCode },
         { requireStepUp: true, requireReason: true },
       );
     },
@@ -259,8 +270,31 @@ export function newAdminIdempotencyKey(): string {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
       return crypto.randomUUID();
     }
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      return `idem-${hex}`;
+    }
   } catch {
     // fall through
   }
-  return `idem-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return `idem-${Date.now().toString(36)}`;
+}
+
+export function newAdminTraceId(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return `admin-${crypto.randomUUID()}`;
+    }
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(12);
+      crypto.getRandomValues(bytes);
+      const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      return `admin-${hex}`;
+    }
+  } catch {
+    // fall through
+  }
+  return `admin-${Date.now().toString(36)}`;
 }
