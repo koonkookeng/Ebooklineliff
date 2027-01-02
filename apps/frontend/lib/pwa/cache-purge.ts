@@ -6,10 +6,52 @@
 // - Zero new deps; all external APIs are injectable for tests.
 'use client';
 
-import { PWA_CACHE_PURGE_PREFIXES, type PwaPersona } from '@repo/shared';
+import { PWA_CACHE_PURGE_PREFIXES, buildPwaContextHeaders, type PwaPersona } from '@repo/shared';
 import { purgePwaIdb } from './pwa-idb';
 import { clearAppBadge, unsubscribePwaPush } from './push-subscription';
 import { clearClientDb } from '../../infrastructure/client-pwa/idb-client';
+import { newIdempotencyKey } from '../context-headers';
+
+/** Phase 171: delete the current push subscription server-side with 6 headers. */
+async function revokeNotificationSubscription(persona: PwaPersona = 'CLIENT'): Promise<boolean> {
+  if (typeof fetch === 'undefined') return false;
+  try {
+    const res = await fetch('/api/notifications/subscriptions/current', {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: {
+        accept: 'application/json',
+        ...buildPwaContextHeaders({
+          persona,
+          idempotencyKey: newIdempotencyKey(),
+          twoFactorVerified: true,
+        }),
+      },
+    });
+    return res.ok;
+  } catch {
+    // Offline logout: server-side cleanup is idempotent on next login.
+    return false;
+  }
+}
+
+/** Phase 169/171: drop tenant-bound IndexedDB stores (chunks + notification outbox). */
+async function purgeTenantIndexedDatabases(): Promise<void> {
+  if (typeof indexedDB === 'undefined' || typeof indexedDB.deleteDatabase !== 'function') return;
+  for (const name of ['omni-apex-chunk-v1', 'omni-apex-notifications-v1']) {
+    await new Promise<void>((resolve) => {
+      try {
+        const req = indexedDB.deleteDatabase(name);
+        req.onsuccess = () => resolve();
+        req.onerror = () => resolve();
+        req.onblocked = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+}
 
 export type PurgeReason = 'logout' | 'tenant-switch';
 
@@ -20,6 +62,8 @@ export interface PurgePwaDeps {
   unsubscribePush?: (options: { notifyBackend?: boolean; persona?: PwaPersona }) => Promise<boolean>;
   clearBadge?: () => Promise<void>;
   postToServiceWorker?: (message: unknown) => void;
+  revokeNotifications?: () => Promise<boolean>;
+  purgeTenantDbs?: () => Promise<void>;
 }
 
 export interface PurgePwaResult {
@@ -100,6 +144,18 @@ export async function purgePwaUserData(
   } catch {
     // best-effort: private mode / unsupported IDB
   }
+  // Phase 169/171: delete chunk manifests + notification outbox scoped to old user.
+  try {
+    await withTimeout((deps.purgeTenantDbs ?? purgeTenantIndexedDatabases)(), 1500, undefined);
+  } catch {
+    // best-effort
+  }
+  // Phase 171: DELETE /api/notifications/subscriptions/current with idempotency key.
+  try {
+    await withTimeout((deps.revokeNotifications ?? revokeNotificationSubscription)(), 1500, false);
+  } catch {
+    // best-effort
+  }
   let pushUnsubscribed = false;
   try {
     pushUnsubscribed = await withTimeout(
@@ -126,5 +182,14 @@ export async function purgePwaUserData(
   } catch {
     // storage blocked
   }
+  // Phase 171: notify open tabs + SW to clear badge and notification state.
+  try {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('omni-apex-logout', { detail: { reason } }));
+    }
+  } catch {
+    // CustomEvent unavailable
+  }
+  post({ type: 'PWA_LOGOUT_CLEANUP', reason });
   return { reason, deletedCaches, idbPurged, pushUnsubscribed, badgeCleared };
 }

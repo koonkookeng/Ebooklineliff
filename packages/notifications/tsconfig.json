@@ -1,0 +1,23 @@
+{
+  "extends": "../tsconfig/base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "isolatedModules": false,
+    "jsx": "preserve",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "baseUrl": "../..",
+    "paths": {
+      "react": ["apps/frontend/node_modules/@types/react"],
+      "react/jsx-runtime": ["apps/frontend/node_modules/@types/react/jsx-runtime"],
+      "react/jsx-dev-runtime": ["apps/frontend/node_modules/@types/react/jsx-dev-runtime"]
+    }
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

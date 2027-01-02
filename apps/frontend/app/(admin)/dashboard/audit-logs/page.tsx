@@ -11,6 +11,8 @@ import { useSearchParams } from 'next/navigation';
 import { AdminAuditConsoleViewer } from '@/components/admin/audit-log-viewer';
 import { auditApi, type AuditLogView, type AuditUiState } from '@/lib/audit/audit-client';
 import { SovereignFrame } from '@/components/dashboard/SovereignFrame';
+import { AuditDrawer } from '@/presentation/admin-hq/AuditDrawer';
+import type { AdminAuditTimelineEntry } from '@/domain/admin-hq/admin-hq.types';
 import st from '@/components/dashboard/dashboard.module.css';
 
 function AuditConsoleInner() {
@@ -25,6 +27,7 @@ function AuditConsoleInner() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [category, setCategory] = useState('');
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const generationRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -113,6 +116,14 @@ function AuditConsoleInner() {
               <option value="SYSTEM_CONFIGURATION">SYSTEM_CONFIGURATION</option>
               <option value="ENTITLEMENT_GRANT">ENTITLEMENT_GRANT</option>
             </select>
+            <button
+              type="button"
+              className={st.btnSecondary}
+              onClick={() => setDrawerOpen(true)}
+              data-open-audit-drawer="true"
+            >
+              เปิด Audit Drawer
+            </button>
           </label>
         </div>
         <div className={st.panelBody}>
@@ -129,6 +140,22 @@ function AuditConsoleInner() {
           />
         </div>
       </section>
+      <AuditDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        entries={logs.map<AdminAuditTimelineEntry>((log) => ({
+          id: log.id,
+          actorId: log.actorId,
+          role: log.actorRole,
+          action: `${log.actionCategory}:${log.actionName}`,
+          targetId: log.targetEntityId ?? log.targetEntity,
+          traceId: `audit-${log.sequenceNumber}`,
+          sha256Digest: log.currentHash,
+          beforeDiffHash: log.previousHash,
+          afterDiffHash: log.currentHash,
+          createdAt: log.createdAt,
+        }))}
+      />
     </SovereignFrame>
   );
 }

@@ -11,6 +11,9 @@ import {
   type FinanceUiState,
   type SlipAuditRow,
 } from '@/lib/finance/receiving-bank-client';
+import { useStepUpAuth } from '@/application/client-pwa/use-step-up-auth';
+import { StepUpAuthSheet } from '@/presentation/client-pwa/StepUpAuthSheet';
+import { createAdminApi, newAdminIdempotencyKey } from '@/infrastructure/admin-hq/admin-api-client';
 
 type ManualDecision = 'AUTO_APPROVED' | 'APPROVED_BY_GRACE' | 'REJECTED';
 
@@ -20,6 +23,8 @@ export function SlipAuditWorkbench({ tenant }: { tenant: string }) {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const stepUp = useStepUpAuth();
+  const [stepUpOpen, setStepUpOpen] = useState(false);
 
   const load = useCallback(async () => {
     setState('LOADING');
@@ -38,11 +43,24 @@ export function SlipAuditWorkbench({ tenant }: { tenant: string }) {
   }, [load]);
 
   async function override(id: string, decision: ManualDecision): Promise<void> {
+    if (!stepUp.isVerified) {
+      setStepUpOpen(true);
+      return;
+    }
     const reason = window.prompt('เหตุผลการตัดสิน (บันทึกใน Audit Log)', decision === 'REJECTED' ? 'สลิปไม่ผ่านการตรวจ' : 'ตรวจสอบด้วยมนุษย์แล้ว');
     if (reason === null) return;
     setBusy(true);
     try {
-      await receivingBankApi(tenant).override(id, decision, reason);
+      // Phase 170: Approve/Reject requires Step-Up + 6 context headers + idempotency.
+      const mapped = decision === 'REJECTED' ? 'REJECT' : 'APPROVE';
+      const reasonCode =
+        decision === 'APPROVED_BY_GRACE' ? 'SLIP_HR06_GRACE_APPROVAL' : 'SLIP_MISMATCH_MANUAL_REVIEW';
+      const res = await createAdminApi({ tenantId: tenant, actorId: 'admin' }).decideSlip(
+        id,
+        { decision: mapped, reasonCode, note: reason },
+        { idempotencyKey: newAdminIdempotencyKey(), stepUpVerified: true },
+      );
+      if (!res.ok) throw new Error(res.error ?? `override failed (${res.status})`);
       setMessage(`บันทึกผลตรวจ manual แล้ว: ${decision}`);
       await load();
       setState('SUCCESS');
@@ -145,6 +163,16 @@ export function SlipAuditWorkbench({ tenant }: { tenant: string }) {
         ))}
         {rows.length === 0 && state !== 'LOADING' && <li className="text-slate-500">ไม่มีรายการในคิว</li>}
       </ul>
+      <StepUpAuthSheet
+        open={stepUpOpen}
+        headerVerified={false}
+        title="ยืนยัน Step-Up ก่อนอนุมัติ/ปฏิเสธสลิป"
+        onVerified={() => {
+          stepUp.markVerified();
+          setStepUpOpen(false);
+        }}
+        onCancel={() => setStepUpOpen(false)}
+      />
     </section>
   );
 }

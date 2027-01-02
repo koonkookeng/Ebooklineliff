@@ -5,6 +5,7 @@
 import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { SlipAuditWorkbench } from '@/components/finance/SlipAuditWorkbench';
+import { QuickTriagePanel } from '@/presentation/admin-hq/QuickTriagePanel';
 import { SovereignFrame } from '@/components/dashboard/SovereignFrame';
 import st from '@/components/dashboard/dashboard.module.css';
 
@@ -27,6 +28,17 @@ function SlipReviewInner() {
       <section className={st.panel}>
         <div className={st.panelHeader}><div><h2 className={st.panelTitle}>Slip Audit Workbench</h2><p className={st.panelSub}>Tenant: <span className={st.mono}>{tenant}</span></p></div></div>
         <div className={st.panelBody}><SlipAuditWorkbench tenant={tenant} /></div>
+      </section>
+      <section className={st.panel}>
+        <div className={st.panelHeader}>
+          <div>
+            <h2 className={st.panelTitle}>Quick Triage (Mobile-First)</h2>
+            <p className={st.panelSub}>เคสด่วนทีละรายการ · ปุ่มตัดสินใจ ≥48px · Step-Up ทุกครั้ง</p>
+          </div>
+        </div>
+        <div className={st.panelBody}>
+          <QuickTriagePanel tenant={tenant} />
+        </div>
       </section>
     </SovereignFrame>
   );

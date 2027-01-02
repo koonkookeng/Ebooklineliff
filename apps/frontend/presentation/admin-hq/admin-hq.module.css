@@ -1,0 +1,452 @@
+/* SSOT Phase 170 — Admin HQ PWA presentation styles
+   Canonical: apps/frontend/presentation/admin-hq/admin-hq.module.css
+   Breakpoints: 390px quick triage / 1024px split drawer / 1440px 240+300. */
+
+.adminBottomNav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 70;
+  background: #0b1220;
+  border-top: 1px solid rgba(148, 163, 184, 0.25);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  min-height: 56px;
+}
+
+.adminBottomList {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adminBottomLink {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 6px 2px;
+  color: #93a7bf;
+  font-size: 10.5px;
+  text-align: center;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.adminBottomLinkActive {
+  color: #10b981;
+  font-weight: 700;
+}
+
+.adminBottomLink:focus-visible,
+.adminButton:focus-visible,
+.triageButton:focus-visible,
+.unmaskButton:focus-visible,
+.gridLoadMore:focus-visible,
+.drawerClose:focus-visible {
+  outline: 2px solid #D4AF37;
+  outline-offset: 2px;
+}
+
+.adminBottomIcon {
+  width: 22px;
+  height: 22px;
+}
+
+.adminBottomBadge {
+  position: absolute;
+  top: 4px;
+  right: 12px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.adminBottomItem {
+  position: relative;
+}
+
+.adminContentSpacer {
+  height: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------- Virtualized DataGridPro ---------- */
+.gridWrap {
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 12px;
+  background: #0b1220;
+  color: #e8eef7;
+  overflow: hidden;
+}
+
+.gridHeader {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+  background: #111b2e;
+  font-size: 12px;
+  font-weight: 700;
+  color: #cbd5e1;
+  overflow: hidden;
+}
+
+.gridViewport {
+  position: relative;
+  overflow: auto;
+  contain: strict;
+}
+
+.gridTable {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+
+.gridRow {
+  height: 48px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.gridRow:hover {
+  background: rgba(16, 185, 129, 0.06);
+}
+
+.gridCell {
+  padding: 0 10px;
+  height: 48px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.gridCellPinned {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #0b1220;
+  box-shadow: 2px 0 0 rgba(148, 163, 184, 0.16);
+}
+
+.gridSpacer {
+  height: 0;
+}
+
+.gridLoadMore {
+  min-height: 44px;
+  min-width: 44px;
+  width: 100%;
+  border: none;
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+  background: #111b2e;
+  color: #a7f3d0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- AuditDrawer ---------- */
+.drawerBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(2, 6, 23, 0.6);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.auditDrawer {
+  width: 100%;
+  max-height: 85vh;
+  margin-top: auto;
+  background: #111b2e;
+  color: #e8eef7;
+  border-radius: 16px 16px 0 0;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  padding: 16px;
+  overflow: auto;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.drawerHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.drawerTitle {
+  margin: 0;
+  font-size: 15px;
+}
+
+.drawerClose {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: transparent;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.drawerBadge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  font-size: 11px;
+}
+
+.auditList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auditEntry {
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 12px;
+  background: rgba(11, 18, 32, 0.65);
+}
+
+.auditMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  color: #93a7bf;
+  margin-top: 4px;
+}
+
+.auditHash {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  word-break: break-all;
+  color: #cbd5e1;
+}
+
+.copyTrace {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  background: transparent;
+  color: #fde68a;
+  cursor: pointer;
+}
+
+/* ---------- PDPA Unmask field ---------- */
+.unmaskField {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(11, 18, 32, 0.65);
+  color: #e8eef7;
+  font-size: 13px;
+}
+
+.unmaskValue {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.unmaskWatermark {
+  position: relative;
+}
+
+.unmaskWatermark::after {
+  content: attr(data-watermark);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transform: rotate(-10deg);
+  font-size: 11px;
+  color: rgba(212, 175, 55, 0.28);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.unmaskButton {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  background: rgba(212, 175, 55, 0.12);
+  color: #fde68a;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.unmaskCountdown {
+  color: #D4AF37;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* ---------- Quick Triage ---------- */
+.triageCard {
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 16px;
+  background: #111b2e;
+  color: #e8eef7;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.triageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+
+.triageBadge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+  font-size: 11px;
+}
+
+.triageEvidence {
+  border-radius: 10px;
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  background: rgba(11, 18, 32, 0.65);
+  padding: 10px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.triageActions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.triageButton {
+  min-height: 48px;
+  min-width: 48px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: #0b1220;
+  color: #e8eef7;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.triageApprove {
+  border-color: rgba(16, 185, 129, 0.6);
+  color: #6ee7b7;
+}
+
+.triageReject {
+  border-color: rgba(244, 63, 94, 0.6);
+  color: #fda4af;
+}
+
+.triageHold {
+  border-color: rgba(245, 158, 11, 0.6);
+  color: #fcd34d;
+}
+
+.triageConfirm {
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  padding: 12px;
+  background: rgba(212, 175, 55, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.triageReason {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: #0b1220;
+  color: #e8eef7;
+  padding: 6px 8px;
+}
+
+.adminButton {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: #0b1220;
+  color: #e8eef7;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+@media (min-width: 1024px) {
+  .adminBottomNav {
+    display: none;
+  }
+
+  .adminContentSpacer {
+    display: none;
+  }
+
+  .drawerBackdrop {
+    align-items: stretch;
+  }
+
+  .auditDrawer {
+    width: 50%;
+    max-height: 100vh;
+    margin-top: 0;
+    border-radius: 0;
+    border-width: 0 0 0 1px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .auditDrawer {
+    width: 420px;
+    max-width: 420px;
+  }
+}
+
+@media (max-width: 390px) {
+  .triageActions {
+    grid-template-columns: 1fr;
+  }
+
+  .triageButton {
+    min-height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gridRow,
+  .adminBottomLink {
+    transition: none;
+  }
+}

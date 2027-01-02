@@ -6,7 +6,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { financeApi, previewWithholding, type FinancialOverview } from '../../lib/finance/finance-client';
+import { financeApi, type FinancialOverview } from '../../lib/finance/finance-client';
 
 export function RealTimeWalletCard({ slug, overview }: { slug: string; overview: FinancialOverview }) {
   const [amount, setAmount] = useState('5000');
@@ -14,7 +14,6 @@ export function RealTimeWalletCard({ slug, overview }: { slug: string; overview:
   const [msg, setMsg] = useState<string | null>(null);
 
   const current = Number(amount) || 0;
-  const preview = previewWithholding(current);
   const valid = current >= 100 && current <= overview.withdrawableBalance && !busy;
 
   async function submit(e: React.FormEvent) {
@@ -55,8 +54,7 @@ export function RealTimeWalletCard({ slug, overview }: { slug: string; overview:
         {current >= 100 && (
           <div>
             <div>ยอดเงินถอนขั้นต้น: ฿{current.toFixed(2)}</div>
-            <div>หัก ภาษี ณ ที่จ่าย (3%): -฿{preview.tax.toFixed(2)}</div>
-            <div>ยอดโอนสุทธิเข้าบัญชี: ฿{preview.net.toFixed(2)}</div>
+            <div>ภาษี ณ ที่จ่ายและยอดโอนสุทธิ: คำนวณโดยเซิร์ฟเวอร์ (SSOT) เมื่อยืนยัน</div>
           </div>
         )}
         <button type="submit" disabled={!valid}>

@@ -1,0 +1,49 @@
+{
+  "ci": {
+    "collect": {
+      "url": [
+        "http://localhost:3000/",
+        "http://localhost:3000/storefront",
+        "http://localhost:3000/library",
+        "http://localhost:3000/merchant",
+        "http://localhost:3000/merchant/studio",
+        "http://localhost:3000/admin",
+        "http://localhost:3000/notifications"
+      ],
+      "numberOfRuns": 3,
+      "settings": {
+        "preset": "desktop",
+        "throttlingMethod": "simulate",
+        "chromeFlags": ["--no-sandbox", "--disable-dev-shm-usage"]
+      }
+    },
+    "assert": {
+      "assertions": {
+        "categories:performance": ["error", { "minScore": 0.9 }],
+        "categories:accessibility": ["error", { "minScore": 0.95 }],
+        "categories:best-practices": ["error", { "minScore": 0.95 }],
+        "categories:seo": ["warn", { "minScore": 0.9 }],
+        "largest-contentful-paint": ["error", { "maxNumericValue": 2500 }],
+        "cumulative-layout-shift": ["error", { "maxNumericValue": 0.1 }],
+        "interaction-to-next-paint": ["error", { "maxNumericValue": 200 }],
+        "total-byte-weight": ["warn", { "maxNumericValue": 900000 }],
+        "unused-javascript": ["warn", { "maxNumericValue": 180000 }],
+        "uses-responsive-images": ["warn", { "maxNumericValue": 0 }],
+        "service-worker": ["warn", { "minScore": 1 }]
+      }
+    },
+    "upload": {
+      "target": "filesystem",
+      "outputDir": ".lighthouseci",
+      "reportFilenamePattern": "%%{{url|slugify}}%%.%%{{datetime}}%%.%%{{ext}}%%"
+    }
+  },
+  "phase": 172,
+  "budgets": {
+    "lcpMs": 2500,
+    "cls": 0.1,
+    "inpMs": 200,
+    "clientShellFirstLoadJsGzipKb": 180,
+    "readerPeakHeapMb": 30
+  }
+}

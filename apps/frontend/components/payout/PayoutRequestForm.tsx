@@ -6,21 +6,24 @@
 'use client';
 
 import React, { useState } from 'react';
-import { previewPayout } from '../../lib/payout/payout-client';
 
 export function PayoutRequestForm(props: {
   availableBalance: number;
   bankDetails?: { bankName: string; accountNumber: string; accountName: string };
   kycVerified: boolean;
+  /** Server-authoritative preview — never calculated in the client bundle. */
+  serverPreview?: { taxAmount: number; netAmount: number; currency?: string } | null;
   onRequestSubmit: (amount: number) => Promise<void>;
 }) {
-  const { availableBalance, bankDetails, kycVerified, onRequestSubmit } = props;
+  const { availableBalance, bankDetails, kycVerified, serverPreview, onRequestSubmit } = props;
   const [amount, setAmount] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const numericAmount = parseFloat(amount) || 0;
-  const { tax: taxAmount, net: netPayable } = previewPayout(numericAmount);
+  // Phase 169 D5: WHT/net figures are rendered verbatim from the server preview.
+  const taxAmount = serverPreview?.taxAmount ?? null;
+  const netPayable = serverPreview?.netAmount ?? null;
 
   async function handleSubmit() {
     if (numericAmount < 100) {
@@ -63,12 +66,12 @@ export function PayoutRequestForm(props: {
       </div>
       <div>
         <div>
-          <span>หัก ภาษี ณ ที่จ่าย (3% e-Withholding Tax):</span>
-          <span>-฿{taxAmount.toFixed(2)}</span>
+          <span>หัก ภาษี ณ ที่จ่าย (3% e-Withholding Tax · คำนวณโดยเซิร์ฟเวอร์):</span>
+          <span>-฿{taxAmount !== null ? taxAmount.toFixed(2) : 'รอเซิร์ฟเวอร์'}</span>
         </div>
         <div>
           <span>ยอดเงินสุทธิที่จะได้รับเข้าบัญชี:</span>
-          <span>฿{netPayable > 0 ? netPayable.toFixed(2) : '0.00'}</span>
+          <span>฿{netPayable !== null && netPayable > 0 ? netPayable.toFixed(2) : netPayable !== null ? '0.00' : 'รอเซิร์ฟเวอร์'}</span>
         </div>
       </div>
       <div>

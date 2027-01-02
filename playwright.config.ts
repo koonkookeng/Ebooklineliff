@@ -2,7 +2,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
+  // Phase 149 contract keeps the default e2e suite unchanged; Phase 172 gate
+  // specs (tests/pwa/gate*.spec.ts) are selected when explicitly invoked.
   testDir: './e2e',
+  ...(process.argv.some((arg) => /tests\/pwa|gate[1-5]/i.test(arg))
+    ? { testDir: './tests/pwa' }
+    : {}),
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

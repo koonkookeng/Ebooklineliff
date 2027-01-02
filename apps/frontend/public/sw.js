@@ -18,7 +18,7 @@
  */
 'use strict';
 
-const SW_VERSION = 'zene-pwa-v167-1';
+const SW_VERSION = 'zene-pwa-v172-1';
 const STATIC_CACHE = 'static-assets-v1';
 const CATALOG_CACHE = 'tenant-catalog-v1';
 const USER_DATA_CACHE = 'tenant-user-data-v1';
@@ -38,6 +38,9 @@ const USER_DATA_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 const USER_DATA_TIMEOUT_MS = 3000;
 const MAX_MB_PER_TENANT = 150;
 const PURGE_PREFIXES = ['tenant-', 'api-'];
+// Literal NetworkOnly prefixes (Phase 167/168/170): /admin/, /finance/,
+// /api/v1/admin/, /api/v1/finance/, /api/v1/kyc/, /api/v1/clearing/,
+// /api/v1/audit/, /api/v1/payout/.
 const NETWORK_ONLY_PATTERNS = [
   /^\/checkout(?:\/|$)/,
   /^\/finance(?:\/|$)/,
@@ -61,6 +64,12 @@ const NETWORK_ONLY_PATTERNS = [
   /^\/api\/receipts(?:\/|$)/,
   /^\/api\/v1\/wallet(?:\/|$)/,
   /^\/api\/v1\/receipts(?:\/|$)/,
+  // Phase 170: clearinghouse/receiving-bank/slip/KYC/audit APIs stay NetworkOnly.
+  /^\/financial-clearinghouse(?:\/|$)/,
+  /^\/api\/v1\/clearing(?:\/|$)/,
+  /^\/api\/v1\/audit(?:\/|$)/,
+  /^\/api\/v1\/slips(?:\/|$)/,
+  /^\/api\/notifications\/subscriptions(?:\/|$)/,
 ];
 
 function tenantOf(url) {
@@ -485,6 +494,24 @@ self.addEventListener('sync', (event) => {
       })(),
     );
   }
+  // Phase 169: resumable chunk upload resume signal (page owns IndexedDB manifest).
+  if (event.tag === 'sync-chunk-upload') {
+    event.waitUntil(
+      (async () => {
+        const clients = await self.clients.matchAll({ includeUncontrolled: true });
+        for (const client of clients) client.postMessage({ type: 'CREATOR_CHUNK_UPLOAD_SYNC' });
+      })(),
+    );
+  }
+  // Phase 171: notification outbox replay (same X-Idempotency-Key per mutation).
+  if (event.tag === 'notification-outbox') {
+    event.waitUntil(
+      (async () => {
+        const clients = await self.clients.matchAll({ includeUncontrolled: true });
+        for (const client of clients) client.postMessage({ type: 'NOTIFICATION_OUTBOX_REPLAY' });
+      })(),
+    );
+  }
 });
 
 // ---------- push / notification / badging ----------
@@ -497,9 +524,28 @@ const PUSH_TRIGGERS = {
   SECURITY_ALERT: { topic: 'security_alert', url: '/security/unusual-activity', critical: true },
 };
 
+// Phase 169 Creator / Phase 170 Admin HQ trigger matrices (payloads carry refs only).
+const CREATOR_PUSH_TRIGGERS = {
+  NEW_ORDER: { topic: 'new_order', url: '/fulfillment', critical: false },
+  HLS_READY: { topic: 'hls_ready', url: '/courses/[id]/builder', critical: false },
+  PAYOUT_READY: { topic: 'payout_50tawi', url: '/seller/finance', critical: false, requiresStepUp: true },
+  LOW_STOCK: { topic: 'low_stock', url: '/inventory', critical: false },
+  KYC_APPEAL_RESULT: { topic: 'kyc_appeal', url: '/creator/appeals', critical: true },
+};
+
+const ADMIN_PUSH_TRIGGERS = {
+  DLQ_CRITICAL: { topic: 'dlq_critical', url: '/dashboard/storage-management', critical: true },
+  SLIP_MISMATCH: { topic: 'slip_mismatch', url: '/finance/slip-review', critical: false },
+  KYC_SLA_BREACH: { topic: 'kyc_sla_breach', url: '/admin/kyc-queue', critical: false },
+  DISPUTE_ESCALATED: { topic: 'dispute_escalated', url: '/dispute', critical: true },
+  PDPA_UNMASK_REQUEST: { topic: 'pdpa_unmask', url: '/dashboard/audit-logs', critical: true },
+  CIRCUIT_BREAKER_OPEN: { topic: 'security_alert', url: '/admin', critical: true },
+};
+
 function resolvePushTrigger(payload) {
   const type = typeof payload.type === 'string' ? payload.type : '';
-  const mapping = PUSH_TRIGGERS[type] || null;
+  const mapping =
+    PUSH_TRIGGERS[type] || CREATOR_PUSH_TRIGGERS[type] || ADMIN_PUSH_TRIGGERS[type] || null;
   if (!mapping) return null;
   let url = typeof payload.url === 'string' && payload.url.startsWith('/') ? payload.url : mapping.url;
   if (type === 'LIVE_STARTING' && payload.sessionId) url = `/live/${payload.sessionId}`;
@@ -507,7 +553,27 @@ function resolvePushTrigger(payload) {
   if (type === 'SLIP_ACTION_REQUIRED' && payload.orderId) {
     url = `/checkout/slip-upload?orderId=${encodeURIComponent(String(payload.orderId))}`;
   }
+  if (type === 'HLS_READY' && payload.courseId) {
+    url = `/courses/${encodeURIComponent(String(payload.courseId))}/builder`;
+  }
   return { topic: mapping.topic, url, critical: mapping.critical, type };
+}
+
+// Phase 171: cross-tab notification sync via BroadcastChannel.
+const NOTIFICATION_BC_NAME = 'omni-apex-notifications';
+let notificationChannel = null;
+try {
+  if (typeof BroadcastChannel !== 'undefined') {
+    notificationChannel = new BroadcastChannel(NOTIFICATION_BC_NAME);
+    notificationChannel.addEventListener('message', (event) => {
+      const msg = event.data || {};
+      if (msg.type === 'NOTIFICATION_BADGE_SYNC' && typeof msg.unreadCount === 'number') {
+        updateAppBadge(msg.unreadCount);
+      }
+    });
+  }
+} catch {
+  // BroadcastChannel unavailable: badge sync falls back to page polling
 }
 
 async function readPushMeta() {
@@ -629,9 +695,26 @@ self.addEventListener('push', (event) => {
       await self.registration.showNotification(title, options);
       updateAppBadge(unreadCount);
       try {
+        if (notificationChannel) {
+          notificationChannel.postMessage({
+            type: 'NOTIFICATION_PUSH_RECEIVED',
+            topic,
+            tag,
+            url,
+            unreadCount: unreadCount ?? null,
+            type_: payload.type,
+          });
+        }
+      } catch {
+        // BroadcastChannel best-effort
+      }
+      try {
         const clients = await self.clients.matchAll({ includeUncontrolled: true });
         for (const client of clients) {
-          client.postMessage({ type: 'PWA_PUSH_RECEIVED', payload: { topic, tag, url, unreadCount } });
+          client.postMessage({
+            type: 'PWA_PUSH_RECEIVED',
+            payload: { topic, tag, url, unreadCount, type: payload.type },
+          });
         }
       } catch {
         // no clients to notify
@@ -719,6 +802,29 @@ self.addEventListener('message', (event) => {
       (async () => {
         const clients = await self.clients.matchAll({ includeUncontrolled: true });
         for (const client of clients) client.postMessage({ type: 'PWA_REPLAY_OFFLINE_QUEUE' });
+      })(),
+    );
+  }
+  if (data.type === 'PWA_BADGE_SYNC') {
+    updateAppBadge(data.unreadCount);
+  }
+  if (data.type === 'NOTIFICATION_BADGE_SYNC') {
+    updateAppBadge(data.unreadCount);
+    try {
+      if (notificationChannel) notificationChannel.postMessage(data);
+    } catch {
+      // broadcast best-effort
+    }
+  }
+  if (data.type === 'PWA_LOGOUT_CLEANUP') {
+    event.waitUntil(
+      (async () => {
+        updateAppBadge(0);
+        try {
+          if (notificationChannel) notificationChannel.postMessage({ type: 'NOTIFICATION_LOGOUT_CLEANUP' });
+        } catch {
+          // ignore
+        }
       })(),
     );
   }

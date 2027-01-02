@@ -9,6 +9,8 @@ import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { FlexMessagePreview } from '../../../components/flex-builder/FlexMessagePreview';
 import { SovereignFrame } from '../../../components/dashboard/SovereignFrame';
+import { NotificationCenterView } from '@repo/notifications';
+import type { NotificationPersona } from '@repo/notifications';
 import st from '../../../components/dashboard/dashboard.module.css';
 
 type PageState = 'MSG_INIT' | 'LOADING' | 'SUCCESS' | 'ERROR';
@@ -40,6 +42,11 @@ const SAMPLE_DATA: Record<string, string> = {
 function AdminNotificationsInner() {
   const params = useSearchParams();
   const tenantId = params.get('tenant') ?? 'default';
+  const personaParam = (params.get('persona') ?? 'ADMIN').toUpperCase();
+  const persona: NotificationPersona =
+    personaParam === 'CLIENT' || personaParam === 'CREATOR' || personaParam === 'ADMIN'
+      ? personaParam
+      : 'ADMIN';
   const [state, setState] = useState<PageState>('MSG_INIT');
   const [stats, setStats] = useState<Record<string, number>>({});
   const [logs, setLogs] = useState<LogRow[]>([]);
@@ -93,6 +100,20 @@ function AdminNotificationsInner() {
       ]}
       actions={<button type="button" className={st.btnSecondary} onClick={() => void load()}>รีเฟรช</button>}
     >
+      <section className={st.panel} data-notification-center-host="true">
+        <div className={st.panelHeader}>
+          <div>
+            <h2 className={st.panelTitle}>Notification Center (Phase 171) — {persona}</h2>
+            <p className={st.panelSub}>
+              Shared UI สำหรับ Client / Creator / Admin HQ · Cursor Pagination · Quiet Hours · Push Lifecycle · 6 Context Headers
+            </p>
+          </div>
+        </div>
+        <div className={st.panelBody}>
+          <NotificationCenterView persona={persona} tenantId={tenantId} />
+        </div>
+      </section>
+
       <div className={st.kpiGrid} style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' }}>
         {STATUSES.map((sname) => (
           <div key={sname} className={st.kpiCard}>

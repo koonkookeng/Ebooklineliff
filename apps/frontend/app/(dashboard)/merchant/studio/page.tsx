@@ -5,6 +5,7 @@
 import React, { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { merchantApi, putToR2 } from '../../../../lib/dashboard/dashboard-client';
+import { UploadQueuePanel } from '../../../../presentation/creator-shell/UploadQueuePanel';
 import s from '../../../../components/dashboard/dashboard.module.css';
 
 function StudioInner() {
@@ -46,6 +47,18 @@ function StudioInner() {
         </div>
         <span className={`${s.badge} ${s.badgeInfo}`}>Direct-to-R2</span>
       </div>
+
+      <section className={s.panel}>
+        <div className={s.panelHeader}>
+          <div>
+            <h2 className={s.panelTitle}>Resumable Chunk Upload (Phase 169)</h2>
+            <p className={s.panelSub}>แบ่ง chunk, หยุดเมื่อออฟไลน์, Resume จาก IndexedDB แยกตาม Tenant</p>
+          </div>
+        </div>
+        <div className={s.panelBody}>
+          <UploadQueuePanel tenant={slug} />
+        </div>
+      </section>
 
       <div className={s.split}>
         <section className={s.panel}>

@@ -3,6 +3,7 @@
 // NOTE: no @next/bundle-analyzer dep (zero-new-deps policy); CI enforces the
 // 2MB ceiling via scripts/check-bundle-size.ts against the same BUNDLE_MAX_BYTES.
 import type { NextConfig } from 'next';
+import path from 'node:path';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -23,6 +24,13 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ['lucide-react', 'recharts', 'react-hook-form'],
   },
   webpack: (config, { isServer, webpack }) => {
+    // Phase 171: workspace source package resolved directly (zero runtime deps
+    // beyond zod; avoids a new pnpm install symlink for @repo/notifications).
+    config.resolve = config.resolve ?? {};
+    config.resolve.alias = {
+      ...(config.resolve.alias ?? {}),
+      '@repo/notifications': path.resolve(__dirname, '../../packages/notifications/src'),
+    };
     if (!isServer) {
       // @repo/shared is a single CJS barrel; browser bundles only need its
       // Zod contracts. Node-only hashing helpers must not pull node:crypto

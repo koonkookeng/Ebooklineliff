@@ -8,6 +8,7 @@ import { useCourseStudio } from '../../../../../hooks/useCourseStudio';
 import { CurriculumBuilder } from '../../../../../components/studio/curriculum-builder';
 import { HlsUploader } from '../../../../../components/studio/hls-uploader';
 import { QuizBuilder } from '../../../../../components/studio/quiz-builder';
+import { SplitScreenGradingAnnotator } from '../../../../../presentation/creator-shell/SplitScreenAnnotator';
 import { SovereignFrame } from '../../../../../components/dashboard/SovereignFrame';
 import s from '../../../../../components/dashboard/dashboard.module.css';
 
@@ -81,6 +82,18 @@ function BuilderInner() {
             </div>
             <div className={s.panelBody}>
               {lessonId ? <QuizBuilder slug={slug} lessonId={lessonId} /> : <p className={s.hint}>กรอก Lesson ID เพื่อสร้างข้อสอบ</p>}
+            </div>
+          </section>
+
+          <section className={s.panel}>
+            <div className={s.panelHeader}>
+              <div>
+                <h2 className={s.panelTitle}>Split-Screen Grading Annotator</h2>
+                <p className={s.panelSub}>ตรวจงานผู้เรียนพร้อม Rubric และ Append-Only Comments (PDPA Masked)</p>
+              </div>
+            </div>
+            <div className={s.panelBody}>
+              <SplitScreenGradingAnnotator submissionId={`${params.id}-submission`} />
             </div>
           </section>
         </>

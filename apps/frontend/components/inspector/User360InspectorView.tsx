@@ -6,6 +6,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { PdpaUnmaskField } from '@/presentation/admin-hq/PdpaUnmaskField';
 import { ReadingHeatmap } from './ReadingHeatmap';
 import { VideoProgressList } from './VideoProgressList';
 import { SecurityAuditTable } from './SecurityAuditTable';
@@ -104,6 +105,22 @@ export const User360InspectorView: React.FC<User360InspectorViewProps> = ({ prof
             </span>
           </h1>
           <p className="text-sm text-slate-500">ID: {profile.userId} · LINE: {profile.lineUserId || 'N/A'} · {profile.email || 'no email'}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <PdpaUnmaskField
+              field="email"
+              label="อีเมล (PDPA)"
+              value={profile.email}
+              targetUserId={profile.userId}
+              actorId="admin"
+            />
+            <PdpaUnmaskField
+              field="generic"
+              label="LINE User ID (PDPA)"
+              value={profile.lineUserId}
+              targetUserId={profile.userId}
+              actorId="admin"
+            />
+          </div>
         </div>
         <div className="flex items-center gap-6">
           <div className="text-right">

@@ -8,6 +8,8 @@ import MainTemplate from '../../../components/main-template/MainTemplate';
 import s from '../../../components/dashboard/dashboard.module.css';
 import { PayoutRequestForm } from '../../../components/payout/PayoutRequestForm';
 import { clearingApi, type SellerBalanceView, type PayoutResultView } from '../../../lib/clearing/clearing-client';
+import { useStepUpAuth } from '../../../application/client-pwa/use-step-up-auth';
+import { StepUpAuthSheet } from '../../../presentation/client-pwa/StepUpAuthSheet';
 
 type PageState = 'FIN_INIT' | 'IDLE' | 'LOADING' | 'SETTLED' | 'ERROR';
 
@@ -25,6 +27,8 @@ function PayoutCenterInner() {
   const [balance, setBalance] = useState<SellerBalanceView>(EMPTY);
   const [last, setLast] = useState<PayoutResultView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [stepUpOpen, setStepUpOpen] = useState(false);
+  const stepUp = useStepUpAuth();
 
   const load = useCallback(async () => {
     setState((prev) => (prev === 'FIN_INIT' || prev === 'ERROR' ? 'LOADING' : prev));
@@ -42,6 +46,10 @@ function PayoutCenterInner() {
   }, [load]);
 
   async function submit(amount: number): Promise<void> {
+    if (!stepUp.isVerified) {
+      setStepUpOpen(true);
+      throw new Error('ต้องผ่าน Step-Up Auth ก่อนส่งคำขอเบิกจ่าย');
+    }
     try {
       const out = await clearingApi(tenant).requestPayout({
         sellerId,
@@ -106,10 +114,27 @@ function PayoutCenterInner() {
             </div>
           </div>
           <div className="panelBody">
+            {!stepUp.isVerified && (
+              <div className="messageError" role="status" data-step-up-required="true">
+                ต้องยืนยัน Step-Up Auth (X-2FA-Verified) ก่อนเบิกจ่าย{' '}
+                <button type="button" className="bannerRetry" onClick={() => setStepUpOpen(true)}>
+                  ยืนยันตัวตน
+                </button>
+              </div>
+            )}
             <PayoutRequestForm availableBalance={balance.available} kycVerified={true} onRequestSubmit={submit} />
           </div>
         </section>
       </div>
+      <StepUpAuthSheet
+        open={stepUpOpen}
+        title="ยืนยันตัวตนก่อนเบิกจ่าย"
+        onVerified={() => {
+          stepUp.markVerified();
+          setStepUpOpen(false);
+        }}
+        onCancel={() => setStepUpOpen(false)}
+      />
     </MainTemplate>
   );
 }

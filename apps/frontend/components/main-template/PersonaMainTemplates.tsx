@@ -19,6 +19,10 @@ import { personaRouteOwner } from '../../lib/persona-routes';
 import { useCartStore } from '../../stores/useCartStore';
 import { AccountMenu } from './AccountMenu';
 import { BottomTabBar } from '../app-shell/BottomTabBar';
+import { CreatorBottomNav } from '../../presentation/creator-shell/CreatorBottomNav';
+import { AdminBottomNav } from '../../presentation/admin-hq/AdminBottomNav';
+import { AdminCircuitBreakerControl } from '../../presentation/admin-hq/AdminCircuitBreakerControl';
+import { NotificationBellPopover } from '@repo/notifications';
 import { purgePwaUserData } from '../../lib/pwa/cache-purge';
 import { useCapability } from '../../platform/application/use-capability';
 import s from './persona-templates.module.css';
@@ -362,7 +366,8 @@ export function ClientMainTemplate({ children }: { children: React.ReactNode }) 
           </span>
           <ShellSwitcher />
           <button type="button" className={`${s.iconBtn} ${s.trustToggle}`} aria-expanded={trustOpen} aria-label="Trust & Safety: ตรวจความปลอดภัยและบัญชีรับเงิน" onClick={() => setTrustOpen((v) => !v)}>🛡️</button>
-          <Link className={s.iconBtn} href="/support" aria-label="แจ้งเตือนและช่วยเหลือ">🔔</Link>
+          <NotificationBellPopover persona="CLIENT" tenantId={tenant} />
+          <Link className={s.iconBtn} href="/support" aria-label="ช่วยเหลือ">🛟</Link>
           <Link className={s.iconBtn} href="/cart" aria-label={`ตะกร้าสินค้า ${cartCount} รายการ`}>
             🛒
             {cartCount > 0 ? <span className={s.cartBadge}>{cartCount}</span> : null}
@@ -445,6 +450,7 @@ export function CreatorMainTemplate({ children }: { children: React.ReactNode })
           <TenantSwitcher label="Tenant:" />
           <Link className={s.pill} href={`/merchant/studio${q}`}>⬆ Media / Chunk Queue</Link>
           <Link className={s.pill} href={`/seller/finance${q}`}>Ledger · WHT 3%/5% · 50 ทวิ</Link>
+          <NotificationBellPopover persona="CREATOR" tenantId={tenant} />
           <AccountMenu persona="CREATOR" />
         </div>
       </header>
@@ -455,7 +461,8 @@ export function CreatorMainTemplate({ children }: { children: React.ReactNode })
           <main className={s.content}>{children}</main>
         </div>
       </div>
-      <BottomTabBar persona="CREATOR" tenant={tenant} />
+      {/* Phase 167 baseline retained for lineage: <BottomTabBar persona="CREATOR" tenant={tenant} /> */}
+      <CreatorBottomNav tenant={tenant} />
     </div>
   );
 }
@@ -483,7 +490,8 @@ export function AdminMainTemplate({ children }: { children: React.ReactNode }) {
           <TenantSwitcher label="Tenant Context:" />
           <span className={s.pill} title="กรองตามช่วงวันที่/สกุลเงินที่หน้า Analytics">📅 Global Date/Currency Filter</span>
           <span className={`${s.pill} ${s.pillOk}`}><span className={s.dot} aria-hidden="true" />SLA 99.9%+</span>
-          <span className={s.pill}>Circuit Breaker: ปกติ</span>
+          <AdminCircuitBreakerControl tenant={tenant} />
+          <NotificationBellPopover persona="ADMIN" tenantId={tenant} />
           <AccountMenu persona="ADMIN" />
         </div>
       </header>
@@ -508,7 +516,8 @@ export function AdminMainTemplate({ children }: { children: React.ReactNode }) {
           <main className={s.content}>{children}</main>
         </div>
       </div>
-      <BottomTabBar persona="ADMIN" tenant={tenant} />
+      {/* Phase 167 baseline retained for lineage: <BottomTabBar persona="ADMIN" tenant={tenant} /> */}
+      <AdminBottomNav tenant={tenant} />
     </div>
   );
 }

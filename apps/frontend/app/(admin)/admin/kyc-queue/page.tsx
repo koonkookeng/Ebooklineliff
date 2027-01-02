@@ -5,6 +5,7 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { SovereignFrame } from '../../../../components/dashboard/SovereignFrame';
+import { AdminDataGridPro } from '../../../../presentation/admin-hq/AdminDataGridPro';
 import s from '../../../../components/dashboard/dashboard.module.css';
 
 interface QueueRow {
@@ -111,6 +112,30 @@ function AdminKycInner() {
               ))}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      <section className={s.panel}>
+        <div className={s.panelHeader}>
+          <div>
+            <h2 className={s.panelTitle}>Virtualized DataGridPro (60fps)</h2>
+            <p className={s.panelSub}>Row virtualization · PDPA field masking default · cursor pagination</p>
+          </div>
+        </div>
+        <div className={s.panelBody}>
+          <AdminDataGridPro<QueueRow>
+            rows={rows}
+            getRowKey={(row) => row.id}
+            ariaLabel="KYC queue virtualized grid"
+            emptyLabel="ไม่มีคิวรอตรวจ"
+            columns={[
+              { key: 'userId', header: 'ผู้ใช้', width: 140, mask: 'generic' },
+              { key: 'fullNameTh', header: 'ชื่อ (Masked)', width: 180, mask: 'name' },
+              { key: 'status', header: 'สถานะ', width: 140 },
+              { key: 'ocrConfidence', header: 'OCR', width: 100 },
+              { key: 'createdAt', header: 'สร้างเมื่อ', width: 200 },
+            ]}
+          />
         </div>
       </section>
     </SovereignFrame>
